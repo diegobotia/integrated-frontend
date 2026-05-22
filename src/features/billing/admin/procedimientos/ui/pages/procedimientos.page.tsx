@@ -1,0 +1,7 @@
+"use client";
+
+import { ProcedimientosListLayoutDisplay } from "../components/list/ProcedimientosListLayout.display";
+
+export function ProcedimientosPage() {
+  return <ProcedimientosListLayoutDisplay />;
+}

@@ -1,0 +1,189 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --font-syne: 'Inter', serif;
+  --font-inter: 'Inter', sans-serif;
+  --c-primary: #0072c8;
+  --c-primary-dark: #015ba2;
+  --c-accent: #00c2a8;
+  --c-bg: #f5f7fa;
+  --c-surface: #ffffff;
+  --c-border: #e2e8f0;
+  --c-text: #1a2234;
+  --c-muted: #64748b;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* Sidebar active link */
+.nav-link-active {
+  background: linear-gradient(135deg, #0072c8 0%, #0c91ea 100%);
+  color: white !important;
+  box-shadow: 0 4px 12px rgba(0, 114, 200, 0.3);
+}
+
+/* Section card */
+.section-card {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid var(--c-border);
+  padding: 24px;
+  transition: box-shadow 0.2s;
+}
+
+.section-card:hover {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+/* Field group */
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c-muted);
+}
+
+.field-input {
+  border: 1.5px solid var(--c-border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-family: var(--font-inter);
+  color: var(--c-text);
+  background: white;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+
+.field-input:focus {
+  outline: none;
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 3px rgba(0, 114, 200, 0.1);
+}
+
+.field-input::placeholder { color: #b0b9c8; }
+
+textarea.field-input { resize: vertical; min-height: 80px; }
+
+/* Buttons */
+.btn-primary {
+  background: linear-gradient(135deg, #0072c8 0%, #0c91ea 100%);
+  color: white;
+  border: none;
+  border-radius: 9px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 2px 8px rgba(0, 114, 200, 0.3);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(0, 114, 200, 0.4);
+}
+
+.btn-secondary {
+  background: white;
+  color: var(--c-primary);
+  border: 1.5px solid var(--c-primary);
+  border-radius: 9px;
+  padding: 9px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s;
+}
+
+.btn-secondary:hover { background: #f0f7ff; }
+
+.btn-danger {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1.5px solid #fecaca;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-danger:hover { background: #fecaca; }
+
+/* Section header */
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--c-bg);
+}
+
+.section-header-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #e0effe, #b9dffd);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-primary);
+}
+
+.section-header-title {
+  font-family: var(--font-syne);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+/* Badge */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badge-normal { background: #dcfce7; color: #16a34a; }
+.badge-anormal { background: #fee2e2; color: #dc2626; }
+
+/* Wizard steps */
+.wizard-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.15s;
+  font-size: 13px;
+  color: var(--c-muted);
+  font-weight: 500;
+}
+
+.wizard-step:hover { background: var(--c-bg); }
+.wizard-step.active { background: #e0effe; color: var(--c-primary); font-weight: 600; }
+.wizard-step.completed { color: #16a34a; }

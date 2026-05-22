@@ -1,0 +1,237 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Healthcare Professional Design System - Medical Billing Dashboard
+   Medium-Dark Blue — Primary ~#0D6EA6, high contrast for text & UI
+*/
+
+@layer base {
+  :root {
+    /* Core backgrounds */
+    --background: 255 100% 100%;
+    --foreground: 222 47% 11%;
+
+    /* Card surfaces */
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    /* Popover/Modal */
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    /* Primary - Light Sky Blue ~#2AABEE */
+    --primary: 205 87% 60%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary - Ice blue derived tint */
+    --secondary: 214 24% 73%;
+    --secondary-foreground: 210 47% 18%;
+
+    /* Tertiary - Cornflower blue analogous */
+    --tertiary: 215 70% 65%;
+    --tertiary-foreground: 0 0% 100%;
+
+    /* Muted surfaces */
+    --muted: 205 25% 94%;
+    --muted-foreground: 210 20% 28%;
+
+    /* Accent - Teal-cyan complementary */
+    --accent: 188 80% 42%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Destructive - Error states */
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Success state */
+    --success: 142 71% 35%;
+    --success-foreground: 0 0% 100%;
+
+    /* Warning state */
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    /* Info state */
+    --info: 199 89% 48%;
+    --info-foreground: 0 0% 100%;
+
+    /* Borders and inputs */
+    --border: 205 30% 62%;
+    --input: 205 30% 62%;
+    --ring: 205 79% 35%;
+
+    --radius: 0.5rem;
+
+    /* Sidebar */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 205 79% 35%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 205 87% 95%;
+    --sidebar-accent-foreground: 205 79% 25%;
+    --sidebar-border: 205 30% 88%;
+    --sidebar-ring: 205 79% 35%;
+
+    /* Chart colors */
+    --chart-1: 205 79% 35%;
+    --chart-2: 215 70% 65%;
+    --chart-3: 188 80% 42%;
+    --chart-4: 142 71% 35%;
+    --chart-5: 38 92% 50%;
+  }
+
+  .dark {
+    --background: 224 44% 8%;
+    --foreground: 210 40% 98%;
+    --card: 224 40% 12%;
+    --card-foreground: 210 40% 98%;
+    --popover: 224 40% 12%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 205 87% 65%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 207 30% 22%;
+    --secondary-foreground: 210 40% 98%;
+    --tertiary: 215 60% 58%;
+    --tertiary-foreground: 0 0% 100%;
+    --muted: 207 28% 18%;
+    --muted-foreground: 210 20% 65%;
+    --accent: 188 70% 44%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 63% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 71% 38%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+    --info: 199 89% 48%;
+    --info-foreground: 0 0% 100%;
+    --border: 207 28% 22%;
+    --input: 207 28% 22%;
+    --ring: 205 87% 65%;
+    --sidebar-background: 224 44% 8%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 205 87% 65%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 207 28% 18%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 207 28% 22%;
+    --sidebar-ring: 205 87% 65%;
+    --chart-1: 205 87% 65%;
+    --chart-2: 215 60% 58%;
+    --chart-3: 188 70% 44%;
+    --chart-4: 142 71% 38%;
+    --chart-5: 38 92% 50%;
+  }
+
+  /* Local theme scopes used by settings preview so it can diverge from global mode */
+  .preview-light {
+    --background: 255 100% 100%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 205 87% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 24% 73%;
+    --secondary-foreground: 210 47% 18%;
+    --muted: 205 25% 94%;
+    --muted-foreground: 210 20% 28%;
+    --accent: 188 80% 42%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 205 30% 62%;
+    --input: 205 30% 62%;
+    --ring: 205 79% 35%;
+  }
+
+  .preview-dark {
+    --background: 224 44% 8%;
+    --foreground: 210 40% 98%;
+    --card: 224 40% 12%;
+    --card-foreground: 210 40% 98%;
+    --popover: 224 40% 12%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 205 87% 65%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 207 30% 22%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 207 28% 18%;
+    --muted-foreground: 210 20% 65%;
+    --accent: 188 70% 44%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 63% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 207 28% 22%;
+    --input: 207 28% 22%;
+    --ring: 205 87% 65%;
+  }
+}
+
+@keyframes scrollbar-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes scrollbar-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+[data-radix-scroll-area-scrollbar][data-state="visible"] {
+  animation: scrollbar-fade-in 200ms ease;
+}
+
+[data-radix-scroll-area-scrollbar][data-state="hidden"] {
+  animation: scrollbar-fade-out 300ms ease forwards;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-size: 17px;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  html[data-table-style="classic"] table {
+    border-collapse: collapse;
+  }
+
+  html[data-table-style="modern"] table {
+    border-collapse: separate;
+    border-spacing: 0 0.35rem;
+  }
+
+  html[data-table-style="modern"] thead tr {
+    background: transparent;
+  }
+
+  html[data-table-style="modern"] tbody tr {
+    background: hsl(var(--card));
+    box-shadow: 0 1px 0 hsl(var(--border));
+  }
+
+  html[data-table-style="modern"] tbody td {
+    border-top: 1px solid hsl(var(--border));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  html[data-table-style="modern"] tbody td:first-child {
+    border-left: 1px solid hsl(var(--border));
+    border-radius: 0.5rem 0 0 0.5rem;
+  }
+
+  html[data-table-style="modern"] tbody td:last-child {
+    border-right: 1px solid hsl(var(--border));
+    border-radius: 0 0.5rem 0.5rem 0;
+  }
+}

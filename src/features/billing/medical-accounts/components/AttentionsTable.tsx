@@ -1,0 +1,538 @@
+import { useState, useMemo, useCallback } from "react";
+import { toast } from "sonner";
+import {
+  FileText,
+  Clock,
+  Ban,
+  Eye,
+  AlertTriangle,
+  Loader2,
+} from "lucide-react";
+import {
+  MedicalAttention,
+  HideableKey,
+  AttentionsTableProps,
+  SortCol,
+} from "@/features/billing/medical-accounts/types/attentions.types";
+import { invoiceService } from "@/shared/services/invoiceService";
+import { formatCOP, cn, formatDate } from "@/shared/lib/utils";
+import { DataTable, DataTableColumn, TableSkeleton } from "@/components/shared";
+import { AttentionDetailDrawer } from "@/features/billing/medical-accounts/components/AttentionDetailDrawer";
+import {
+  MOTIVO_MAX,
+} from "@/features/billing/medical-accounts/utils";
+import { SortDir } from "@/shared/types/global.types";
+import { SortIcon } from "@/shared/lib/utils/functions";
+import {
+  Button,
+  Textarea,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+  Card,
+} from "@/components/ui/";
+
+// TODO: delete this utility when real invoice numbers are implemented in the backend. This is only to simulate the presence of invoice numbers in the UI for testing the download and cancel features.
+// Utilidad para simular numeroFactura en los billed
+function addFakeInvoiceNumbers(
+  attentions: MedicalAttention[],
+): MedicalAttention[] {
+  return attentions.map((att) =>
+    att.status === "billed" && !att.numeroFactura
+      ? { ...att, numeroFactura: `FE-${att.id.slice(-6).toUpperCase()}` }
+      : att,
+  );
+}
+
+function normalizeAttentionStatus(
+  status?: string,
+): "pending_billing" | "processing" | "error" | "billed" {
+  if (status === "pending") return "pending_billing";
+  if (status === "processing" || status === "error" || status === "billed")
+    return status;
+  return "pending_billing";
+}
+
+export function AttentionsTable({
+  attentions,
+  pageSize,
+  onResetFilters,
+  isLoading,
+  visibleCols,
+  onBilled,
+}: AttentionsTableProps) {
+  const [selectedAttention, setSelectedAttention] =
+    useState<MedicalAttention | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<MedicalAttention | null>(
+    null,
+  );
+  const [cancelMotivo, setCancelMotivo] = useState("");
+  const [billingId, setBillingId] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [sortCol, setSortCol] = useState<SortCol | null>(null);
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const col = (key: HideableKey) => visibleCols.has(key);
+
+  // Sorting logic
+  const sortedAttentions = useMemo(() => {
+    // if (!sortCol) return attentions; // No mezclar el orden original con el agregado por addFakeInvoiceNumbers
+    // return [...attentions].sort((a, b) => {});
+    const withNumbers = addFakeInvoiceNumbers(attentions);
+    if (!sortCol) return withNumbers;
+    return [...withNumbers].sort((a, b) => {
+      if (sortCol === "date") {
+        const diff = new Date(a.date).getTime() - new Date(b.date).getTime();
+        return sortDir === "asc" ? diff : -diff;
+      }
+      if (sortCol === "totalAmount") {
+        const diff = a.totalAmount - b.totalAmount;
+        return sortDir === "asc" ? diff : -diff;
+      }
+      if (sortCol === "status") {
+        // Orden personalizado: pendiente primero, facturada después, luego cualquier otro
+        const order: Record<string, number> = { error: 0, pending_billing: 1, processing: 2, billed: 3 };
+        const statusA = a.status ?? "pending_billing";
+        const statusB = b.status ?? "pending_billing";
+        const valA = order.hasOwnProperty(statusA) ? order[statusA] : 99;
+        const valB = order.hasOwnProperty(statusB) ? order[statusB] : 99;
+        return sortDir === "asc" ? valA - valB : valB - valA;
+      }
+      const cmp = String(a[sortCol]).localeCompare(String(b[sortCol]), undefined, { numeric: true, sensitivity: "base" });
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+  }, [attentions, sortCol, sortDir]);
+
+  const handleBill = useCallback(
+    async (attention: MedicalAttention) => {
+      setBillingId(attention.id);
+      try {
+        const factura = await invoiceService.emitirFactura({
+          atencionId: attention.id,
+        });
+        toast.success(`Factura ${factura.numeroFactura} emitida`, {
+          description: `Paciente: ${attention.patientName} — ${formatCOP(attention.totalAmount)}`,
+        });
+        onBilled?.(attention.id, factura.numeroFactura);
+      } catch (err: any) {
+        toast.error("Error al emitir la factura", {
+          description: err?.message ?? "Intente nuevamente",
+        });
+      } finally {
+        setBillingId(null);
+      }
+    },
+    [onBilled],
+  );
+
+  const handleDownloadPdf = useCallback(
+    async (att: MedicalAttention & { numeroFactura?: string }) => {
+      if (!att.numeroFactura) return;
+      setDownloadingId(att.id);
+      try {
+        await invoiceService.downloadZipToFile(att.numeroFactura);
+        toast.success(`ZIP descargado: ${att.numeroFactura}`);
+      } catch (err: any) {
+        toast.error("Error al descargar el ZIP", { description: err?.message });
+      } finally {
+        setDownloadingId(null);
+      }
+    },
+    [],
+  );
+
+  const handleConfirmCancel = useCallback(() => {
+    if (!cancelTarget) return;
+    toast.success(
+      `Factura de la atención ${cancelTarget.id} cancelada ante la DIAN`,
+      {
+        description: `Paciente: ${cancelTarget.patientName}`,
+      },
+    );
+    setCancelTarget(null);
+    setCancelMotivo("");
+    setCancelFromDrawer(false);
+  }, [cancelTarget]);
+
+  const toggleSort = useCallback(
+    (c: SortCol) => {
+      if (sortCol !== c) {
+        setSortCol(c);
+        setSortDir("asc");
+      } else if (sortDir === "asc") {
+        setSortDir("desc");
+      } else if (sortDir === "desc") {
+        setSortCol(null);
+        setSortDir("asc");
+      }
+    },
+    [sortCol, sortDir],
+  );
+
+  // Columns config for DataTable
+  const columns: DataTableColumn<MedicalAttention>[] = [
+    {
+      key: "patientName",
+      header: (
+        <span
+          className="text-left cursor-pointer text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          onClick={() => toggleSort("patientName")}
+        >
+          Paciente
+          <SortIcon active={sortCol === "patientName"} dir={sortDir} />
+        </span>
+      ),
+      render: (att: MedicalAttention) => (
+        <span className="text-left text-xs font-medium">{att.patientName}</span>
+      ),
+    },
+    col("patientId") && {
+      key: "patientId",
+      header: (
+        <span
+          className="text-left cursor-pointer text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          onClick={() => toggleSort("patientId")}
+        >
+          Documento
+          <SortIcon active={sortCol === "patientId"} dir={sortDir} />
+        </span>
+      ),
+      render: (att: MedicalAttention) => (
+        <span className="text-left text-xs font-mono">
+          {att.patientId.replace(/^[A-Z]+-/, "")}
+        </span>
+      ),
+    },
+    col("entidadName") && {
+      key: "entidadName",
+      header: (
+        <span
+          className="text-left cursor-pointer text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          onClick={() => toggleSort("entidadName")}
+        >
+          Entidad
+          <SortIcon active={sortCol === "entidadName"} dir={sortDir} />
+        </span>
+      ),
+      render: (att: MedicalAttention) => (
+        <span className="text-left text-xs text-muted-foreground">
+          {att.entidadName}
+        </span>
+      ),
+    },
+    col("date") && {
+      key: "date",
+      header: (
+        <span
+          className="text-left cursor-pointer text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          onClick={() => toggleSort("date")}
+        >
+          Fecha
+          <SortIcon active={sortCol === "date"} dir={sortDir} />
+        </span>
+      ),
+      render: (att: MedicalAttention) => (
+        <span className="text-left flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+          <Clock className="h-3 w-3 shrink-0 text-muted-foreground" />
+          {formatDate(att.date)}
+        </span>
+      ),
+    },
+    col("totalAmount") && {
+      key: "totalAmount",
+      header: (
+        <span
+          className="text-left cursor-pointer text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          onClick={() => toggleSort("totalAmount")}
+        >
+          Monto
+          <SortIcon active={sortCol === "totalAmount"} dir={sortDir} />
+        </span>
+      ),
+      className: "text-left",
+      render: (att: MedicalAttention) => (
+        <span className="text-left font-mono text-xs font-semibold tabular-nums">
+          {formatCOP(att.totalAmount)}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: (
+        <span className="text-left text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+          Acciones
+        </span>
+      ),
+      className: "flex",
+      render: (att: MedicalAttention) => {
+        const normalizedStatus = normalizeAttentionStatus(att.status);
+        const canBill =
+          normalizedStatus === "pending_billing" ||
+          normalizedStatus === "error";
+
+        return (
+          <div className="flex items-center justify-center gap-1.5">
+            {/* Detalle */}
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1 h-7 px-2.5 text-[0.625rem]"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedAttention(att);
+              }}
+            >
+              <Eye className="h-3 w-3" /> Ver detalles
+            </Button>
+
+            {/* Facturar si no está facturada */}
+            {normalizedStatus !== "billed" ? (
+              <Button
+                size="sm"
+                aria-label="Facturar"
+                onClick={() => handleBill(att)}
+                className={`gap-1 h-7 px-2.5 text-[0.625rem]`}
+                disabled={!canBill || billingId === att.id}
+              >
+                {billingId === att.id || normalizedStatus === "processing" ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Procesando...
+                  </>
+                ) : (
+                  <>
+                    <FileText className="h-3 w-3" />
+                    Generar Factura
+                  </>
+                )}
+              </Button>
+            ) : null}
+          </div>
+        );
+      },
+    },
+  ].filter(Boolean) as DataTableColumn<MedicalAttention>[];
+
+  const [showConfirmClose, setShowConfirmClose] = useState(false);
+  const [cancelFromDrawer, setCancelFromDrawer] = useState(false);
+
+  const handleCancelDialogClose = () => {
+    if (cancelMotivo.trim()) {
+      setShowConfirmClose(true);
+    } else {
+      setCancelTarget(null);
+      setCancelMotivo("");
+      setCancelFromDrawer(false);
+    }
+  };
+
+  const confirmCloseDialog = () => {
+    setShowConfirmClose(false);
+    setCancelTarget(null);
+    setCancelMotivo("");
+    setCancelFromDrawer(false);
+  };
+
+  const handleCloseDetail = useCallback(() => setSelectedAttention(null), []);
+  const handleNavigateDetail = useCallback(setSelectedAttention, []);
+  const handleCancelFromDetail = useCallback((att: MedicalAttention) => {
+    setCancelTarget(att);
+    setCancelFromDrawer(true);
+  }, []);
+
+  return (
+    <>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-4">
+        <Card className="flex min-h-0 flex-1 flex-col overflow-hidden border-border/40 lg:flex-[3] lg:min-w-0">
+          {isLoading ? (
+            <TableSkeleton rows={8} columns={columns.length} />
+          ) : (
+            <DataTable
+              items={sortedAttentions}
+              columns={columns}
+              pageSize={pageSize}
+              emptyMessage="Sin resultados"
+              onResetFilters={onResetFilters}
+              rowKey={(att) => att.id}
+            />
+          )}
+        </Card>
+
+        <div className="min-h-0 flex-1 lg:flex-[2] lg:min-w-0">
+          {selectedAttention ? (
+            <AttentionDetailDrawer
+              attention={selectedAttention}
+              onClose={handleCloseDetail}
+              onBill={handleBill}
+              allItems={sortedAttentions}
+              onNavigate={handleNavigateDetail}
+              onCancel={handleCancelFromDetail}
+              onDownloadPdf={handleDownloadPdf}
+              downloadingId={downloadingId}
+            />
+          ) : (
+            <Card className="flex min-h-0 flex-1 items-center justify-center border-dashed border-border/60 bg-muted/10 p-6">
+              <div className="text-center">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                  Detalle de atencion
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Selecciona una atencion para ver la informacion.
+                </p>
+              </div>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      {/* Modal de cancelación */}
+      <Dialog
+        open={!!cancelTarget && !showConfirmClose}
+        onOpenChange={(open) => {
+          if (!open) handleCancelDialogClose();
+        }}
+      >
+        <DialogContent
+          className="max-w-md max-h-[calc(100dvh-2rem)] gap-0 p-0 overflow-y-auto"
+          overlayClassName={cancelFromDrawer ? "hidden" : undefined}
+          onInteractOutside={(e) => {
+            e.preventDefault();
+            handleCancelDialogClose();
+          }}
+          onEscapeKeyDown={(e) => {
+            e.preventDefault();
+            handleCancelDialogClose();
+          }}
+        >
+          {/* Icon + title */}
+          <div className="flex items-start gap-4 p-5 pb-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 border border-destructive/20">
+              <AlertTriangle className="h-5 w-5 text-destructive" />
+            </div>
+            <div className="flex-1 pr-4">
+              <DialogTitle className="text-sm font-semibold text-foreground">
+                Cancelar ante la DIAN
+              </DialogTitle>
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                Solicitud de anulación irreversible. No puede deshacerse una vez
+                confirmada.
+              </p>
+            </div>
+          </div>
+
+          {/* Patient info box */}
+          {cancelTarget && (
+            <div className="mx-5 mb-4 rounded-lg border border-destructive/20 bg-destructive/5 divide-y divide-destructive/10">
+              <div className="flex items-center justify-between px-3 py-2">
+                <span className="text-[0.625rem] font-semibold uppercase tracking-widest text-muted-foreground">
+                  Atención
+                </span>
+                <span className="text-xs font-mono font-semibold text-foreground">
+                  {cancelTarget.id}
+                </span>
+              </div>
+              <div className="flex items-center justify-between px-3 py-2">
+                <span className="text-[0.625rem] font-semibold uppercase tracking-widest text-muted-foreground">
+                  Paciente
+                </span>
+                <span className="text-xs font-medium text-foreground">
+                  {cancelTarget.patientName}
+                </span>
+              </div>
+              <div className="flex items-center justify-between px-3 py-2">
+                <span className="text-[0.625rem] font-semibold uppercase tracking-widest text-muted-foreground">
+                  Monto
+                </span>
+                <span className="text-xs font-bold text-destructive/80">
+                  {formatCOP(cancelTarget.totalAmount)}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Motivo with char counter */}
+          <div className="px-5 pb-5">
+            <label className="block text-xs font-semibold text-foreground mb-1.5">
+              Motivo de cancelación <span className="text-destructive">*</span>
+            </label>
+            <div className="relative">
+              <Textarea
+                placeholder="Describa detalladamente el motivo de la anulación..."
+                value={cancelMotivo}
+                onChange={(e) =>
+                  setCancelMotivo(e.target.value.slice(0, MOTIVO_MAX))
+                }
+                className="text-xs resize-none h-24 pb-7"
+              />
+              <span
+                className={cn(
+                  "absolute bottom-2 right-3 text-[0.625rem] tabular-nums pointer-events-none",
+                  cancelMotivo.length >= MOTIVO_MAX
+                    ? "text-destructive font-semibold"
+                    : cancelMotivo.length > MOTIVO_MAX * 0.85
+                      ? "text-amber-500"
+                      : "text-muted-foreground/50",
+                )}
+              >
+                {cancelMotivo.length}/{MOTIVO_MAX}
+              </span>
+            </div>
+          </div>
+
+          <DialogFooter className="px-5 pb-5 pt-3.5 gap-2 sm:gap-2 border-t border-border/40 bg-muted/10">
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={handleCancelDialogClose}
+            >
+              Cancelar
+            </Button>
+            <Button
+              className="flex-1 bg-destructive hover:bg-destructive/90 text-destructive-foreground gap-2"
+              disabled={!cancelMotivo.trim()}
+              onClick={handleConfirmCancel}
+            >
+              <Ban className="h-3.5 w-3.5" />
+              Confirmar anulación
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmación de cierre si hay texto escrito */}
+      <Dialog open={showConfirmClose} onOpenChange={setShowConfirmClose}>
+        <DialogContent className="max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500/10 border border-amber-500/20">
+              <AlertTriangle className="h-4 w-4 text-amber-500" />
+            </div>
+            <div>
+              <DialogTitle className="text-sm font-semibold">
+                ¿Salir sin guardar?
+              </DialogTitle>
+              <p className="text-xs text-muted-foreground mt-1">
+                Se perderá el motivo que escribiste. ¿Seguro que quieres salir?
+              </p>
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => setShowConfirmClose(false)}
+            >
+              Volver
+            </Button>
+            <Button
+              variant="destructive"
+              className="flex-1"
+              onClick={confirmCloseDialog}
+            >
+              Salir y descartar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

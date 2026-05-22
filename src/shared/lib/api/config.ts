@@ -1,0 +1,27 @@
+// ─── API Base URL ────────────────────────────────────────────────────────────
+// Reads from the Next.js public env variable at build time.
+// Set NEXT_PUBLIC_API_URL in your .env.local file.
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+
+// ─── Endpoint Registry ───────────────────────────────────────────────────────
+// Add every backend endpoint here. Use functions for parameterised routes.
+export const ENDPOINTS = {
+  auth: {
+    login: "/api/v1/auth/login",
+  },
+  rpa: {
+    ejecuciones: "/api/v1/rpa/ejecuciones",
+    ejecucionById: (id: string) => `/api/v1/rpa/ejecuciones/${id}`,
+    eventosByEjecucionId: (id: string) => `/api/v1/rpa/ejecuciones/${id}/eventos`,
+  },
+  invoices: {
+    emitir: "/api/v1/facturas",
+    pdf: (numeroFactura: string) => `/api/v1/facturas/${numeroFactura}/pdf`,
+  },
+  admissions: {
+    create: "/api/v1/admisiones",
+  },
+} as const;
+
+export type Endpoints = typeof ENDPOINTS;
