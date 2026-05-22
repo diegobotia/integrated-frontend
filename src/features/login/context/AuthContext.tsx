@@ -34,6 +34,7 @@ const ALL_ALLOWED_PREFIXES = [
   "/hce/nueva",
   "/hce/admin",
   "/hce/historias",
+  "/appointments",
 ];
 
 type RoleConfig = {
@@ -81,6 +82,11 @@ const ROLE_CONFIG: Record<string, Partial<RoleConfig>> = {
     navUrls: ALL_ALLOWED_PREFIXES.filter(
       (url) => url !== "/admin/usuarios" && url !== "/admin/entidades",
     ),
+  },
+  asesor: {
+    allowedPrefixes: ["/procedimientos", "/hce", "/hce/nueva", "/hce/admin", "/hce/historias"],
+    defaultRoute: "/procedimientos",
+    navUrls: ["/procedimientos", "/hce", "/hce/nueva", "/hce/admin", "/hce/historias"],
   },
 };
 

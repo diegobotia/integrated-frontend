@@ -17,6 +17,7 @@ import {
   Users,
   Activity,
   ShieldCheck,
+  Calendar,
   ChevronDown,
 } from "lucide-react";
 import {
@@ -69,6 +70,14 @@ const NAV_GROUPS: Record<string, NavTab[]> = {
     { title: "Nueva Historia", url: "/hce/nueva", icon: FileText },
     { title: "Admin Médicos", url: "/hce/admin", icon: ShieldCheck },
   ],
+  citas: [
+    { title: "Agenda del Día", url: "/appointments/doctor/agenda/day", icon: Calendar },
+    { title: "Agenda del Mes", url: "/appointments/doctor/agenda/month", icon: Calendar },
+    { title: "Horario", url: "/appointments/doctor/schedule", icon: Calendar },
+    { title: "Agendar Cita", url: "/appointments/admin/custom-appointment", icon: Calendar },
+    { title: "Horarios Doctores", url: "/appointments/admin/schedules", icon: Calendar },
+    { title: "PQRS", url: "/appointments/admin/pqrs-history", icon: FileText },
+  ],
 };
 
 const GROUP_LABELS: Record<string, string> = {
@@ -76,6 +85,7 @@ const GROUP_LABELS: Record<string, string> = {
   admisiones: "Admisiones",
   admin: "Administración",
   hce: "Historia Clínica",
+  citas: "Citas",
 };
 
 function isPathActive(pathname: string, tab: NavTab): boolean {
@@ -127,10 +137,13 @@ export function Navbar() {
   const canDecreaseFont = settings.fontSize > minFontSize;
   const canIncreaseFont = settings.fontSize < maxFontSize;
   const allowedNavUrls = role ? ROLE_NAV_URLS[role] : [];
+  const isUrlAllowed = (url: string) => allowedNavUrls.some(
+    (prefix) => url === prefix || url.startsWith(prefix + "/")
+  );
   const homeUrl = role ? ROLE_DEFAULT_ROUTE[role] : "/billing";
 
   const visibleGroups = isRoleLoading ? [] : Object.entries(NAV_GROUPS).filter(
-    ([, tabs]) => tabs.some((tab) => allowedNavUrls.includes(tab.url)),
+    ([, tabs]) => tabs.some((tab) => isUrlAllowed(tab.url)),
   );
 
   if (isRoleLoading) return null;
@@ -159,7 +172,7 @@ export function Navbar() {
 
         <nav className="flex items-center gap-0.5 flex-1">
           {visibleGroups.map(([groupKey, tabs]) => {
-            const visibleTabs = tabs.filter((tab) => allowedNavUrls.includes(tab.url));
+            const visibleTabs = tabs.filter((tab) => isUrlAllowed(tab.url));
             if (visibleTabs.length === 0) return null;
 
             if (visibleTabs.length === 1) {
