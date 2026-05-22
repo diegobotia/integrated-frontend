@@ -1,4 +1,8 @@
-import type { AgendaDay, Appointment, MonthDaySummary, WorkSchedule } from '@/features/appointments/types/domain'
+import type { AgendaDay, MonthDaySummary, WorkSchedule } from '@/features/appointments/types/domain'
+
+type AgendaAppointment =
+  | AgendaDay['appointments'][number]
+  | AgendaDay['therapyAppointments'][number]
 
 export const doctorAgendaDayMock: AgendaDay = {
   date: '2026-11-01',
@@ -43,7 +47,7 @@ export const doctorAgendaDayMock: AgendaDay = {
       startTime: '10:20',
       endTime: '10:50',
       appointmentType: 'Control',
-      status: 'IN_ROOM',
+      status: 'CHECKED_IN',
     },
     {
       id: 'appt-04',
@@ -57,7 +61,7 @@ export const doctorAgendaDayMock: AgendaDay = {
       startTime: '11:00',
       endTime: '11:30',
       appointmentType: 'Consulta',
-      status: 'SCHEDULED',
+      status: 'COMPLETED',
     },
     {
       id: 'appt-05',
@@ -73,19 +77,27 @@ export const doctorAgendaDayMock: AgendaDay = {
       appointmentType: 'Consulta',
       status: 'CONFIRMED',
     },
+  ],
+  therapyAppointments: [
     {
       id: 'appt-06',
       doctorId: 'usr-doctor-1',
-      patient: {
-        id: 'pat-06',
-        fullName: 'Daniela Franco',
-        document: '99331777',
-      },
+      patient: [{
+          id: 'pat-06',
+          fullName: 'Daniel Franco',
+          document: '99331777',
+        },
+        {
+          id: 'pat-07',
+          fullName: 'Camilo Agudelo',
+          document: '55226771',
+        },
+      ],
       date: '2026-11-01',
       startTime: '12:20',
       endTime: '12:50',
-      appointmentType: 'Control',
-      status: 'SCHEDULED',
+      appointmentType: 'Terapia Fisica',
+      status: 'PENDIENTE_CONFIRMACION_GRUPO',
     },
   ],
 }
@@ -115,8 +127,9 @@ export const doctorMonthSummaryMock: MonthDaySummary[] = [
   { date: '2026-11-30', totalAppointments: 15, highlightedAppointments: 0 },
 ]
 
-export const doctorUpcomingAppointmentsMock: Appointment[] = [
+export const doctorUpcomingAppointmentsMock: AgendaAppointment[] = [
   ...doctorAgendaDayMock.appointments.slice(0, 4),
+  ...doctorAgendaDayMock.therapyAppointments,
   {
     id: 'appt-07',
     doctorId: 'usr-doctor-1',

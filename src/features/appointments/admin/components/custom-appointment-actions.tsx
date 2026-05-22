@@ -44,7 +44,7 @@ export function CustomAppointmentActions({
 
         <article className="rounded-xl border border-slate-200 p-4">
           <p className="text-sm text-slate-600">
-            Programa citas de manera manual para las distintas especialidades.
+            Programa juntas medicas con el paciente y otros especialistas.
           </p>
           <button
             type="button"

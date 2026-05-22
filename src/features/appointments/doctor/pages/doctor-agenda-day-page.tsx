@@ -2,13 +2,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { DoctorPageHeader } from '@/features/appointments/doctor/components/doctor-page-header'
 import { AppointmentsTable } from '@/features/appointments/doctor/components/appointments-table'
 import { mockDoctorService } from '@/features/appointments/services/adapters/mock/doctor-service.mock'
-import type { Appointment } from '@/features/appointments/types/domain'
+import type { AgendaDay } from '@/features/appointments/types/domain'
 import { useSearchParams, useRouter } from 'next/navigation'
+
+type AgendaAppointment =
+  | AgendaDay['appointments'][number]
+  | AgendaDay['therapyAppointments'][number]
 
 export function DoctorAgendaDayPage() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [appointments, setAppointments] = useState<AgendaAppointment[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [search, setSearch] = useState('')
   const selectedDate = searchParams.get('date') ?? undefined
@@ -18,7 +22,7 @@ export function DoctorAgendaDayPage() {
     const loadAgenda = async () => {
       setIsLoading(true)
       const agenda = await mockDoctorService.getAgendaDay(selectedDate)
-      setAppointments(agenda.appointments)
+      setAppointments([...agenda.appointments, ...agenda.therapyAppointments])
       setIsLoading(false)
     }
 
@@ -34,7 +38,11 @@ export function DoctorAgendaDayPage() {
       )
       .filter((appointment) =>
         normalizedSearch
-          ? appointment.patient.fullName.toLowerCase().includes(normalizedSearch)
+          ? Array.isArray(appointment.patient)
+            ? `grupo de (${appointment.patient.length} pacientes)`
+                .toLowerCase()
+                .includes(normalizedSearch)
+            : appointment.patient.fullName.toLowerCase().includes(normalizedSearch)
           : true,
       )
   }, [appointments, search, selectedAppointmentId])

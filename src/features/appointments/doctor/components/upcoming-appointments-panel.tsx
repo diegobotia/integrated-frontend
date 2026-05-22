@@ -1,10 +1,22 @@
 import { useRouter } from 'next/navigation'
 import { APPOINTMENT_STATUS_LABELS } from '@/features/appointments/constants/appointments'
 import { appPaths } from '@/features/appointments/routes/paths'
-import type { Appointment } from '@/features/appointments/types/domain'
+import type { AgendaDay } from '@/features/appointments/types/domain'
+
+type AgendaAppointment =
+  | AgendaDay['appointments'][number]
+  | AgendaDay['therapyAppointments'][number]
 
 interface UpcomingAppointmentsPanelProps {
-  appointments: Appointment[]
+  appointments: AgendaAppointment[]
+}
+
+function getUpcomingAppointmentLabel(appointment: AgendaAppointment): string {
+  if (Array.isArray(appointment.patient)) {
+    return `Grupo de (${appointment.patient.length} pacientes)`
+  }
+
+  return appointment.patient.fullName
 }
 
 export function UpcomingAppointmentsPanel({
@@ -42,7 +54,7 @@ export function UpcomingAppointmentsPanel({
             </p>
             <div className="mt-2 flex items-center justify-between gap-2">
               <span className="text-xs text-slate-500">
-                {appointment.patient.fullName}
+                {getUpcomingAppointmentLabel(appointment)}
               </span>
               <span className="text-xs font-semibold text-brand-700">
                 {APPOINTMENT_STATUS_LABELS[appointment.status]}

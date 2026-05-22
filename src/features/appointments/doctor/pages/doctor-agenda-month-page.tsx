@@ -3,13 +3,17 @@ import { DoctorPageHeader } from '@/features/appointments/doctor/components/doct
 import { MonthAgendaCalendar } from '@/features/appointments/doctor/components/month-agenda-calendar'
 import { UpcomingAppointmentsPanel } from '@/features/appointments/doctor/components/upcoming-appointments-panel'
 import { mockDoctorService } from '@/features/appointments/services/adapters/mock/doctor-service.mock'
-import type { Appointment, MonthDaySummary } from '@/features/appointments/types/domain'
+import type { AgendaDay, MonthDaySummary } from '@/features/appointments/types/domain'
+
+type AgendaAppointment =
+  | AgendaDay['appointments'][number]
+  | AgendaDay['therapyAppointments'][number]
 
 export function DoctorAgendaMonthPage() {
   const [selectedMonth, setSelectedMonth] = useState('2026-11')
   const [selectedDate, setSelectedDate] = useState('2026-11-01')
   const [summary, setSummary] = useState<MonthDaySummary[]>([])
-  const [upcoming, setUpcoming] = useState<Appointment[]>([])
+  const [upcoming, setUpcoming] = useState<AgendaAppointment[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {

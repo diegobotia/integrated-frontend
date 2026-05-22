@@ -1,8 +1,20 @@
 import { StatusBadge } from '@/features/appointments/components/ui/status-badge'
-import type { Appointment } from '@/features/appointments/types/domain'
+import type { AgendaDay } from '@/features/appointments/types/domain'
+
+type AgendaAppointment =
+  | AgendaDay['appointments'][number]
+  | AgendaDay['therapyAppointments'][number]
 
 interface AppointmentsTableProps {
-  appointments: Appointment[]
+  appointments: AgendaAppointment[]
+}
+
+function getAppointmentLabel(appointment: AgendaAppointment): string {
+  if (Array.isArray(appointment.patient)) {
+    return `Grupo de (${appointment.patient.length} pacientes)`
+  }
+
+  return appointment.patient.fullName
 }
 
 function toMeridiem(time: string): 'A.M' | 'P.M' {
@@ -48,7 +60,7 @@ export function AppointmentsTable({ appointments }: AppointmentsTableProps) {
                   <TimeCell startTime={appointment.startTime} />
                 </td>
                 <td className="px-6 py-3 font-medium text-slate-900">
-                  {appointment.patient.fullName}
+                  {getAppointmentLabel(appointment)}
                 </td>
                 <td className="px-6 py-3 text-slate-600">
                   {appointment.appointmentType}
@@ -81,7 +93,7 @@ export function AppointmentsTable({ appointments }: AppointmentsTableProps) {
               <StatusBadge status={appointment.status} />
             </div>
             <p className="mt-3 text-base font-semibold text-slate-900">
-              {appointment.patient.fullName}
+              {getAppointmentLabel(appointment)}
             </p>
             <p className="text-sm text-slate-600">{appointment.appointmentType}</p>
             <button
