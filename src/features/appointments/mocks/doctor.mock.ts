@@ -77,10 +77,24 @@ export const doctorAgendaDayMock: AgendaDay = {
       appointmentType: 'Consulta',
       status: 'CONFIRMED',
     },
+    {
+      id: 'appt-06',
+      doctorId: 'usr-doctor-1',
+      patient: {
+        id: 'pat-06',
+        fullName: 'Daniel Franco',
+        document: '99331777',
+      },
+      date: '2026-11-01',
+      startTime: '12:20',
+      endTime: '12:50',
+      appointmentType: 'Consulta',
+      status: 'SCHEDULED',
+    },
   ],
   therapyAppointments: [
     {
-      id: 'appt-06',
+      id: 'appt-07',
       doctorId: 'usr-doctor-1',
       patient: [{
           id: 'pat-06',
