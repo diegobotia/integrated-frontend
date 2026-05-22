@@ -86,7 +86,6 @@ export function DoctorWorkSchedulePage() {
     <section>
       <DoctorPageHeader
         title="Crea tu horario laboral"
-        subtitle="Hola, Dra. Diana Botia"
         rightSlot={
           <select
             value={schedule.month}

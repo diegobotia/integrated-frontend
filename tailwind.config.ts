@@ -98,6 +98,18 @@ export default {
           900: "#0b426e",
           950: "#072a49",
         },
+        brand: {
+          50:  "#eff8ff",
+          100: "#d9edff",
+          200: "#bce0ff",
+          300: "#8cccff",
+          400: "#54afff",
+          500: "#2d95f5",
+          600: "#1b7adb",
+          700: "#1a64b1",
+          800: "#1c568f",
+          900: "#1d4876",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",

@@ -179,9 +179,9 @@ export default function LoginPage() {
                           <FormControl>
                             <Input
                               type="email"
-                              placeholder="usuario@clinica.com"
                               autoComplete="email"
                               {...field}
+                              placeholder="Ingresa tu correo"
                             />
                           </FormControl>
                           <FormMessage />

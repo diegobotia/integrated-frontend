@@ -35,7 +35,6 @@ export function DoctorAgendaMonthPage() {
     <section>
       <DoctorPageHeader
         title="Mi Agenda"
-        subtitle="Hola, Dra. Diana Botia"
         showAgendaTabs
         rightSlot={
           <select

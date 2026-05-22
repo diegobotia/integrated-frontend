@@ -47,11 +47,10 @@ export function DoctorAgendaDayPage() {
 
   return (
     <section>
-      <DoctorPageHeader title="Mi Agenda" subtitle="Hola, Dra. Diana Botia" showAgendaTabs />
+      <DoctorPageHeader title="Mi Agenda" showAgendaTabs />
 
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold text-slate-900">Vista Dia</h3>
+        <div className="mb-4">
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}

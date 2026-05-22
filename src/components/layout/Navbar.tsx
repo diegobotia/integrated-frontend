@@ -64,19 +64,19 @@ const NAV_GROUPS: Record<string, NavTab[]> = {
     { title: "Procedimientos", url: "/admin/procedimientos", icon: FileText },
     { title: "Usuarios", url: "/admin/usuarios", icon: Users },
     { title: "Entidades", url: "/admin/entidades", icon: Building2 },
+    { title: "Admin Médicos", url: "/hce/admin", icon: ShieldCheck },
+    { title: "Horarios Doctores", url: "/appointments/admin/schedules", icon: Calendar },
+    { title: "PQRS", url: "/appointments/admin/pqrs-history", icon: FileText },
   ],
   hce: [
     { title: "Dashboard", url: "/hce", icon: Activity },
     { title: "Nueva Historia", url: "/hce/nueva", icon: FileText },
-    { title: "Admin Médicos", url: "/hce/admin", icon: ShieldCheck },
   ],
   citas: [
     { title: "Agenda del Día", url: "/appointments/doctor/agenda/day", icon: Calendar },
     { title: "Agenda del Mes", url: "/appointments/doctor/agenda/month", icon: Calendar },
     { title: "Horario", url: "/appointments/doctor/schedule", icon: Calendar },
     { title: "Agendar Cita", url: "/appointments/admin/custom-appointment", icon: Calendar },
-    { title: "Horarios Doctores", url: "/appointments/admin/schedules", icon: Calendar },
-    { title: "PQRS", url: "/appointments/admin/pqrs-history", icon: FileText },
   ],
 };
 
@@ -137,9 +137,7 @@ export function Navbar() {
   const canDecreaseFont = settings.fontSize > minFontSize;
   const canIncreaseFont = settings.fontSize < maxFontSize;
   const allowedNavUrls = role ? ROLE_NAV_URLS[role] : [];
-  const isUrlAllowed = (url: string) => allowedNavUrls.some(
-    (prefix) => url === prefix || url.startsWith(prefix + "/")
-  );
+  const isUrlAllowed = (url: string) => allowedNavUrls.includes(url);
   const homeUrl = role ? ROLE_DEFAULT_ROUTE[role] : "/billing";
 
   const visibleGroups = isRoleLoading ? [] : Object.entries(NAV_GROUPS).filter(

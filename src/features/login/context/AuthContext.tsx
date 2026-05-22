@@ -34,7 +34,9 @@ const ALL_ALLOWED_PREFIXES = [
   "/hce/nueva",
   "/hce/admin",
   "/hce/historias",
-  "/appointments",
+  "/appointments/admin/custom-appointment",
+  "/appointments/admin/schedules",
+  "/appointments/admin/pqrs-history",
 ];
 
 type RoleConfig = {
@@ -61,9 +63,9 @@ const ROLE_CONFIG: Record<string, Partial<RoleConfig>> = {
     navUrls: ALL_ALLOWED_PREFIXES,
   },
   admisiones: {
-    allowedPrefixes: ["/admission-concept"],
+    allowedPrefixes: ["/admission-concept", "/hce", "/hce/historias"],
     defaultRoute: "/admission-concept",
-    navUrls: ["/admission-concept"],
+    navUrls: ["/admission-concept", "/hce", "/hce/historias"],
   },
   facturacion: {
     allowedPrefixes: ALL_ALLOWED_PREFIXES.filter(
@@ -75,18 +77,35 @@ const ROLE_CONFIG: Record<string, Partial<RoleConfig>> = {
     ),
   },
   medico: {
-    allowedPrefixes: ALL_ALLOWED_PREFIXES.filter(
-      (url) => url !== "/admin/usuarios" && url !== "/admin/entidades",
-    ),
-    defaultRoute: "/billing",
-    navUrls: ALL_ALLOWED_PREFIXES.filter(
-      (url) => url !== "/admin/usuarios" && url !== "/admin/entidades",
-    ),
+    allowedPrefixes: [
+      "/hce",
+      "/hce/nueva",
+      "/hce/historias",
+      "/appointments",
+    ],
+    defaultRoute: "/hce",
+    navUrls: [
+      "/hce",
+      "/hce/nueva",
+      "/hce/historias",
+      "/appointments/doctor/agenda/day",
+      "/appointments/doctor/agenda/month",
+      "/appointments/doctor/schedule",
+      "/appointments/admin/custom-appointment",
+    ],
   },
   asesor: {
-    allowedPrefixes: ["/procedimientos", "/hce", "/hce/nueva", "/hce/admin", "/hce/historias"],
-    defaultRoute: "/procedimientos",
-    navUrls: ["/procedimientos", "/hce", "/hce/nueva", "/hce/admin", "/hce/historias"],
+    allowedPrefixes: [
+      "/hce",
+      "/hce/historias",
+      "/appointments/admin/custom-appointment",
+    ],
+    defaultRoute: "/appointments/admin/custom-appointment",
+    navUrls: [
+      "/hce",
+      "/hce/historias",
+      "/appointments/admin/custom-appointment",
+    ],
   },
 };
 

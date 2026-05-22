@@ -15,18 +15,17 @@ export function DoctorPageHeader({
   rightSlot,
 }: DoctorPageHeaderProps) {
   return (
-    <header className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          {subtitle ? (
-            <p className="text-sm font-medium text-slate-500">{subtitle}</p>
-          ) : null}
-          <h2 className="text-3xl font-bold text-slate-900">{title}</h2>
-        </div>
-        {rightSlot}
+    <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 className="text-xl font-bold text-slate-900">{title}</h2>
+        {subtitle ? (
+          <p className="text-xs text-slate-500">{subtitle}</p>
+        ) : null}
       </div>
-
-      {showAgendaTabs ? <div className="mt-5"><AgendaViewTabs /></div> : null}
+      <div className="flex items-center gap-3">
+        {rightSlot}
+        {showAgendaTabs ? <AgendaViewTabs /> : null}
+      </div>
     </header>
   )
 }
