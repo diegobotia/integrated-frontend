@@ -76,7 +76,7 @@ export function mapPacienteToPersonalData(paciente: Partial<PacienteFull> & Reco
     descZonaTerritorial: String(descZonaTerritorial ?? ""),
     barrio: String( barrio ?? ""),
     detalles: String(detalle ?? ""),
-    estrato: Number(paciente.estrato ?? 2),
+    estrato: Number(paciente.estrato ?? 0),
     correo: String(correo ?? ""),
     telefono: String(telefono ?? ""),
     grupoSanguineo: String(grupoSanguineo ?? ""),

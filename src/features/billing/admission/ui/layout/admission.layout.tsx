@@ -51,6 +51,9 @@ export function AdmissionConceptLayout() {
     (s) => s.selectedMedicalAccountId,
   );
   const accountDecision = useAdmissionStore((s) => s.accountDecision);
+  const selectedAppointmentId = useAdmissionStore(
+    (s) => s.selectedAppointmentId,
+  );
 
   const [maxReachedStep, setMaxReachedStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -132,6 +135,7 @@ export function AdmissionConceptLayout() {
           formData,
           selectedMedicalAccountId,
           accountDecision,
+          selectedAppointmentId,
         });
         toast.success("Admisión guardada", {
           description: "La admisión se registró correctamente.",

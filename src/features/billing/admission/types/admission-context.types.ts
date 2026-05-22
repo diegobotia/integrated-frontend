@@ -38,8 +38,21 @@ export type MedicalAccount = {
   } | null;
 };
 
+export type AppointmentSummary = {
+  id: string;
+  patient_id: string;
+  appointment_date: string;
+  appointment_time: string;
+  appointment_type: string;
+  specialty: string | null;
+  doctor_id: string;
+  sede_id: number;
+  status: string;
+};
+
 export type AccountDecision = "reuse" | "new" | null;
 export type AccountLookupStatus = "idle" | "loading" | "error" | "success";
+export type AppointmentDecision = "use" | "skip" | null;
 
 // ── Validation State ───────────────────────────────────────────────────────────
 
@@ -64,6 +77,9 @@ export type AdmissionAction =
   | { type: "SET_SELECTED_MEDICAL_ACCOUNT_ID"; payload: string | null }
   | { type: "SET_ACCOUNT_DECISION"; payload: AccountDecision }
   | { type: "SET_ACCOUNT_LOOKUP_STATUS"; payload: AccountLookupStatus }
+  | { type: "SET_APPOINTMENTS"; payload: AppointmentSummary[] }
+  | { type: "SET_SELECTED_APPOINTMENT_ID"; payload: string | null }
+  | { type: "SET_APPOINTMENT_DECISION"; payload: AppointmentDecision }
   | { type: "SET_STEP"; payload: number }
   | { type: "COMPLETE_CURRENT_STEP" }
   | { type: "VALIDATE_STEP"; payload: { step: number; validation: StepValidation } }
@@ -83,6 +99,9 @@ export interface AdmissionContextState {
   selectedMedicalAccountId: string | null;
   accountDecision: AccountDecision;
   accountLookupStatus: AccountLookupStatus;
+  appointments: AppointmentSummary[];
+  selectedAppointmentId: string | null;
+  appointmentDecision: AppointmentDecision;
 }
 
 // ── Context Value ──────────────────────────────────────────────────────────────

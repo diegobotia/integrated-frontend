@@ -1,5 +1,6 @@
 import type {
   AdmissionFormData,
+  AppointmentSummary,
   MedicalAccount,
 } from "@/features/billing/admission/types/admission-context.types";
 import { supabase } from "@/shared/lib/supabase/client";
@@ -15,6 +16,7 @@ export type AdmissionSubmitRequest = {
   formData: AdmissionFormData;
   selectedMedicalAccountId?: string | null;
   accountDecision?: "reuse" | "new" | null;
+  selectedAppointmentId?: string | null;
 };
 
 type AuthorizationRecord = {
@@ -27,6 +29,8 @@ type PatientRefRecord = {
   id_contacto: string | null;
   id_direccion: string | null;
 };
+
+
 
 export type MedicalAccountForReuse = {
   entidad: { id: string; razon_social: string } | null;
@@ -57,6 +61,21 @@ export type ContactoPacienteOption = {
 
 const MEDICAL_ACCOUNT_STATUS_OPEN = "abierta" as const;
 const MEDICAL_ACCOUNT_STATUS_CLOSED = "cerrada" as const;
+
+async function getEntityTipoFacturacion(entityId: string): Promise<"por_sesion" | "acumulado"> {
+  const { data, error } = await supabase
+    .schema("core")
+    .from("entidades")
+    .select("tipo_facturacion")
+    .eq("id", entityId)
+    .single();
+
+  if (error || !data) {
+    return "acumulado";
+  }
+
+  return data.tipo_facturacion as "por_sesion" | "acumulado";
+}
 
 const createUuid = (): string => {
   if (globalThis.crypto?.randomUUID) {
@@ -92,6 +111,27 @@ async function getPatientReferences(patientId: string): Promise<PatientRefRecord
   }
 
   return data as PatientRefRecord | null;
+}
+
+async function linkAppointmentToAdmission(params: {
+  appointmentId: string;
+  admissionId: string;
+  linkedBy: string;
+  notes?: string | null;
+}) {
+  const { error } = await supabase
+    .schema("core")
+    .from("appointment_admissions")
+    .insert({
+      appointment_id: params.appointmentId,
+      admission_id: params.admissionId,
+      linked_by: params.linkedBy,
+      notes: params.notes ?? null,
+    });
+
+  if (error) {
+    throw new Error("No se pudo vincular la cita con la admisión.");
+  }
 }
 
 async function createContacto(email: string, telefono: string): Promise<string> {
@@ -554,6 +594,48 @@ export const admissionService = {
     return data;
   },
 
+  async getConfirmedAppointmentsByPatientId(params: {
+    patientId: string;
+    sedeId?: string | null;
+  }): Promise<AppointmentSummary[]> {
+    const { patientId, sedeId } = params;
+    const sedeFilter = sedeId ? Number(sedeId) : null;
+
+    let query = supabase
+      .schema("appointments")
+      .from("appointments")
+      .select(
+        "id, patient_id, appointment_date, appointment_time, appointment_type, specialty, doctor_id, sede_id, status",
+      )
+      .eq("patient_id", patientId)
+      .eq("status", "CONFIRMED")
+      .order("appointment_date", { ascending: true })
+      .order("appointment_time", { ascending: true });
+
+    if (sedeFilter) {
+      query = query.eq("sede_id", sedeFilter);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      console.error("Error fetching confirmed appointments:", error);
+      return [];
+    }
+
+    return (data ?? []).map((row: any) => ({
+      id: row.id,
+      patient_id: row.patient_id,
+      appointment_date: row.appointment_date,
+      appointment_time: row.appointment_time,
+      appointment_type: row.appointment_type,
+      specialty: row.specialty ?? null,
+      doctor_id: row.doctor_id,
+      sede_id: row.sede_id,
+      status: row.status,
+    }));
+  },
+
   async getOpenMedicalAccounts(params: {
     patientId: string;
     entityId?: string;
@@ -731,6 +813,7 @@ export const admissionService = {
     formData,
     selectedMedicalAccountId,
     accountDecision,
+    selectedAppointmentId,
   }: AdmissionSubmitRequest): Promise<AdmissionSubmitResponse> {
     const requisitos = formData.formularioPacienteRequisitosMedicosData;
 
@@ -763,8 +846,7 @@ export const admissionService = {
           authorizationId,
           recaudoId,
           openedBy,
-          // Entidad con sesiones → abierta para reutilizar. Particular o sin sesiones → cerrada.
-          !requisitos.esParticular && requisitos.tieneSesiones
+          await getEntityTipoFacturacion(entidadId) === "acumulado"
             ? MEDICAL_ACCOUNT_STATUS_OPEN
             : MEDICAL_ACCOUNT_STATUS_CLOSED,
           sedeId,
@@ -794,6 +876,14 @@ export const admissionService = {
       openedBy,
       idContactoPaciente,
     );
+
+    if (selectedAppointmentId) {
+      await linkAppointmentToAdmission({
+        appointmentId: selectedAppointmentId,
+        admissionId,
+        linkedBy: openedBy,
+      });
+    }
 
     const cantidad = requisitos.tieneSesiones
       ? requisitos.sesionesAUtilizar || 1

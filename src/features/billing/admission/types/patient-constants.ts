@@ -49,7 +49,7 @@ export const emptyPatientMap: FormularioPacienteData = {
   descZonaTerritorial: "",
   barrio: "",
   detalles: "",
-  estrato: 2,
+  estrato: 0,
   correo: "",
   telefono: "",
   grupoSanguineo: "",

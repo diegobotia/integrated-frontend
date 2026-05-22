@@ -22,7 +22,7 @@ export const Step1Schema = z
     detalles: z.string().min(1, "Requerido"),
     codZonaTerritorial: z.string().min(1, "Requerido"),
     barrio: barrioSchema,
-    estrato: z.number(),
+    estrato: z.number().min(1, "Requerido"),
     grupoSanguineo: z.string().min(1, "Requerido"),
     fechaNacimiento: z.union([z.date(), z.string().min(1, "Requerido")]), // It might be a string in formData based on how it's checked
     genero: sexoSchema,
