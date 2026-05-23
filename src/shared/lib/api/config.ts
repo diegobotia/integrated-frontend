@@ -2,7 +2,7 @@
 // Reads from the Next.js public env variable at build time.
 // Set NEXT_PUBLIC_API_URL in your .env.local file.
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+  process.env.NEXT_PUBLIC_API_URL ?? "";
 
 // ─── Endpoint Registry ───────────────────────────────────────────────────────
 // Add every backend endpoint here. Use functions for parameterised routes.
