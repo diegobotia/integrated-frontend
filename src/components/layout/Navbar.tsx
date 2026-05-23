@@ -109,7 +109,7 @@ export function Navbar() {
   const pathname = usePathname() ?? "";
   const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
 
-  const { logout, role, isRoleLoading, name, sedeName, isAuthenticated } = useAuth();
+  const { logout, role, isRoleLoading, name, sedeBarrio, isAuthenticated } = useAuth();
   const displayName = name?.trim() || "Usuario";
   const initials = displayName
     .split(" ")
@@ -278,10 +278,10 @@ export function Navbar() {
                       {roleLabel}
                     </p>
                   )}
-                  {sedeName && (
+                  {sedeBarrio && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                       <MapPin className="h-3 w-3" />
-                      {sedeName}
+                      Sede: {sedeBarrio}
                     </p>
                   )}
                 </div>

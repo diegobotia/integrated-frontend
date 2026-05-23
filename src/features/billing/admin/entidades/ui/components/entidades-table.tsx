@@ -83,6 +83,7 @@ export function EntidadesTable({
               <TableHead>Razón Social</TableHead>
               <TableHead>Tipo afiliados</TableHead>
               <TableHead>Resp. Tributaria</TableHead>
+              <TableHead>Tipo Facturación</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Teléfono</TableHead>
               <TableHead>Activo</TableHead>
@@ -104,6 +105,9 @@ export function EntidadesTable({
                 </TableCell>
                 <TableCell className="text-slate-600">
                   {getResponsabilidadName(entidad.cod_responsabilidad_tributaria)}
+                </TableCell>
+                <TableCell className="text-slate-600">
+                  {entidad.tipo_facturacion === "POR_SESION" ? "Por Sesión" : "Acumulado"}
                 </TableCell>
                 <TableCell className="text-slate-600">
                   {entidad.contacto?.email ?? "-"}

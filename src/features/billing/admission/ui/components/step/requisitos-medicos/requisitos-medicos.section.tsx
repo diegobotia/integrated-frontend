@@ -42,6 +42,7 @@ type MedicalRequirementsSectionProps = {
   showCupErrors: boolean;
   showSesionesErrors: boolean;
   showRecaudoErrors: boolean;
+  accountReusePrompt?: React.ReactNode;
 };
 
 export function MedicalRequirementsSection({
@@ -57,6 +58,7 @@ export function MedicalRequirementsSection({
   showCupErrors,
   showSesionesErrors,
   showRecaudoErrors,
+  accountReusePrompt,
 }: MedicalRequirementsSectionProps) {
   const entityOptions: { id: string; razon_social: string }[] =
     constants.entidades;
@@ -140,7 +142,9 @@ export function MedicalRequirementsSection({
     );
     onChange("tipoRecaudo", value);
     onChange("descTipoRecaudo", selected?.descripcion ?? "");
-    onChange("valorCopago", null);
+    if (value === "05") {
+      onChange("valorCopago", null);
+    }
   };
 
   const entityOptionsValues = useMemo(
@@ -247,6 +251,8 @@ export function MedicalRequirementsSection({
                 </SelectContent>
               </Select>
             </div>
+
+            {accountReusePrompt}
 
             {isEntitySelected && isEntityMode ? (
               <>

@@ -1,29 +1,16 @@
 import { useAdmissionStore } from "@/features/billing/admission/store/admission.store";
+import { admissionService } from "@/shared/services/admissionService";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 /**
  * Encapsulates all logic for the recaudo (payment) section
- *
- * Handles:
- * - Managing payment form fields
- * - Handling file uploads for payment proof
- * - Managing transfer details
  */
 export function useRecaudoLogic() {
-  const BANCOS = [
-    { id: "banco1", descripcion: "Banco 1" },
-    { id: "banco2", descripcion: "Banco 2" },
-    { id: "banco3", descripcion: "Banco 3" },
-    { id: "otro", descripcion: "Otro" },
-  ];
-
   const recaudoData = useAdmissionStore(
     (s) => s.formData.formularioRecaudoData,
   );
 
-  // TODO: esto es temporal para poder acceder a los datos del pago
-  // osea en el step 2 se llena los valores necesarios para saber que
-  // valor cobrar o mostrar en el recaudo
   const generalData = useAdmissionStore(
     (s) => s.formData.formularioPacienteRequisitosMedicosData,
   );
@@ -34,6 +21,20 @@ export function useRecaudoLogic() {
   const setFormularioPacienteRequisitosMedicosData = useAdmissionStore(
     (s) => s.setFormularioPacienteRequisitosMedicosData,
   );
+
+  const bancosQuery = useQuery({
+    queryKey: ["bancos"],
+    queryFn: () => admissionService.getBancos(),
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+
+  const mediosPagoQuery = useQuery({
+    queryKey: ["medios-pago"],
+    queryFn: () => admissionService.getMediosPago(),
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
 
   const updateField = useCallback(
     <K extends keyof typeof recaudoData>(
@@ -56,10 +57,12 @@ export function useRecaudoLogic() {
   );
 
   return {
-    bancos: BANCOS,
+    bancos: bancosQuery.data ?? [],
+    bancosLoading: bancosQuery.isLoading,
+    mediosPago: mediosPagoQuery.data ?? [],
     recaudoData,
     updateField,
     updatePagoField,
-    generalData
+    generalData,
   };
 }

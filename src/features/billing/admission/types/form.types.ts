@@ -1,6 +1,6 @@
 export type UserType = "particular" | "entidad";
 export type ServiceType = "consulta" | "terapias" | "procedimiento";
-export type PaymentMethod = "" | "efectivo" | "transferencia";
+export type PaymentMethod = string;
 
 /*
   La idea de esto es que funcione con el codigo de cada campo
@@ -73,8 +73,9 @@ export type FormularioPacienteRequisitosMedicosData = {
 
 export type FormularioRecaudoData = {
   metodoPago: PaymentMethod;
-  bancoNombre: string; // CODIGO del banco de la transferencia
-  descBancoNombre: string; // DESCRIPCION
-  codigoTransferencia: string; // el código de la transacción
-  tieneComprobante: boolean; // si tiene comprobante de pago (el archivo se maneja en otro lado)
+  bancoNombre: string;
+  descBancoNombre: string;
+  codigoTransferencia: string;
+  tieneComprobante: boolean;
+  urlComprobante: string;
 };

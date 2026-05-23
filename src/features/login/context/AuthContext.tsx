@@ -140,20 +140,25 @@ export function getNavUrls(role: AuthRole): string[] {
 
 const SEDE_STORAGE_KEY = "sede";
 const SEDE_NAME_KEY = "sedeName";
+const SEDE_BARRIO_KEY = "sedeBarrio";
 
 export const sedeStorage = {
   get: (): string | null =>
     typeof window !== "undefined" ? sessionStorage.getItem(SEDE_STORAGE_KEY) : null,
-  set: (id: string, name: string): void => {
+  set: (id: string, name: string, barrio: string): void => {
     sessionStorage.setItem(SEDE_STORAGE_KEY, id);
     sessionStorage.setItem(SEDE_NAME_KEY, name);
+    sessionStorage.setItem(SEDE_BARRIO_KEY, barrio);
   },
   remove: (): void => {
     sessionStorage.removeItem(SEDE_STORAGE_KEY);
     sessionStorage.removeItem(SEDE_NAME_KEY);
+    sessionStorage.removeItem(SEDE_BARRIO_KEY);
   },
   getName: (): string | null =>
     typeof window !== "undefined" ? sessionStorage.getItem(SEDE_NAME_KEY) : null,
+  getBarrio: (): string | null =>
+    typeof window !== "undefined" ? sessionStorage.getItem(SEDE_BARRIO_KEY) : null,
 };
 
 /* ─── Context ───────────────────────────────────────────────────────────────── */
@@ -164,12 +169,14 @@ interface AuthContextType {
   name: string | null;
   sedeId: string | null;
   sedeName: string | null;
+  sedeBarrio: string | null;
   isRoleLoading: boolean;
   passwordChangeRequired: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   clearPasswordChangeRequired: () => void;
+  refreshSede: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -180,6 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [name, setName] = useState<string | null>(null);
   const [sedeId, setSedeId] = useState<string | null>(null);
   const [sedeName, setSedeName] = useState<string | null>(null);
+  const [sedeBarrio, setSedeBarrio] = useState<string | null>(null);
   const [isRoleLoading, setIsRoleLoading] = useState(true);
   const [passwordChangeRequired, setPasswordChangeRequired] = useState(false);
   const lastRoleTokenRef = useRef<string | null>(null);
@@ -264,6 +272,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setSedeId(sedeStorage.get());
     setSedeName(sedeStorage.getName());
+    setSedeBarrio(sedeStorage.getBarrio());
 
     authService.getSessionToken().then((restoredToken) => {
       if (!isMounted) {
@@ -317,6 +326,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setName(null);
     setSedeId(null);
     setSedeName(null);
+    setSedeBarrio(null);
     setPasswordChangeRequired(false);
     setIsRoleLoading(false);
     lastRoleTokenRef.current = null;
@@ -324,6 +334,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearPasswordChangeRequired = useCallback(() => {
     setPasswordChangeRequired(false);
+  }, []);
+
+  const refreshSede = useCallback(() => {
+    setSedeId(sedeStorage.get());
+    setSedeName(sedeStorage.getName());
+    setSedeBarrio(sedeStorage.getBarrio());
   }, []);
 
   const isAuth = !!token;
@@ -335,12 +351,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     name,
     sedeId,
     sedeName,
+    sedeBarrio,
     isRoleLoading,
     passwordChangeRequired,
     isAuthenticated: isAuth,
     login,
     logout,
     clearPasswordChangeRequired,
+    refreshSede,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
