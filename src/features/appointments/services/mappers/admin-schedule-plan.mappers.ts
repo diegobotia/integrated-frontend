@@ -1,0 +1,127 @@
+import type {
+  CreateSchedulePlanBlockRequestContract,
+  CreateSchedulePlanRequestContract,
+  SchedulePlanPageResponseContract,
+  SchedulePlanResponseContract,
+} from '@/features/appointments/services/contracts/admin-schedule-plan.contracts'
+import type {
+  AdminCreateSchedulePlanBlockForm,
+  AdminCreateSchedulePlanDraftForm,
+  AdminSchedulePlan,
+  AdminSchedulePlanPage,
+  AdminSchedulePlanSearchFilters,
+} from '@/features/appointments/types/admin-schedule-plan.model'
+
+export function mapCreateDraftFormToRequest(
+  form: AdminCreateSchedulePlanDraftForm,
+): CreateSchedulePlanRequestContract {
+  return {
+    specialistId: form.specialistId.trim(),
+    planYear: form.planYear,
+    planQuarter: form.planQuarter,
+    slots: form.slots.map((slot) => ({
+      dayOfWeek: slot.dayOfWeek,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      slotDurationMinutes: slot.slotDurationMinutes,
+      maxPatientsPerSlot: slot.maxPatientsPerSlot,
+    })),
+  }
+}
+
+export function mapCreateBlockFormToRequest(
+  form: AdminCreateSchedulePlanBlockForm,
+): CreateSchedulePlanBlockRequestContract {
+  return {
+    startDate: form.startDate,
+    endDate: form.endDate,
+    startTime: form.startTime,
+    endTime: form.endTime,
+    reason: form.reason?.trim() ? form.reason.trim() : undefined,
+    createdBy: form.createdBy ?? null,
+  }
+}
+
+export function mapPlanResponseToModel(
+  response: SchedulePlanResponseContract,
+): AdminSchedulePlan {
+  return {
+    id: response.id,
+    specialistId: response.specialistId,
+    planYear: response.planYear,
+    planQuarter: response.planQuarter,
+    versionNumber: response.versionNumber,
+    published: response.published,
+    activeVersion: response.activeVersion,
+    publishedAt: response.publishedAt ?? null,
+    slots: response.slots.map((slot) => ({
+      id: slot.id,
+      dayOfWeek: slot.dayOfWeek,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      slotDurationMinutes: slot.slotDurationMinutes,
+      maxPatientsPerSlot: slot.maxPatientsPerSlot,
+      active: slot.active,
+    })),
+    blocks: response.blocks.map((block) => ({
+      id: block.id,
+      startDate: block.startDate,
+      endDate: block.endDate,
+      startTime: block.startTime,
+      endTime: block.endTime,
+      reason: block.reason,
+      createdBy: block.createdBy ?? null,
+    })),
+  }
+}
+
+export function mapPlanPageResponseToModel(
+  response: SchedulePlanPageResponseContract,
+): AdminSchedulePlanPage {
+  return {
+    content: response.content.map(mapPlanResponseToModel),
+    page: response.page,
+    size: response.size,
+    totalElements: response.totalElements,
+    totalPages: response.totalPages,
+  }
+}
+
+export function mapSearchFiltersToQueryParams(
+  filters: AdminSchedulePlanSearchFilters,
+): URLSearchParams {
+  const params = new URLSearchParams()
+
+  params.set('specialistId', filters.specialistId.trim())
+  params.set('page', String(filters.page ?? 0))
+  params.set('size', String(filters.size ?? 20))
+
+  if (typeof filters.year === 'number') {
+    params.set('year', String(filters.year))
+  }
+  if (typeof filters.quarter === 'number') {
+    params.set('quarter', String(filters.quarter))
+  }
+  if (typeof filters.published === 'boolean') {
+    params.set('published', String(filters.published))
+  }
+  if (typeof filters.activeVersion === 'boolean') {
+    params.set('activeVersion', String(filters.activeVersion))
+  }
+
+  return params
+}
+
+export function mapSpecialistListInputToQueryParams(input: {
+  year?: number
+  quarter?: number
+}): URLSearchParams {
+  const params = new URLSearchParams()
+  if (typeof input.year === 'number') {
+    params.set('year', String(input.year))
+  }
+  if (typeof input.quarter === 'number') {
+    params.set('quarter', String(input.quarter))
+  }
+  return params
+}

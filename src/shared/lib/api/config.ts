@@ -22,6 +22,17 @@ export const ENDPOINTS = {
   admissions: {
     create: "/api/v1/admisiones",
   },
+  appointments: {
+    adminSchedulePlans: {
+      create: "/api/v1/admin/schedule-plans",
+      search: "/api/v1/admin/schedule-plans",
+      byId: (planId: string) => `/api/v1/admin/schedule-plans/${planId}`,
+      addBlock: (planId: string) => `/api/v1/admin/schedule-plans/${planId}/blocks`,
+      publish: (planId: string) => `/api/v1/admin/schedule-plans/${planId}/publish`,
+      bySpecialist: (specialistId: string) =>
+        `/api/v1/admin/schedule-plans/specialists/${specialistId}`,
+    },
+  },
 } as const;
 
 export type Endpoints = typeof ENDPOINTS;
