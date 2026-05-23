@@ -10,7 +10,7 @@ import type {
 } from '@/features/appointments/types/admin-schedule-plan.model'
 
 const MOCK_LATENCY_MS = 180
-const DEFAULT_SPECIALIST_ID = '11111111-1111-1111-1111-111111111111'
+const DEFAULT_SPECIALIST_ID = '123'
 
 function buildSlot(
   dayOfWeek: AdminSchedulePlanSlot['dayOfWeek'],

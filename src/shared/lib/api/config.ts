@@ -32,6 +32,23 @@ export const ENDPOINTS = {
       bySpecialist: (specialistId: string) =>
         `/api/v1/admin/schedule-plans/specialists/${specialistId}`,
     },
+    me: {
+      schedule: "/api/v1/me/schedule",
+    },
+    schedules: {
+      doctorTemplateByDay: (doctorId: string, dayOfWeek: string) =>
+        `/api/v1/schedules/doctors/${doctorId}/day/${dayOfWeek}`,
+      doctorTemplates: (doctorId: string) =>
+        `/api/v1/schedules/doctors/${doctorId}/templates`,
+      doctorAvailabilityByDate: (doctorId: string) =>
+        `/api/v1/schedules/doctors/${doctorId}/availability`,
+      doctorAvailabilityRange: (doctorId: string) =>
+        `/api/v1/schedules/doctors/${doctorId}/availability/range`,
+    },
+    doctors: {
+      availability: (doctorId: string) =>
+        `/api/v1/doctors/${doctorId}/availability`,
+    },
   },
 } as const;
 
