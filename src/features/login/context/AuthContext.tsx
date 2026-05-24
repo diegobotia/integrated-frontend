@@ -81,7 +81,9 @@ const ROLE_CONFIG: Record<string, Partial<RoleConfig>> = {
       "/hce",
       "/hce/nueva",
       "/hce/historias",
-      "/appointments",
+      "/appointments/doctor/agenda/day",
+      "/appointments/doctor/agenda/month",
+      "/appointments/doctor/schedule",
     ],
     defaultRoute: "/hce",
     navUrls: [
@@ -91,7 +93,6 @@ const ROLE_CONFIG: Record<string, Partial<RoleConfig>> = {
       "/appointments/doctor/agenda/day",
       "/appointments/doctor/agenda/month",
       "/appointments/doctor/schedule",
-      "/appointments/advisor/custom-appointment",
     ],
   },
   asesor: {
