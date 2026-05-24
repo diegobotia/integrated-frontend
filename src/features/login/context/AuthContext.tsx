@@ -34,7 +34,7 @@ const ALL_ALLOWED_PREFIXES = [
   "/hce/nueva",
   "/hce/admin",
   "/hce/historias",
-  "/appointments/admin/custom-appointment",
+  "/appointments/advisor/custom-appointment",
   "/appointments/admin/schedules",
   "/appointments/admin/pqrs-history",
 ];
@@ -91,20 +91,20 @@ const ROLE_CONFIG: Record<string, Partial<RoleConfig>> = {
       "/appointments/doctor/agenda/day",
       "/appointments/doctor/agenda/month",
       "/appointments/doctor/schedule",
-      "/appointments/admin/custom-appointment",
+      "/appointments/advisor/custom-appointment",
     ],
   },
   asesor: {
     allowedPrefixes: [
       "/hce",
       "/hce/historias",
-      "/appointments/admin/custom-appointment",
+      "/appointments/advisor/custom-appointment",
     ],
-    defaultRoute: "/appointments/admin/custom-appointment",
+    defaultRoute: "/appointments/advisor/custom-appointment",
     navUrls: [
       "/hce",
       "/hce/historias",
-      "/appointments/admin/custom-appointment",
+      "/appointments/advisor/custom-appointment",
     ],
   },
 };

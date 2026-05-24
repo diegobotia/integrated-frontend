@@ -78,7 +78,7 @@ const NAV_GROUPS: Record<string, NavTab[]> = {
     { title: "Horario Laboral", url: "/appointments/doctor/schedule", icon: Calendar },
   ],
   citas: [
-    { title: "Agendar Cita", url: "/appointments/admin/custom-appointment", icon: Calendar },
+    { title: "Agendar Cita", url: "/appointments/advisor/custom-appointment", icon: Calendar },
   ],
 };
 

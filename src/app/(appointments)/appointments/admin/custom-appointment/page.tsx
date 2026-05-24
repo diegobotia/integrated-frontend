@@ -1,7 +1,14 @@
 "use client";
 
-import { AdminCustomAppointmentPage } from "@/features/appointments/admin/pages/admin-custom-appointment-page";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export default function Page() {
-  return <AdminCustomAppointmentPage />;
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace("/appointments/advisor/custom-appointment");
+  }, [router]);
+
+  return null;
 }

@@ -5,8 +5,10 @@ export const appPaths = {
     workSchedule: '/appointments/doctor/schedule',
   },
   admin: {
-    customAppointment: '/appointments/admin/custom-appointment',
     pqrsHistory: '/appointments/admin/pqrs-history',
     schedules: '/appointments/admin/schedules',
+  },
+  advisor: {
+    customAppointment: '/appointments/advisor/custom-appointment',
   },
 } as const
