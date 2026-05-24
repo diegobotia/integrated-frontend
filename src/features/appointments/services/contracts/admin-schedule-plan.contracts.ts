@@ -13,12 +13,14 @@ export interface SchedulePlanSlotRequestContract {
   endTime: string
   slotDurationMinutes: number
   maxPatientsPerSlot: number
+  consultorioId: string
 }
 
 export interface CreateSchedulePlanRequestContract {
   specialistId: string
-  planYear: number
-  planQuarter: number
+  sedeId: number
+  startDate: string
+  endDate: string
   slots: SchedulePlanSlotRequestContract[]
 }
 
@@ -32,7 +34,7 @@ export interface CreateSchedulePlanBlockRequestContract {
 }
 
 export interface PublishSchedulePlanRequestContract {
-  facilityId: string
+  sedeId: number
 }
 
 export interface SchedulePlanSlotResponseContract {
@@ -43,6 +45,7 @@ export interface SchedulePlanSlotResponseContract {
   slotDurationMinutes: number
   maxPatientsPerSlot: number
   active: boolean
+  consultorioId: string
 }
 
 export interface SchedulePlanBlockResponseContract {
@@ -57,9 +60,11 @@ export interface SchedulePlanBlockResponseContract {
 
 export interface SchedulePlanResponseContract {
   id: string
-  specialistId: string
-  planYear: number
-  planQuarter: number
+  specialistId?: string
+  medicoId?: string
+  sedeId: number
+  startDate: string
+  endDate: string
   versionNumber: number
   published: boolean
   activeVersion: boolean

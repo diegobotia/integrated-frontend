@@ -42,12 +42,12 @@ export class AdminSchedulePlanHttpService implements AdminSchedulePlanService {
 
   async listBySpecialist(input: {
     specialistId: string
-    year?: number
-    quarter?: number
+    startDate?: string
+    endDate?: string
   }): Promise<AdminSchedulePlan[]> {
     const params = mapSpecialistListInputToQueryParams({
-      year: input.year,
-      quarter: input.quarter,
+      startDate: input.startDate,
+      endDate: input.endDate,
     })
     const endpoint = withQueryParams(
       ENDPOINTS.appointments.adminSchedulePlans.bySpecialist(input.specialistId),
@@ -95,10 +95,10 @@ export class AdminSchedulePlanHttpService implements AdminSchedulePlanService {
 
   async publishPlan(input: {
     planId: string
-    facilityId: string
+    sedeId: number
   }): Promise<AdminSchedulePlan> {
     const payload: PublishSchedulePlanRequestContract = {
-      facilityId: input.facilityId,
+      sedeId: input.sedeId,
     }
     const response = await apiClient<SchedulePlanResponseContract>(
       ENDPOINTS.appointments.adminSchedulePlans.publish(input.planId),

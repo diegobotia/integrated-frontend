@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useAdminSchedulePlanStore } from '@/features/appointments/admin/store/use-admin-schedule-plan-store'
 import type {
+  AdminConsultorioOption,
   AdminScheduleDayOfWeek,
   AdminSchedulePlanSlot,
 } from '@/features/appointments/types/admin-schedule-plan.model'
+import { useAdminLookups } from '@/shared/hooks/useAdminLookups'
 
 interface DraftSlotInput extends AdminSchedulePlanSlot {
   localId: string
@@ -20,7 +22,24 @@ const DAY_OPTIONS: AdminScheduleDayOfWeek[] = [
   'SUNDAY',
 ]
 
-function createEmptySlot(): DraftSlotInput {
+function formatDateInput(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function defaultStartDate(): string {
+  const now = new Date()
+  return formatDateInput(new Date(now.getFullYear(), now.getMonth(), 1))
+}
+
+function defaultEndDate(startDate: string): string {
+  const [year, month] = startDate.split('-').map(Number)
+  return formatDateInput(new Date(year, month + 2, 0))
+}
+
+function createEmptySlot(consultorioId = ''): DraftSlotInput {
   return {
     localId: crypto.randomUUID(),
     dayOfWeek: 'MONDAY',
@@ -28,6 +47,7 @@ function createEmptySlot(): DraftSlotInput {
     endTime: '12:00:00',
     slotDurationMinutes: 30,
     maxPatientsPerSlot: 1,
+    consultorioId,
   }
 }
 
@@ -36,15 +56,6 @@ function normalizeTimeWithSeconds(value: string): string {
     return '00:00:00'
   }
   return value.length === 5 ? `${value}:00` : value
-}
-
-function parseOptionalNumber(value: string): number | undefined {
-  const trimmed = value.trim()
-  if (!trimmed) {
-    return undefined
-  }
-  const parsed = Number(trimmed)
-  return Number.isNaN(parsed) ? undefined : parsed
 }
 
 const WEEKDAY_ORDER: AdminScheduleDayOfWeek[] = [
@@ -72,13 +83,22 @@ const MONTH_LABEL = new Intl.DateTimeFormat('es-CO', {
   year: 'numeric',
 })
 
-function getQuarterStartMonth(quarter: number): number {
-  return Math.max(0, Math.min(3, quarter - 1)) * 3
-}
+function getMonthsInRange(startDate: string, endDate: string): Date[] {
+  if (!startDate || !endDate) {
+    return []
+  }
+  const [startYear, startMonth] = startDate.split('-').map(Number)
+  const [endYear, endMonth] = endDate.split('-').map(Number)
+  const months: Date[] = []
+  let cursor = new Date(startYear, startMonth - 1, 1)
+  const limit = new Date(endYear, endMonth - 1, 1)
 
-function getQuarterMonths(year: number, quarter: number): Date[] {
-  const startMonth = getQuarterStartMonth(quarter)
-  return [0, 1, 2].map((offset) => new Date(year, startMonth + offset, 1))
+  while (cursor <= limit) {
+    months.push(new Date(cursor))
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)
+  }
+
+  return months
 }
 
 function getCalendarCells(monthDate: Date): Array<Date | null> {
@@ -113,12 +133,17 @@ function compactTime(value: string): string {
   return value.slice(0, 5)
 }
 
+function formatPlanPeriod(startDate: string, endDate: string): string {
+  return `${startDate} → ${endDate}`
+}
+
 export function AdminSchedulesReviewPage() {
   const store = useAdminSchedulePlanStore()
+  const { specialists, sedes, loadConsultorios } = useAdminLookups()
 
   const [searchSpecialistId, setSearchSpecialistId] = useState('')
-  const [searchYear, setSearchYear] = useState('')
-  const [searchQuarter, setSearchQuarter] = useState('')
+  const [searchStartDate, setSearchStartDate] = useState('')
+  const [searchEndDate, setSearchEndDate] = useState('')
   const [searchPublished, setSearchPublished] = useState<'all' | 'true' | 'false'>(
     'all',
   )
@@ -127,8 +152,10 @@ export function AdminSchedulesReviewPage() {
   >('all')
 
   const [draftSpecialistId, setDraftSpecialistId] = useState('')
-  const [draftYear, setDraftYear] = useState(new Date().getFullYear().toString())
-  const [draftQuarter, setDraftQuarter] = useState('1')
+  const [draftSedeId, setDraftSedeId] = useState('')
+  const [draftStartDate, setDraftStartDate] = useState(defaultStartDate())
+  const [draftEndDate, setDraftEndDate] = useState(defaultEndDate(defaultStartDate()))
+  const [draftConsultorios, setDraftConsultorios] = useState<AdminConsultorioOption[]>([])
   const [draftSlots, setDraftSlots] = useState<DraftSlotInput[]>([createEmptySlot()])
 
   const [blockStartDate, setBlockStartDate] = useState('')
@@ -137,27 +164,58 @@ export function AdminSchedulesReviewPage() {
   const [blockEndTime, setBlockEndTime] = useState('11:00')
   const [blockReason, setBlockReason] = useState('')
 
-  const [publishFacilityId, setPublishFacilityId] = useState('')
+  const [publishSedeId, setPublishSedeId] = useState('')
 
   const selectedPlan = store.selectedPlan
   const plans = store.plansPage?.content ?? []
-  const draftYearAsNumber = Number(draftYear) || new Date().getFullYear()
-  const draftQuarterAsNumber = Number(draftQuarter) || 1
 
-  const quarterMonths = useMemo(
-    () => getQuarterMonths(draftYearAsNumber, draftQuarterAsNumber),
-    [draftQuarterAsNumber, draftYearAsNumber],
+  const planMonths = useMemo(
+    () => getMonthsInRange(draftStartDate, draftEndDate),
+    [draftEndDate, draftStartDate],
   )
+
+  useEffect(() => {
+    if (!draftSedeId) {
+      setDraftConsultorios([])
+      return
+    }
+
+    void loadConsultorios(Number(draftSedeId))
+      .then((items) => {
+        setDraftConsultorios(items)
+        setDraftSlots((current) =>
+          current.map((slot) => ({
+            ...slot,
+            consultorioId: slot.consultorioId || items[0]?.id || '',
+          })),
+        )
+      })
+      .catch(() => setDraftConsultorios([]))
+  }, [draftSedeId, loadConsultorios])
+
+  useEffect(() => {
+    if (selectedPlan) {
+      setPublishSedeId(String(selectedPlan.sedeId))
+    }
+  }, [selectedPlan])
 
   const canCreateDraft = useMemo(() => {
     return (
       draftSpecialistId.trim() !== '' &&
-      Number(draftYear) >= 2020 &&
-      Number(draftQuarter) >= 1 &&
-      Number(draftQuarter) <= 4 &&
-      draftSlots.length > 0
+      draftSedeId.trim() !== '' &&
+      draftStartDate !== '' &&
+      draftEndDate !== '' &&
+      draftEndDate > draftStartDate &&
+      draftSlots.length > 0 &&
+      draftSlots.every((slot) => slot.consultorioId.trim() !== '')
     )
-  }, [draftQuarter, draftSlots.length, draftSpecialistId, draftYear])
+  }, [
+    draftEndDate,
+    draftSedeId,
+    draftSlots,
+    draftSpecialistId,
+    draftStartDate,
+  ])
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -166,8 +224,8 @@ export function AdminSchedulesReviewPage() {
     }
     void store.loadPlans({
       specialistId: searchSpecialistId.trim(),
-      year: parseOptionalNumber(searchYear),
-      quarter: parseOptionalNumber(searchQuarter),
+      startDate: searchStartDate || undefined,
+      endDate: searchEndDate || undefined,
       published:
         searchPublished === 'all' ? undefined : searchPublished === 'true',
       activeVersion:
@@ -185,14 +243,16 @@ export function AdminSchedulesReviewPage() {
 
     const created = await store.createDraftPlan({
       specialistId: draftSpecialistId.trim(),
-      planYear: Number(draftYear),
-      planQuarter: Number(draftQuarter),
+      sedeId: Number(draftSedeId),
+      startDate: draftStartDate,
+      endDate: draftEndDate,
       slots: draftSlots.map((slot) => ({
         dayOfWeek: slot.dayOfWeek,
         startTime: normalizeTimeWithSeconds(slot.startTime),
         endTime: normalizeTimeWithSeconds(slot.endTime),
         slotDurationMinutes: Number(slot.slotDurationMinutes),
         maxPatientsPerSlot: Number(slot.maxPatientsPerSlot),
+        consultorioId: slot.consultorioId,
       })),
     })
 
@@ -220,12 +280,12 @@ export function AdminSchedulesReviewPage() {
 
   const handlePublish = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!selectedPlan || !publishFacilityId.trim()) {
+    if (!selectedPlan || !publishSedeId.trim()) {
       return
     }
     const published = await store.publishPlan({
       planId: selectedPlan.id,
-      facilityId: publishFacilityId.trim(),
+      sedeId: Number(publishSedeId),
     })
     if (published) {
       await store.refreshLastSearch()
@@ -250,6 +310,13 @@ export function AdminSchedulesReviewPage() {
     )
   }
 
+  const handleDraftStartDateChange = (value: string) => {
+    setDraftStartDate(value)
+    if (value && (!draftEndDate || draftEndDate <= value)) {
+      setDraftEndDate(defaultEndDate(value))
+    }
+  }
+
   return (
     <section className="space-y-6">
       <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -257,8 +324,8 @@ export function AdminSchedulesReviewPage() {
           Administracion de Horarios Medicos
         </h2>
         <p className="mt-2 max-w-3xl text-sm text-slate-600">
-          Crea planes trimestrales en borrador, agrega bloqueos y publica
-          manualmente la version activa para una sede.
+          Crea planes por rango de fechas (2–3 meses), asigna consultorio por slot,
+          agrega bloqueos y publica manualmente la version activa para una sede.
         </p>
       </header>
 
@@ -285,34 +352,36 @@ export function AdminSchedulesReviewPage() {
             <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               <label className="space-y-1">
                 <span className="text-sm font-medium text-slate-700">
-                  specialistId
+                  Especialista
                 </span>
-                <input
+                <select
                   value={searchSpecialistId}
                   onChange={(event) => setSearchSpecialistId(event.target.value)}
-                  placeholder="UUID del medico/especialista"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 focus:border-brand-500 focus:ring-2"
+                >
+                  <option value="">-- Selecciona especialista --</option>
+                  {specialists.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.fullName} {s.specialty ? `(${s.specialty})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="text-sm font-medium text-slate-700">Desde</span>
+                <input
+                  type="date"
+                  value={searchStartDate}
+                  onChange={(event) => setSearchStartDate(event.target.value)}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 focus:border-brand-500 focus:ring-2"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-sm font-medium text-slate-700">Anio</span>
+                <span className="text-sm font-medium text-slate-700">Hasta</span>
                 <input
-                  type="number"
-                  value={searchYear}
-                  onChange={(event) => setSearchYear(event.target.value)}
-                  placeholder="Ej. 2026"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 focus:border-brand-500 focus:ring-2"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-sm font-medium text-slate-700">Trimestre</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={4}
-                  value={searchQuarter}
-                  onChange={(event) => setSearchQuarter(event.target.value)}
-                  placeholder="1-4"
+                  type="date"
+                  value={searchEndDate}
+                  onChange={(event) => setSearchEndDate(event.target.value)}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 focus:border-brand-500 focus:ring-2"
                 />
               </label>
@@ -363,43 +432,54 @@ export function AdminSchedulesReviewPage() {
               Crear version borrador
             </h3>
             <form onSubmit={handleCreateDraft} className="mt-4 space-y-4">
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 <label className="space-y-1">
-                  <span className="text-sm font-medium text-slate-700">
-                    specialistId
-                  </span>
-                  <input
+                  <span className="text-sm font-medium text-slate-700">Especialista</span>
+                  <select
                     value={draftSpecialistId}
                     onChange={(event) => setDraftSpecialistId(event.target.value)}
-                    placeholder="UUID del medico/especialista"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 focus:border-brand-500 focus:ring-2"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-sm font-medium text-slate-700">Anio</span>
-                  <input
-                    type="number"
-                    min={2020}
-                    max={2100}
-                    value={draftYear}
-                    onChange={(event) => setDraftYear(event.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 focus:border-brand-500 focus:ring-2"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-sm font-medium text-slate-700">
-                    Trimestre
-                  </span>
-                  <select
-                    value={draftQuarter}
-                    onChange={(event) => setDraftQuarter(event.target.value)}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 focus:border-brand-500 focus:ring-2"
                   >
-                    <option value="1">1</option>
-                    <option value="2">2</option>
-                    <option value="3">3</option>
-                    <option value="4">4</option>
+                    <option value="">-- Selecciona especialista --</option>
+                    {specialists.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.fullName} {s.specialty ? `(${s.specialty})` : ''}
+                      </option>
+                    ))}
                   </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Sede</span>
+                  <select
+                    value={draftSedeId}
+                    onChange={(event) => setDraftSedeId(event.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 focus:border-brand-500 focus:ring-2"
+                  >
+                    <option value="">-- Selecciona sede --</option>
+                    {sedes.map((sede) => (
+                      <option key={sede.id} value={String(sede.id)}>
+                        {sede.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Inicio</span>
+                  <input
+                    type="date"
+                    value={draftStartDate}
+                    onChange={(event) => handleDraftStartDateChange(event.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 focus:border-brand-500 focus:ring-2"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Fin</span>
+                  <input
+                    type="date"
+                    value={draftEndDate}
+                    onChange={(event) => setDraftEndDate(event.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 focus:border-brand-500 focus:ring-2"
+                  />
                 </label>
               </div>
 
@@ -410,16 +490,19 @@ export function AdminSchedulesReviewPage() {
                       Plantillas de slots
                     </h4>
                     <p className="text-xs text-slate-500">
-                      Configura bloques semanales y verifica su impacto en el
-                      calendario trimestral.
+                      Minimo 8 h por dia programado. Mismo consultorio todo el dia.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() =>
-                      setDraftSlots((current) => [...current, createEmptySlot()])
+                      setDraftSlots((current) => [
+                        ...current,
+                        createEmptySlot(draftConsultorios[0]?.id ?? ''),
+                      ])
                     }
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    disabled={!draftSedeId}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
                   >
                     Agregar slot
                   </button>
@@ -445,8 +528,8 @@ export function AdminSchedulesReviewPage() {
                         </button>
                       </div>
 
-                      <div className="grid gap-2 md:grid-cols-5">
-                        <label className="space-y-1">
+                      <div className="grid gap-2 md:grid-cols-6">
+                        <label className="space-y-1 md:col-span-1">
                           <span className="text-xs text-slate-500">Dia</span>
                           <select
                             value={slot.dayOfWeek}
@@ -493,10 +576,27 @@ export function AdminSchedulesReviewPage() {
                           />
                         </label>
 
+                        <label className="space-y-1 md:col-span-2">
+                          <span className="text-xs text-slate-500">Consultorio</span>
+                          <select
+                            value={slot.consultorioId}
+                            onChange={(event) =>
+                              updateSlot(slot.localId, 'consultorioId', event.target.value)
+                            }
+                            disabled={draftConsultorios.length === 0}
+                            className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm disabled:opacity-50"
+                          >
+                            <option value="">-- Consultorio --</option>
+                            {draftConsultorios.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.displayName} ({c.code})
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+
                         <label className="space-y-1">
-                          <span className="text-xs text-slate-500">
-                            Duracion (min)
-                          </span>
+                          <span className="text-xs text-slate-500">Duracion (min)</span>
                           <input
                             type="number"
                             min={5}
@@ -512,24 +612,6 @@ export function AdminSchedulesReviewPage() {
                             className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
                           />
                         </label>
-
-                        <label className="space-y-1">
-                          <span className="text-xs text-slate-500">Max por slot</span>
-                          <input
-                            type="number"
-                            min={1}
-                            max={100}
-                            value={slot.maxPatientsPerSlot}
-                            onChange={(event) =>
-                              updateSlot(
-                                slot.localId,
-                                'maxPatientsPerSlot',
-                                Number(event.target.value),
-                              )
-                            }
-                            className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-                          />
-                        </label>
                       </div>
                     </div>
                   ))}
@@ -537,15 +619,14 @@ export function AdminSchedulesReviewPage() {
 
                 <div className="rounded-xl border border-slate-200 bg-white p-3">
                   <h5 className="text-sm font-semibold text-slate-800">
-                    Calendario visual del trimestre
+                    Calendario del periodo ({formatPlanPeriod(draftStartDate, draftEndDate)})
                   </h5>
                   <p className="mt-1 text-xs text-slate-500">
-                    Cada dia muestra los slots que aplican segun el dia de semana
-                    configurado.
+                    Vista previa por dia de la semana configurado en cada slot.
                   </p>
 
                   <div className="mt-4 grid gap-4 xl:grid-cols-3">
-                    {quarterMonths.map((monthStart) => {
+                    {planMonths.map((monthStart) => {
                       const calendarCells = getCalendarCells(monthStart)
                       return (
                         <article
@@ -567,11 +648,11 @@ export function AdminSchedulesReviewPage() {
                           </div>
 
                           <div className="grid grid-cols-7 gap-1">
-                            {calendarCells.map((dateCell, index) => {
+                            {calendarCells.map((dateCell, cellIndex) => {
                               if (!dateCell) {
                                 return (
                                   <div
-                                    key={`empty-${index}`}
+                                    key={`empty-${cellIndex}`}
                                     className="min-h-16 rounded-md bg-slate-50"
                                   />
                                 )
@@ -604,11 +685,6 @@ export function AdminSchedulesReviewPage() {
                                           {compactTime(slot.endTime)}
                                         </p>
                                       ))}
-                                      {daySlots.length > 2 ? (
-                                        <p className="text-[9px] text-slate-500">
-                                          +{daySlots.length - 2} mas
-                                        </p>
-                                      ) : null}
                                     </div>
                                   ) : null}
                                 </div>
@@ -655,10 +731,11 @@ export function AdminSchedulesReviewPage() {
                     className="w-full rounded-lg border border-slate-200 px-3 py-2 text-left text-sm transition hover:border-brand-300 hover:bg-brand-50"
                   >
                     <p className="font-semibold text-slate-900">
-                      V{plan.versionNumber} - {plan.planYear}Q{plan.planQuarter}
+                      V{plan.versionNumber} - {formatPlanPeriod(plan.startDate, plan.endDate)}
                     </p>
                     <p className="text-xs text-slate-600">
-                      {plan.id.slice(0, 8)}... | {plan.published ? 'Publicado' : 'Borrador'} |{' '}
+                      Sede {plan.sedeId} | {plan.id.slice(0, 8)}... |{' '}
+                      {plan.published ? 'Publicado' : 'Borrador'} |{' '}
                       {plan.activeVersion ? 'Activo' : 'Inactivo'}
                     </p>
                   </button>
@@ -680,7 +757,14 @@ export function AdminSchedulesReviewPage() {
                     <strong>ID:</strong> {selectedPlan.id}
                   </p>
                   <p>
-                    <strong>Specialist:</strong> {selectedPlan.specialistId}
+                    <strong>Medico:</strong> {selectedPlan.specialistId}
+                  </p>
+                  <p>
+                    <strong>Periodo:</strong>{' '}
+                    {formatPlanPeriod(selectedPlan.startDate, selectedPlan.endDate)}
+                  </p>
+                  <p>
+                    <strong>Sede:</strong> {selectedPlan.sedeId}
                   </p>
                   <p>
                     <strong>Version:</strong> {selectedPlan.versionNumber}
@@ -699,8 +783,8 @@ export function AdminSchedulesReviewPage() {
                   <ul className="space-y-1 px-3 pb-3 text-xs text-slate-700">
                     {selectedPlan.slots.map((slot) => (
                       <li key={slot.id ?? `${slot.dayOfWeek}-${slot.startTime}`}>
-                        {slot.dayOfWeek} {slot.startTime}-{slot.endTime} |{' '}
-                        {slot.slotDurationMinutes} min | max {slot.maxPatientsPerSlot}
+                        {slot.dayOfWeek} {slot.startTime}-{slot.endTime} | consultorio{' '}
+                        {slot.consultorioId?.slice(0, 8)}...
                       </li>
                     ))}
                   </ul>
@@ -753,12 +837,18 @@ export function AdminSchedulesReviewPage() {
                   <h4 className="text-sm font-semibold text-slate-800">
                     Publicacion manual
                   </h4>
-                  <input
-                    value={publishFacilityId}
-                    onChange={(event) => setPublishFacilityId(event.target.value)}
-                    placeholder="facilityId (UUID)"
+                  <select
+                    value={publishSedeId}
+                    onChange={(event) => setPublishSedeId(event.target.value)}
                     className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-                  />
+                  >
+                    <option value="">-- Selecciona sede --</option>
+                    {sedes.map((sede) => (
+                      <option key={sede.id} value={String(sede.id)}>
+                        {sede.nombre}
+                      </option>
+                    ))}
+                  </select>
                   <button
                     type="submit"
                     disabled={store.submitting || selectedPlan.published}

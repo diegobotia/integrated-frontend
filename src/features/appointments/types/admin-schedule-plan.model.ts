@@ -14,6 +14,7 @@ export interface AdminSchedulePlanSlot {
   endTime: string
   slotDurationMinutes: number
   maxPatientsPerSlot: number
+  consultorioId: string
   active?: boolean
 }
 
@@ -30,8 +31,9 @@ export interface AdminSchedulePlanBlock {
 export interface AdminSchedulePlan {
   id: string
   specialistId: string
-  planYear: number
-  planQuarter: number
+  sedeId: number
+  startDate: string
+  endDate: string
   versionNumber: number
   published: boolean
   activeVersion: boolean
@@ -42,8 +44,8 @@ export interface AdminSchedulePlan {
 
 export interface AdminSchedulePlanSearchFilters {
   specialistId: string
-  year?: number
-  quarter?: number
+  startDate?: string
+  endDate?: string
   published?: boolean
   activeVersion?: boolean
   page?: number
@@ -52,8 +54,9 @@ export interface AdminSchedulePlanSearchFilters {
 
 export interface AdminCreateSchedulePlanDraftForm {
   specialistId: string
-  planYear: number
-  planQuarter: number
+  sedeId: number
+  startDate: string
+  endDate: string
   slots: AdminSchedulePlanSlot[]
 }
 
@@ -72,4 +75,10 @@ export interface AdminSchedulePlanPage {
   size: number
   totalElements: number
   totalPages: number
+}
+
+export interface AdminConsultorioOption {
+  id: string
+  code: string
+  displayName: string
 }

@@ -11,6 +11,12 @@ export interface LoginRequest {
 export async function getInfoByUserId(
   userId: string,
 ): Promise<{ role: string | null; name: string | null; esta_activo: boolean } | null> {
+  // Log current stored token and Supabase session for debugging
+  // eslint-disable-next-line no-console
+  console.debug('getInfoByUserId: tokenStorage jwt =', tokenStorage.get())
+  // eslint-disable-next-line no-console
+  supabase.auth.getSession().then(s => console.debug('getInfoByUserId: supabase session =', s)).catch(() => {})
+
   const { data, error } = await supabase
     .schema("core")
     .from("profiles")

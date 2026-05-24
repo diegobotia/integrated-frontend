@@ -37,6 +37,10 @@ function buildHeaders(token: string | null, extra?: HeadersInit): Headers {
   }
 
   if (token) {
+    // Log token for debugging (visible in browser console).
+    // In production consider removing or masking this log.
+    // eslint-disable-next-line no-console
+    console.debug("apiClient: attaching Authorization token:", token);
     headers.set("Authorization", `Bearer ${token}`);
   }
 

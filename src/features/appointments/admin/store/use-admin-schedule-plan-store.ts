@@ -149,16 +149,34 @@ export function useAdminSchedulePlanStore(
   )
 
   const publishPlan = useCallback(
-    async (input: { planId: string; facilityId: string }) => {
+    async (
+      input: { planId: string; sedeId: number },
+      reloadFilters?: AdminSchedulePlanSearchFilters,
+    ) => {
       setSubmitting(true)
       setError(null)
       setSuccessMessage(null)
       try {
         const published = await service.publishPlan(input)
-        setSelectedPlan(published)
-        setPlansPage((current) => upsertPlanInPage(current, published))
+        const filters: AdminSchedulePlanSearchFilters =
+          reloadFilters ??
+          lastSearchFilters ?? {
+            specialistId: published.specialistId,
+            startDate: published.startDate,
+            endDate: published.endDate,
+          }
+
+        setLastSearchFilters(filters)
+        setHasSearched(true)
+
+        const [page, freshPlan] = await Promise.all([
+          service.searchPlans(filters),
+          service.getById(published.id),
+        ])
+        setPlansPage(page)
+        setSelectedPlan(freshPlan)
         setSuccessMessage('Plan publicado correctamente.')
-        return published
+        return freshPlan
       } catch (caught) {
         setError(toErrorMessage(caught))
         return null
@@ -166,7 +184,7 @@ export function useAdminSchedulePlanStore(
         setSubmitting(false)
       }
     },
-    [service],
+    [lastSearchFilters, service],
   )
 
   const isEmpty = useMemo(() => {

@@ -12,19 +12,25 @@ import type {
   AdminSchedulePlanSearchFilters,
 } from '@/features/appointments/types/admin-schedule-plan.model'
 
+function resolveSpecialistId(response: SchedulePlanResponseContract): string {
+  return response.specialistId ?? response.medicoId ?? ''
+}
+
 export function mapCreateDraftFormToRequest(
   form: AdminCreateSchedulePlanDraftForm,
 ): CreateSchedulePlanRequestContract {
   return {
     specialistId: form.specialistId.trim(),
-    planYear: form.planYear,
-    planQuarter: form.planQuarter,
+    sedeId: form.sedeId,
+    startDate: form.startDate,
+    endDate: form.endDate,
     slots: form.slots.map((slot) => ({
       dayOfWeek: slot.dayOfWeek,
       startTime: slot.startTime,
       endTime: slot.endTime,
       slotDurationMinutes: slot.slotDurationMinutes,
       maxPatientsPerSlot: slot.maxPatientsPerSlot,
+      consultorioId: slot.consultorioId,
     })),
   }
 }
@@ -47,9 +53,10 @@ export function mapPlanResponseToModel(
 ): AdminSchedulePlan {
   return {
     id: response.id,
-    specialistId: response.specialistId,
-    planYear: response.planYear,
-    planQuarter: response.planQuarter,
+    specialistId: resolveSpecialistId(response),
+    sedeId: response.sedeId,
+    startDate: response.startDate,
+    endDate: response.endDate,
     versionNumber: response.versionNumber,
     published: response.published,
     activeVersion: response.activeVersion,
@@ -61,6 +68,7 @@ export function mapPlanResponseToModel(
       endTime: slot.endTime,
       slotDurationMinutes: slot.slotDurationMinutes,
       maxPatientsPerSlot: slot.maxPatientsPerSlot,
+      consultorioId: slot.consultorioId,
       active: slot.active,
     })),
     blocks: response.blocks.map((block) => ({
@@ -96,11 +104,11 @@ export function mapSearchFiltersToQueryParams(
   params.set('page', String(filters.page ?? 0))
   params.set('size', String(filters.size ?? 20))
 
-  if (typeof filters.year === 'number') {
-    params.set('year', String(filters.year))
+  if (filters.startDate) {
+    params.set('startDate', filters.startDate)
   }
-  if (typeof filters.quarter === 'number') {
-    params.set('quarter', String(filters.quarter))
+  if (filters.endDate) {
+    params.set('endDate', filters.endDate)
   }
   if (typeof filters.published === 'boolean') {
     params.set('published', String(filters.published))
@@ -113,15 +121,15 @@ export function mapSearchFiltersToQueryParams(
 }
 
 export function mapSpecialistListInputToQueryParams(input: {
-  year?: number
-  quarter?: number
+  startDate?: string
+  endDate?: string
 }): URLSearchParams {
   const params = new URLSearchParams()
-  if (typeof input.year === 'number') {
-    params.set('year', String(input.year))
+  if (input.startDate) {
+    params.set('startDate', input.startDate)
   }
-  if (typeof input.quarter === 'number') {
-    params.set('quarter', String(input.quarter))
+  if (input.endDate) {
+    params.set('endDate', input.endDate)
   }
   return params
 }
