@@ -1,13 +1,9 @@
 import {
-  BLOOD_TYPE_OPTIONS,
-  DOCUMENT_TYPES,
-  EDUCATION_LEVEL_OPTIONS,
-  GENDER_OPTIONS,
-  MARITAL_STATUS_OPTIONS,
   SPECIALTIES,
   VENUES,
 } from '@/features/appointments/advisor/constants/custom-appointment-options'
 import { getAdvisorAppointmentService } from '@/features/appointments/services/factories/advisor-appointment-service.factory'
+import { useOptions } from '@/shared/hooks/useOptions'
 import type {
   CustomAppointmentContext,
   PatientPersonalData,
@@ -40,6 +36,7 @@ export function CustomAppointmentForm({
   onContinue,
 }: CustomAppointmentFormProps) {
   const advisorAppointmentService = useMemo(() => getAdvisorAppointmentService(), [])
+  const { tiposIdentificacion } = useOptions()
   const [searchData, setSearchData] = useState<PatientSearchFormData>({
     documentType: '',
     documentNumber: '',
@@ -47,7 +44,6 @@ export function CustomAppointmentForm({
   const [personalData, setPersonalData] =
     useState<PatientPersonalData>(EMPTY_PERSONAL_DATA)
   const [patientId, setPatientId] = useState('')
-  const [isPersonalDataLocked, setIsPersonalDataLocked] = useState(false)
   const [searchMessage, setSearchMessage] = useState('')
   const [isSearchingPatient, setIsSearchingPatient] = useState(false)
   const [specialty, setSpecialty] = useState('')
@@ -56,19 +52,41 @@ export function CustomAppointmentForm({
   const isFormComplete = useMemo(() => {
     const hasSearchData =
       searchData.documentType.trim() !== '' && searchData.documentNumber.trim() !== ''
-    const hasPersonalData = Object.values(personalData).every(
-      (value) => value.trim() !== '',
-    )
     const hasResolvedPatient = patientId.trim() !== ''
 
     return (
       hasSearchData &&
-      hasPersonalData &&
       hasResolvedPatient &&
       specialty.trim() !== '' &&
       venue.trim() !== ''
     )
   }, [patientId, personalData, searchData, specialty, venue])
+
+  const personalSummaryItems = useMemo(
+    () => [
+      { label: 'Nombre completo', value: personalData.fullName },
+      { label: 'Fecha de nacimiento', value: personalData.birthDate },
+      { label: 'Genero', value: personalData.gender },
+      { label: 'Estado civil', value: personalData.maritalStatus },
+      { label: 'Ocupacion', value: personalData.occupation },
+      { label: 'Telefono', value: personalData.phone },
+      { label: 'Direccion', value: personalData.address },
+      { label: 'Grupo sanguineo', value: personalData.bloodType },
+      { label: 'Escolaridad', value: personalData.educationLevel },
+      { label: 'Estrato', value: personalData.socialLevel },
+      { label: 'Nacionalidad', value: personalData.nationality },
+    ],
+    [personalData],
+  )
+
+  const documentTypeOptions = useMemo(
+    () =>
+      tiposIdentificacion.map((tipo) => ({
+        value: String(tipo.codigo),
+        label: tipo.descripcion,
+      })),
+    [tiposIdentificacion],
+  )
 
   const updateSearchField = (
     field: keyof PatientSearchFormData,
@@ -80,23 +98,11 @@ export function CustomAppointmentForm({
     }))
   }
 
-  const updatePersonalField = (
-    field: keyof PatientPersonalData,
-    value: string,
-  ) => {
-    setPersonalData((previous) => ({
-      ...previous,
-      [field]: value,
-    }))
-  }
-
-  
   const handleSearchPatient = async () => {
     setSearchMessage('')
     const normalizedDocumentNumber = searchData.documentNumber.trim()
     if (!searchData.documentType || !normalizedDocumentNumber) {
       setSearchMessage('Selecciona tipo y número de documento para buscar.')
-      setIsPersonalDataLocked(false)
       return
     }
 
@@ -109,16 +115,14 @@ export function CustomAppointmentForm({
       if (!foundPatient) {
         setPersonalData(EMPTY_PERSONAL_DATA)
         setPatientId('')
-        setIsPersonalDataLocked(false)
         setSearchMessage(
-          'Paciente no encontrado. Puedes diligenciar los datos manualmente.',
+          'Paciente no encontrado. Solo se puede agendar con pacientes registrados.',
         )
         return
       }
 
       setPersonalData(foundPatient.personalData)
       setPatientId(foundPatient.id ?? '')
-      setIsPersonalDataLocked(true)
       setSearchMessage('Paciente encontrado.')
     } catch (error) {
       const message =
@@ -127,7 +131,6 @@ export function CustomAppointmentForm({
           : 'No fue posible buscar el paciente.'
       setSearchMessage(message)
       setPatientId('')
-      setIsPersonalDataLocked(false)
     } finally {
       setIsSearchingPatient(false)
     }
@@ -188,7 +191,7 @@ export function CustomAppointmentForm({
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
               >
                 <option value="">Seleccionar tipo</option>
-                {DOCUMENT_TYPES.map((documentType) => (
+                {documentTypeOptions.map((documentType) => (
                   <option key={documentType.value} value={documentType.value}>
                     {documentType.label}
                   </option>
@@ -226,185 +229,25 @@ export function CustomAppointmentForm({
 
         <section className="space-y-4">
           <h2 className="text-lg font-semibold text-slate-900">Datos Paciente</h2>
-          <fieldset disabled={isPersonalDataLocked}>
-            <div
-              className={`grid gap-4 md:grid-cols-2 ${isPersonalDataLocked ? 'opacity-70' : ''}`}
-            >
-            <label className="space-y-1 md:col-span-2">
-              <span className="text-sm font-medium text-slate-700">
-                Nombre completo
-              </span>
-              <input
-                type="text"
-                value={personalData.fullName}
-                onChange={(event) =>
-                  updatePersonalField('fullName', event.target.value)
-                }
-                placeholder="Ingrese nombre completo"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
-              />
-            </label>
-
-            <label className="space-y-1">
-              <span className="text-sm font-medium text-slate-700">
-                Fecha de nacimiento
-              </span>
-              <input
-                type="date"
-                value={personalData.birthDate}
-                onChange={(event) =>
-                  updatePersonalField('birthDate', event.target.value)
-                }
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
-              />
-            </label>
-
-            <label className="space-y-1">
-              <span className="text-sm font-medium text-slate-700">Genero</span>
-              <select
-                value={personalData.gender}
-                onChange={(event) =>
-                  updatePersonalField('gender', event.target.value)
-                }
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
-              >
-                <option value="">Seleccionar genero</option>
-                {GENDER_OPTIONS.map((genderOption) => (
-                  <option key={genderOption.value} value={genderOption.value}>
-                    {genderOption.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="space-y-1">
-              <span className="text-sm font-medium text-slate-700">
-                Estado civil
-              </span>
-              <select
-                value={personalData.maritalStatus}
-                onChange={(event) =>
-                  updatePersonalField('maritalStatus', event.target.value)
-                }
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
-              >
-                <option value="">Seleccionar estado civil</option>
-                {MARITAL_STATUS_OPTIONS.map((maritalStatus) => (
-                  <option key={maritalStatus.value} value={maritalStatus.value}>
-                    {maritalStatus.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="space-y-1">
-              <span className="text-sm font-medium text-slate-700">Ocupacion</span>
-              <input
-                type="text"
-                value={personalData.occupation}
-                onChange={(event) =>
-                  updatePersonalField('occupation', event.target.value)
-                }
-                placeholder="Ingrese ocupacion"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
-              />
-            </label>
-
-            <label className="space-y-1 md:col-span-2">
-              <span className="text-sm font-medium text-slate-700">Direccion</span>
-              <input
-                type="text"
-                value={personalData.address}
-                onChange={(event) =>
-                  updatePersonalField('address', event.target.value)
-                }
-                placeholder="Ingrese direccion"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
-              />
-            </label>
-
-            <label className="space-y-1">
-              <span className="text-sm font-medium text-slate-700">Telefono</span>
-              <input
-                type="tel"
-                value={personalData.phone}
-                onChange={(event) =>
-                  updatePersonalField('phone', event.target.value)
-                }
-                placeholder="Ingrese telefono"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
-              />
-            </label>
-
-            <label className="space-y-1">
-              <span className="text-sm font-medium text-slate-700">
-                Grupo sanguineo
-              </span>
-              <select
-                value={personalData.bloodType}
-                onChange={(event) =>
-                  updatePersonalField('bloodType', event.target.value)
-                }
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
-              >
-                <option value="">Seleccionar grupo</option>
-                {BLOOD_TYPE_OPTIONS.map((bloodType) => (
-                  <option key={bloodType} value={bloodType}>
-                    {bloodType}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="space-y-1">
-              <span className="text-sm font-medium text-slate-700">
-                Escolaridad
-              </span>
-              <select
-                value={personalData.educationLevel}
-                onChange={(event) =>
-                  updatePersonalField('educationLevel', event.target.value)
-                }
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
-              >
-                <option value="">Seleccionar escolaridad</option>
-                {EDUCATION_LEVEL_OPTIONS.map((educationLevel) => (
-                  <option key={educationLevel.value} value={educationLevel.value}>
-                    {educationLevel.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="space-y-1">
-              <span className="text-sm font-medium text-slate-700">Estrato</span>
-              <input
-                type="text"
-                value={personalData.socialLevel}
-                onChange={(event) =>
-                  updatePersonalField('socialLevel', event.target.value)
-                }
-                placeholder="Ingrese estrato"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
-              />
-            </label>
-
-            <label className="space-y-1">
-              <span className="text-sm font-medium text-slate-700">
-                Nacionalidad
-              </span>
-              <input
-                type="text"
-                value={personalData.nationality}
-                onChange={(event) =>
-                  updatePersonalField('nationality', event.target.value)
-                }
-                placeholder="Ingrese nacionalidad"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
-              />
-            </label>
+          {!patientId ? (
+            <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+              Busca un paciente para ver su resumen.
+            </p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {personalSummaryItems.map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
+                >
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    {item.label}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-800">{item.value || '—'}</p>
+                </div>
+              ))}
             </div>
-          </fieldset>
+          )}
         </section>
 
         <section className="space-y-4">

@@ -6,10 +6,17 @@ import { CustomAppointmentSummary } from '@/features/appointments/advisor/compon
 import { TherapyAppointmentAvailability } from '@/features/appointments/advisor/components/therapy-appointment-availability'
 import { TherapyAppointmentForm } from '@/features/appointments/advisor/components/therapy-appointment-form'
 import { TherapyAppointmentSummary } from '@/features/appointments/advisor/components/therapy-appointment-summary'
+import { MedicalBoardAppointmentForm } from '@/features/appointments/advisor/components/medical-board-appointment-form'
+import { MedicalBoardAppointmentAvailability } from '@/features/appointments/advisor/components/medical-board-appointment-availability'
+import { MedicalBoardAppointmentSummary } from '@/features/appointments/advisor/components/medical-board-appointment-summary'
 import type {
   CustomAppointmentAvailabilitySelection,
   CustomAppointmentContext,
 } from '@/features/appointments/types/custom-appointment'
+import type {
+  MedicalBoardAppointmentAvailabilityContext,
+  MedicalBoardAppointmentFormContext,
+} from '@/features/appointments/types/medical-board-appointment'
 import type {
   TherapyAppointmentAvailabilityContext,
   TherapyAppointmentFormContext,
@@ -23,6 +30,9 @@ type CustomAppointmentStep =
   | 'therapyForm'
   | 'therapyAvailability'
   | 'therapySummary'
+  | 'medicalBoardForm'
+  | 'medicalBoardAvailability'
+  | 'medicalBoardSummary'
 
 const EMPTY_CONTEXT: CustomAppointmentContext = {
   patientId: '',
@@ -86,6 +96,41 @@ const EMPTY_THERAPY_AVAILABILITY_CONTEXT: TherapyAppointmentAvailabilityContext 
   sessions: [],
 }
 
+const EMPTY_MEDICAL_BOARD_FORM_CONTEXT: MedicalBoardAppointmentFormContext = {
+  patientId: '',
+  searchData: {
+    documentType: '',
+    documentNumber: '',
+  },
+  patientData: {
+    fullName: '',
+    birthDate: '',
+    gender: '',
+    maritalStatus: '',
+    occupation: '',
+    address: '',
+    phone: '',
+    bloodType: '',
+    educationLevel: '',
+    socialLevel: '',
+    nationality: '',
+  },
+  venue: '',
+  reason: '',
+}
+
+const EMPTY_MEDICAL_BOARD_AVAILABILITY_CONTEXT: MedicalBoardAppointmentAvailabilityContext = {
+  primaryDoctorId: '',
+  primaryDoctorName: '',
+  secondaryDoctorId: '',
+  secondaryDoctorName: '',
+  scheduleId: '',
+  slot: {
+    date: '',
+    time: '',
+  },
+}
+
 export function AdvisorCustomAppointmentPage() {
   const [step, setStep] = useState<CustomAppointmentStep>('actions')
   const [context, setContext] = useState<CustomAppointmentContext>(EMPTY_CONTEXT)
@@ -97,12 +142,19 @@ export function AdvisorCustomAppointmentPage() {
     useState<TherapyAppointmentAvailabilityContext>(
       EMPTY_THERAPY_AVAILABILITY_CONTEXT,
     )
+  const [medicalBoardFormContext, setMedicalBoardFormContext] =
+    useState<MedicalBoardAppointmentFormContext>(EMPTY_MEDICAL_BOARD_FORM_CONTEXT)
+  const [medicalBoardAvailabilityContext, setMedicalBoardAvailabilityContext] =
+    useState<MedicalBoardAppointmentAvailabilityContext>(
+      EMPTY_MEDICAL_BOARD_AVAILABILITY_CONTEXT,
+    )
 
   if (step === 'actions') {
     return (
       <CustomAppointmentActions
         onScheduleAppointment={() => setStep('form')}
         onScheduleTherapy={() => setStep('therapyForm')}
+        onScheduleMedicalBoard={() => setStep('medicalBoardForm')}
       />
     )
   }
@@ -166,6 +218,48 @@ export function AdvisorCustomAppointmentPage() {
         onFinish={() => {
           setTherapyFormContext(EMPTY_THERAPY_FORM_CONTEXT)
           setTherapyAvailabilityContext(EMPTY_THERAPY_AVAILABILITY_CONTEXT)
+          setStep('actions')
+        }}
+      />
+    )
+  }
+
+  if (step === 'medicalBoardForm') {
+    return (
+      <MedicalBoardAppointmentForm
+        onBack={() => setStep('actions')}
+        onContinue={(nextContext) => {
+          setMedicalBoardFormContext(nextContext)
+          setStep('medicalBoardAvailability')
+        }}
+      />
+    )
+  }
+
+  if (step === 'medicalBoardAvailability') {
+    return (
+      <MedicalBoardAppointmentAvailability
+        formContext={medicalBoardFormContext}
+        onBack={() => setStep('medicalBoardForm')}
+        onContinue={(nextContext) => {
+          setMedicalBoardAvailabilityContext(nextContext)
+          setStep('medicalBoardSummary')
+        }}
+      />
+    )
+  }
+
+  if (step === 'medicalBoardSummary') {
+    return (
+      <MedicalBoardAppointmentSummary
+        formContext={medicalBoardFormContext}
+        availabilityContext={medicalBoardAvailabilityContext}
+        onBack={() => setStep('medicalBoardAvailability')}
+        onFinish={() => {
+          setMedicalBoardFormContext(EMPTY_MEDICAL_BOARD_FORM_CONTEXT)
+          setMedicalBoardAvailabilityContext(
+            EMPTY_MEDICAL_BOARD_AVAILABILITY_CONTEXT,
+          )
           setStep('actions')
         }}
       />

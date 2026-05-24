@@ -67,10 +67,23 @@ function splitPatientName(fullName: string): { firstName: string; lastName: stri
 }
 
 function buildPatientFullName(patient: PacienteFull): string {
+  const dynamicPatient = patient as PacienteFull & {
+    nombres?: string
+    apellidos?: string
+  }
+
   const fromNombre = patient.nombre?.trim()
   if (fromNombre) {
     return fromNombre
   }
+
+  const firstNames = dynamicPatient.nombres?.trim() ?? ''
+  const lastNames = dynamicPatient.apellidos?.trim() ?? ''
+  const composedName = `${firstNames} ${lastNames}`.trim()
+  if (composedName) {
+    return composedName
+  }
+
   return ''
 }
 

@@ -38,6 +38,46 @@ const sleep = (ms: number) =>
     window.setTimeout(resolve, ms)
   })
 
+function uniqueValues(values: string[]): string[] {
+  return [...new Set(values.filter((value) => value.trim() !== ''))]
+}
+
+const DOCUMENT_TYPE_EQUIVALENCES: Array<{ codigo: string; codRips: string }> = [
+  { codigo: '10', codRips: 'CN' },
+  { codigo: '11', codRips: 'RC' },
+  { codigo: '12', codRips: 'TI' },
+  { codigo: '13', codRips: 'CC' },
+  { codigo: '22', codRips: 'CE' },
+  { codigo: '31', codRips: 'NI' },
+  { codigo: '41', codRips: 'PA' },
+  { codigo: '42', codRips: 'DE' },
+  { codigo: '47', codRips: 'PE' },
+  { codigo: '48', codRips: 'PT' },
+]
+
+function buildDocumentTypeCandidates(rawType: string): string[] {
+  const type = rawType.trim()
+  const upperType = type.toUpperCase()
+  const equivalent = DOCUMENT_TYPE_EQUIVALENCES.find(
+    (item) => item.codigo === type || item.codRips === upperType,
+  )
+
+  return uniqueValues([
+    type,
+    upperType,
+    type.toLowerCase(),
+    equivalent?.codigo ?? '',
+    equivalent?.codRips ?? '',
+  ])
+}
+
+function buildDocumentNumberCandidates(rawDocument: string): string[] {
+  const document = rawDocument.trim()
+  const compact = document.replace(/[\s.-]/g, '')
+  const digitsOnly = document.replace(/\D/g, '')
+  return uniqueValues([document, compact, digitsOnly])
+}
+
 function toWeekDay(dateIso: string): AdvisorDoctorScheduleDayOfWeek {
   const date = new Date(`${dateIso}T00:00:00`)
   return DAY_INDEX_TO_WEEKDAY[date.getDay()] ?? 'MONDAY'
@@ -63,15 +103,23 @@ export class AdvisorAppointmentMockService implements AdvisorAppointmentService 
       return null
     }
 
-    const patients = await admissionService.getPatientByDocument(
-      documentNumber,
-      documentType,
-    )
-    const firstMatch = patients[0]
-    if (!firstMatch) {
-      return null
+    const typeCandidates = buildDocumentTypeCandidates(documentType)
+    const documentCandidates = buildDocumentNumberCandidates(documentNumber)
+
+    for (const typeCandidate of typeCandidates) {
+      for (const documentCandidate of documentCandidates) {
+        const patients = await admissionService.getPatientByDocument(
+          documentCandidate,
+          typeCandidate,
+        )
+        const firstMatch = patients[0]
+        if (firstMatch) {
+          return mapPacienteToCustomAppointmentRecord(firstMatch)
+        }
+      }
     }
-    return mapPacienteToCustomAppointmentRecord(firstMatch)
+
+    return null
   }
 
   async listAvailableDoctors(input: {

@@ -80,7 +80,6 @@ export function TherapyAppointmentAvailability({
       setErrorMessage('')
       try {
         const result = await advisorAppointmentService.listAvailableDoctors({
-          specialty: formContext.therapyType,
           sedeId: resolvedSedeId ?? undefined,
         })
         if (!mounted) {
