@@ -30,6 +30,11 @@ const VENUE_LABEL_TO_SEDE_ID: Record<string, number> = {
   'Sede Belen': 2,
 }
 
+const SEDE_ID_TO_VENUE_LABEL: Record<number, string> = {
+  1: 'Sede Conquistadores',
+  2: 'Sede Belen',
+}
+
 const DATE_DAY_TO_WEEKDAY: AdvisorDoctorScheduleDayOfWeek[] = [
   'SUNDAY',
   'MONDAY',
@@ -101,9 +106,79 @@ export function mapVenueLabelToSedeId(venue: string): number | null {
   return VENUE_LABEL_TO_SEDE_ID[normalized] ?? null
 }
 
+export function mapSedeIdToVenueLabel(sedeId: number): string | null {
+  return SEDE_ID_TO_VENUE_LABEL[sedeId] ?? null
+}
+
 export function mapDateToWeekDay(dateIso: string): AdvisorDoctorScheduleDayOfWeek {
   const date = new Date(`${dateIso}T00:00:00`)
   return DATE_DAY_TO_WEEKDAY[date.getDay()] ?? 'MONDAY'
+}
+
+export function mapListAvailableDoctorsQueryToQueryParams(input: {
+  specialty?: string
+  sedeId?: number
+  availabilityDate?: string
+}): URLSearchParams {
+  const params = new URLSearchParams()
+
+  if (input.specialty?.trim()) {
+    params.set('specialty', input.specialty.trim())
+  }
+  if (input.sedeId != null) {
+    params.set('sedeId', String(input.sedeId))
+  }
+  if (input.availabilityDate?.trim()) {
+    params.set('availabilityDate', input.availabilityDate.trim())
+  }
+
+  return params
+}
+
+export function mapDoctorAvailabilityRangeQueryToQueryParams(input: {
+  sedeId: number
+  from?: string
+  to?: string
+  startDate?: string
+}): URLSearchParams {
+  const params = new URLSearchParams()
+  params.set('sedeId', String(input.sedeId))
+  if (input.from?.trim()) {
+    params.set('from', input.from.trim())
+  }
+  if (input.to?.trim()) {
+    params.set('to', input.to.trim())
+  }
+  if (input.startDate?.trim()) {
+    params.set('startDate', input.startDate.trim())
+  }
+  return params
+}
+
+export function mapDoctorAvailabilityByDateQueryToQueryParams(input: {
+  sedeId: number
+  date: string
+}): URLSearchParams {
+  const params = new URLSearchParams()
+  params.set('sedeId', String(input.sedeId))
+  params.set('date', input.date)
+  return params
+}
+
+export function mapScheduleByDayQueryToQueryParams(input: {
+  sedeId: number
+}): URLSearchParams {
+  const params = new URLSearchParams()
+  params.set('sedeId', String(input.sedeId))
+  return params
+}
+
+export function mapScheduleTemplatesQueryToQueryParams(input: {
+  sedeId: number
+}): URLSearchParams {
+  const params = new URLSearchParams()
+  params.set('sedeId', String(input.sedeId))
+  return params
 }
 
 export function mapTimeToBackendFormat(time: string): string {

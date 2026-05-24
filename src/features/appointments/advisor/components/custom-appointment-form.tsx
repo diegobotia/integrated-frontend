@@ -7,7 +7,7 @@ import {
   SPECIALTIES,
   VENUES,
 } from '@/features/appointments/advisor/constants/custom-appointment-options'
-import { findPatientByDocument } from '@/features/appointments/services/adapters/mock/custom-appointment-patient.service'
+import { getAdvisorAppointmentService } from '@/features/appointments/services/factories/advisor-appointment-service.factory'
 import type {
   CustomAppointmentContext,
   PatientPersonalData,
@@ -39,6 +39,7 @@ export function CustomAppointmentForm({
   onBack,
   onContinue,
 }: CustomAppointmentFormProps) {
+  const advisorAppointmentService = useMemo(() => getAdvisorAppointmentService(), [])
   const [searchData, setSearchData] = useState<PatientSearchFormData>({
     documentType: '',
     documentNumber: '',
@@ -47,6 +48,7 @@ export function CustomAppointmentForm({
     useState<PatientPersonalData>(EMPTY_PERSONAL_DATA)
   const [isPersonalDataLocked, setIsPersonalDataLocked] = useState(false)
   const [searchMessage, setSearchMessage] = useState('')
+  const [isSearchingPatient, setIsSearchingPatient] = useState(false)
   const [specialty, setSpecialty] = useState('')
   const [venue, setVenue] = useState('')
 
@@ -81,7 +83,8 @@ export function CustomAppointmentForm({
   }
 
   
-  const handleSearchPatient = () => {
+  const handleSearchPatient = async () => {
+    setSearchMessage('')
     const normalizedDocumentNumber = searchData.documentNumber.trim()
     if (!searchData.documentType || !normalizedDocumentNumber) {
       setSearchMessage('Selecciona tipo y número de documento para buscar.')
@@ -89,23 +92,34 @@ export function CustomAppointmentForm({
       return
     }
 
-    const foundPatient = findPatientByDocument({
-      ...searchData,
-      documentNumber: normalizedDocumentNumber,
-    })
+    try {
+      setIsSearchingPatient(true)
+      const foundPatient = await advisorAppointmentService.findPatientByDocument({
+        ...searchData,
+        documentNumber: normalizedDocumentNumber,
+      })
+      if (!foundPatient) {
+        setPersonalData(EMPTY_PERSONAL_DATA)
+        setIsPersonalDataLocked(false)
+        setSearchMessage(
+          'Paciente no encontrado. Puedes diligenciar los datos manualmente.',
+        )
+        return
+      }
 
-    if (!foundPatient) {
-      setPersonalData(EMPTY_PERSONAL_DATA)
+      setPersonalData(foundPatient.personalData)
+      setIsPersonalDataLocked(true)
+      setSearchMessage('Paciente encontrado.')
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'No fue posible buscar el paciente.'
+      setSearchMessage(message)
       setIsPersonalDataLocked(false)
-      setSearchMessage(
-        'Paciente no encontrado. Puedes diligenciar los datos manualmente.',
-      )
-      return
+    } finally {
+      setIsSearchingPatient(false)
     }
-
-    setPersonalData(foundPatient.personalData)
-    setIsPersonalDataLocked(true)
-    setSearchMessage('Paciente encontrado.')
   }
 
 
@@ -180,9 +194,10 @@ export function CustomAppointmentForm({
             <button
               type="button"
               onClick={handleSearchPatient}
-              className="w-full rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600 md:w-auto"
+              disabled={isSearchingPatient}
+              className="w-full rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-brand-300 md:w-auto"
             >
-              Buscar Paciente
+              {isSearchingPatient ? 'Buscando...' : 'Buscar Paciente'}
             </button>
           </div>
           {searchMessage ? (

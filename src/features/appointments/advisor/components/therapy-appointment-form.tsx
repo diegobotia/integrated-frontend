@@ -7,7 +7,7 @@ import {
   MARITAL_STATUS_OPTIONS,
   VENUES,
 } from '@/features/appointments/advisor/constants/custom-appointment-options'
-import { getTherapyAppointmentService } from '@/features/appointments/services/factories/therapy-appointment-service.factory'
+import { getAdvisorAppointmentService } from '@/features/appointments/services/factories/advisor-appointment-service.factory'
 import type {
   TherapyAppointmentFormContext,
   TherapyPatientPersonalData,
@@ -39,7 +39,7 @@ export function TherapyAppointmentForm({
   onBack,
   onContinue,
 }: TherapyAppointmentFormProps) {
-  const therapyService = useMemo(() => getTherapyAppointmentService(), [])
+  const advisorAppointmentService = useMemo(() => getAdvisorAppointmentService(), [])
 
   const [searchData, setSearchData] = useState<TherapyPatientSearchFormData>({
     documentType: '',
@@ -88,7 +88,9 @@ export function TherapyAppointmentForm({
     setSearchMessage('')
     try {
       setIsSearchingPatient(true)
-      const foundPatient = await therapyService.findPatientByDocument(searchData)
+      const foundPatient = await advisorAppointmentService.findPatientByDocument(
+        searchData,
+      )
       if (!foundPatient) {
         setPatientData(EMPTY_PATIENT_DATA)
         setIsPatientLocked(false)

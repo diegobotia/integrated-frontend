@@ -23,6 +23,10 @@ export const ENDPOINTS = {
     create: "/api/v1/admisiones",
   },
   appointments: {
+    advisor: {
+      createManual: "/api/v1/appointments",
+      doctors: "/api/v1/doctors",
+    },
     adminSchedulePlans: {
       create: "/api/v1/admin/schedule-plans",
       search: "/api/v1/admin/schedule-plans",
