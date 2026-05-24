@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
+import { supabase } from "@/shared/lib/supabase/client";
 import {
   Button,
   Card,
@@ -36,7 +37,7 @@ import {
 
 type RecaudoSectionProps = {
   data: FormularioRecaudoData;
-  pagoData: FormularioPacienteRequisitosMedicosData; // TODO: definir tipo
+  pagoData: FormularioPacienteRequisitosMedicosData;
   onChange: <K extends keyof FormularioRecaudoData>(
     field: K,
     value: FormularioRecaudoData[K],
@@ -45,7 +46,10 @@ type RecaudoSectionProps = {
     field: K,
     value: FormularioPacienteRequisitosMedicosData[K],
   ) => void;
-  constants: any; // TODO: definir tipo
+  constants: {
+    bancos: { id: string; nombre: string }[];
+    mediosPago: { cod: number; medio: string }[];
+  };
   showMetodoPagoError: boolean;
   showBancoNombreError: boolean;
   showCodigoTransferenciaError: boolean;
@@ -77,9 +81,11 @@ export function RecaudoSection({
   const esMontoEditable = !esParticular && tieneCopago;
   const tituloMonto = esParticular ? "Cobro" : "Recaudo";
 
-  const esTransferencia = data.metodoPago === "transferencia";
+  const esTransferencia = data.metodoPago !== "" && data.metodoPago !== "10";
 
   const bancosOptions = constants.bancos;
+
+  const mediosPagoOptions = constants.mediosPago;
 
   const [comprobanteFile, setComprobanteFile] = useState<File | null>(null);
 
@@ -145,7 +151,7 @@ export function RecaudoSection({
             <Select
               value={data.metodoPago}
               onValueChange={(value) =>
-                onChange("metodoPago", value as "efectivo" | "transferencia")
+                onChange("metodoPago", value)
               }
             >
               <SelectTrigger
@@ -154,8 +160,11 @@ export function RecaudoSection({
                 <SelectValue placeholder="Seleccionar" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="efectivo">Efectivo</SelectItem>
-                <SelectItem value="transferencia">Transferencia</SelectItem>
+                {mediosPagoOptions.map((mp) => (
+                  <SelectItem key={mp.cod} value={String(mp.cod)}>
+                    {mp.medio}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -184,7 +193,7 @@ export function RecaudoSection({
                           !data.bancoNombre && "text-slate-400",
                         )}
                       >
-                        {data.bancoNombre || "Seleccionar banco"}
+                        {data.descBancoNombre || "Seleccionar banco"}
                       </span>
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 text-slate-500" />
                     </Button>
@@ -203,15 +212,15 @@ export function RecaudoSection({
                         <CommandEmpty>Banco no encontrado.</CommandEmpty>
                         <CommandGroup>
                           {bancosOptions.map(
-                            (banco: { id: string; descripcion: string }) => (
+                            (banco) => (
                               <CommandItem
                                 key={banco.id}
-                                value={banco.descripcion}
+                                value={banco.nombre}
                                 onSelect={() => {
                                   onChange("bancoNombre", banco.id);
                                   onChange(
                                     "descBancoNombre",
-                                    banco.descripcion,
+                                    banco.nombre,
                                   );
                                   setBankPickerOpen(false);
                                 }}
@@ -224,7 +233,7 @@ export function RecaudoSection({
                                       : "opacity-0",
                                   )}
                                 />
-                                {banco.descripcion}
+                                {banco.nombre}
                               </CommandItem>
                             ),
                           )}
@@ -255,9 +264,23 @@ export function RecaudoSection({
                 label="Comprobante de pago"
                 description="Arrastra una imagen o PDF del comprobante."
                 file={comprobanteFile}
-                onFileChange={(file) => {
+                onFileChange={async (file) => {
                   setComprobanteFile(file);
                   onChange("tieneComprobante", Boolean(file));
+                  if (file) {
+                    const path = `comprobantes/${Date.now()}-${file.name}`;
+                    const { data: uploadData } = await supabase.storage
+                      .from("comprobantes")
+                      .upload(path, file, { upsert: true });
+                    if (uploadData) {
+                      const { data: urlData } = supabase.storage
+                        .from("comprobantes")
+                        .getPublicUrl(uploadData.path);
+                      onChange("urlComprobante", urlData.publicUrl);
+                    }
+                  } else {
+                    onChange("urlComprobante", "");
+                  }
                 }}
                 required
                 compact

@@ -58,6 +58,7 @@ export function EntidadFormDialog({
     razon_social: "",
     id_tipo_usuario: "",
     cod_responsabilidad_tributaria: "",
+    tipo_facturacion: "ACUMULADO" as "POR_SESION" | "ACUMULADO",
     cod_departamento: "",
     cod_municipio: "",
     cod_zona_territorial: "",
@@ -80,6 +81,7 @@ export function EntidadFormDialog({
         razon_social: entidad.razon_social,
         id_tipo_usuario: entidad.id_tipo_usuario ?? "",
         cod_responsabilidad_tributaria: entidad.cod_responsabilidad_tributaria ?? "",
+        tipo_facturacion: entidad.tipo_facturacion ?? "ACUMULADO",
         cod_departamento: entidad.direccion?.cod_municipio
           ? departamentos.find((d) =>
               d.municipios?.some((m) => m.cod === entidad.direccion?.cod_municipio),
@@ -106,6 +108,7 @@ export function EntidadFormDialog({
         razon_social: values.razon_social || "",
         id_tipo_usuario: values.id_tipo_usuario || undefined,
         cod_responsabilidad_tributaria: values.cod_responsabilidad_tributaria || undefined,
+        tipo_facturacion: values.tipo_facturacion as "POR_SESION" | "ACUMULADO",
         cod_municipio: values.cod_municipio || undefined,
         cod_zona_territorial: values.cod_zona_territorial || undefined,
         detalle: values.detalle || undefined,

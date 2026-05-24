@@ -5,7 +5,7 @@ import { useOptions } from "@/shared/hooks/useOptions";
 import { mapPacienteToPersonalData } from "@/features/billing/admission/types/patient-mappers";
 import { useAdmissionStore } from "@/features/billing/admission/store/admission.store";
 import type { PacienteFull } from "@/features/billing/admission/types/patient-types";
-import type { MedicalAccount } from "@/features/billing/admission/types/admission-context.types";
+
 
 /**
  * Encapsulates all logic for the búsqueda (search) section
@@ -23,20 +23,18 @@ export function useBusquedaLogic() {
   const documento = useAdmissionStore((s) => s.formData.documento);
   const estadoBusqueda = useAdmissionStore((s) => s.formData.estadoBusqueda);
   const formularioPacienteData = useAdmissionStore((s) => s.formData.formularioPacienteData);
-  const openMedicalAccounts = useAdmissionStore((s) => s.openMedicalAccounts);
-  const accountDecision = useAdmissionStore((s) => s.accountDecision);
-  const selectedMedicalAccountId = useAdmissionStore((s) => s.selectedMedicalAccountId);
-  const accountLookupStatus = useAdmissionStore((s) => s.accountLookupStatus);
+  const appointments = useAdmissionStore((s) => s.appointments);
+  const appointmentDecision = useAdmissionStore((s) => s.appointmentDecision);
+  const selectedAppointmentId = useAdmissionStore((s) => s.selectedAppointmentId);
 
   const setTipoIdentificacionStore = useAdmissionStore((s) => s.setTipoIdentificacion);
   const setDocumentoStore = useAdmissionStore((s) => s.setDocumento);
   const setEstadoBusquedaStore = useAdmissionStore((s) => s.setEstadoBusqueda);
   const setPacienteStore = useAdmissionStore((s) => s.setFormularioPacienteData);
   const setPacienteIdStore = useAdmissionStore((s) => s.setPacienteId);
-  const setOpenMedicalAccounts = useAdmissionStore((s) => s.setOpenMedicalAccounts);
-  const setAccountDecision = useAdmissionStore((s) => s.setAccountDecision);
-  const setSelectedMedicalAccountId = useAdmissionStore((s) => s.setSelectedMedicalAccountId);
-  const setAccountLookupStatus = useAdmissionStore((s) => s.setAccountLookupStatus);
+  const setAppointments = useAdmissionStore((s) => s.setAppointments);
+  const setSelectedAppointmentId = useAdmissionStore((s) => s.setSelectedAppointmentId);
+  const setAppointmentDecision = useAdmissionStore((s) => s.setAppointmentDecision);
 
   const isIdentityLocked = estadoBusqueda === "loading";
   const isSearching = estadoBusqueda === "loading";
@@ -58,32 +56,30 @@ export function useBusquedaLogic() {
         }
 
         setEstadoBusquedaStore("loading");
-        const pacientes = await admissionService.getPatientByDocument(doc, tipoIdentificacion);
-        const paciente = Array.isArray(pacientes) && pacientes.length > 0 ? pacientes[0] : null; // El servicio devuelve un array, se toma el primer elemento
+        setAppointments([]);
+        setAppointmentDecision(null);
+        setSelectedAppointmentId(null);
 
-        /* 
-          Si el paciente fue encontrado, se mapean los datos del paciente al formulario 
-          sino se setea un paciente vacío con el número y tipo de identificación para que el usuario pueda completar los datos personales en el siguiente paso
-        */
+        const pacientes = await admissionService.getPatientByDocument(doc, tipoIdentificacion);
+        const paciente = Array.isArray(pacientes) && pacientes.length > 0 ? pacientes[0] : null;
+
         if (paciente) {
           const personal = mapPacienteToPersonalData(paciente as PacienteFull);
-          
+
           setDocumentoStore(personal.documento);
           setTipoIdentificacionStore(personal.tipoIdentificacion);
           setPacienteStore(personal);
           setPacienteIdStore(paciente.id ?? "");
           setEstadoBusquedaStore("found");
 
-          setAccountLookupStatus("loading");
-          const accounts = await admissionService.getOpenMedicalAccounts({
+          const sedeId = typeof window !== "undefined" ? sessionStorage.getItem("sede") : null;
+          const appointments = await admissionService.getConfirmedAppointmentsByPatientId({
             patientId: paciente.id,
+            sedeId,
           });
-          setOpenMedicalAccounts(accounts as MedicalAccount[]);
-          setAccountDecision(null);
-          setSelectedMedicalAccountId(null);
-          setAccountLookupStatus("success");
+          setAppointments(appointments);
 
-          return accounts.length === 0;
+          return false;
 
         } else {
           setPacienteStore({
@@ -93,16 +89,11 @@ export function useBusquedaLogic() {
             descTipoIdentificacion: tipoIdentificacionLabel,
           });
           setPacienteIdStore("");
-          setOpenMedicalAccounts([]);
-          setAccountDecision(null);
-          setSelectedMedicalAccountId(null);
-          setAccountLookupStatus("idle");
           setEstadoBusquedaStore("not-found");
-          return true;
+          return false;
         }
       } catch (error) {
         console.error("Error looking up patient:", error);
-        setAccountLookupStatus("error");
         setEstadoBusquedaStore("error");
         return false;
       }
@@ -113,10 +104,9 @@ export function useBusquedaLogic() {
       setPacienteStore,
       setTipoIdentificacionStore,
       setPacienteIdStore,
-      setOpenMedicalAccounts,
-      setAccountDecision,
-      setSelectedMedicalAccountId,
-      setAccountLookupStatus,
+      setAppointments,
+      setAppointmentDecision,
+      setSelectedAppointmentId,
       tipoIdentificacion,
       tipoIdentificacionLabel,
     ]
@@ -129,18 +119,16 @@ export function useBusquedaLogic() {
     (value: string) => {
       setTipoIdentificacionStore(value);
       setEstadoBusquedaStore("idle");
-      setOpenMedicalAccounts([]);
-      setAccountDecision(null);
-      setSelectedMedicalAccountId(null);
-      setAccountLookupStatus("idle");
+      setAppointments([]);
+      setAppointmentDecision(null);
+      setSelectedAppointmentId(null);
     },
     [
       setTipoIdentificacionStore,
       setEstadoBusquedaStore,
-      setOpenMedicalAccounts,
-      setAccountDecision,
-      setSelectedMedicalAccountId,
-      setAccountLookupStatus,
+      setAppointments,
+      setAppointmentDecision,
+      setSelectedAppointmentId,
     ]
   );
 
@@ -151,18 +139,16 @@ export function useBusquedaLogic() {
     (value: string) => {
       setDocumentoStore(value);
       setEstadoBusquedaStore("idle");
-      setOpenMedicalAccounts([]);
-      setAccountDecision(null);
-      setSelectedMedicalAccountId(null);
-      setAccountLookupStatus("idle");
+      setAppointments([]);
+      setAppointmentDecision(null);
+      setSelectedAppointmentId(null);
     },
     [
       setDocumentoStore,
       setEstadoBusquedaStore,
-      setOpenMedicalAccounts,
-      setAccountDecision,
-      setSelectedMedicalAccountId,
-      setAccountLookupStatus,
+      setAppointments,
+      setAppointmentDecision,
+      setSelectedAppointmentId,
     ]
   );
 
@@ -193,8 +179,9 @@ export function useBusquedaLogic() {
     setDocumento,
     busquedaPaciente,
     performSearch,
-    setAccountDecision,
-    setSelectedMedicalAccountId,
+    setAppointments,
+    setAppointmentDecision,
+    setSelectedAppointmentId,
 
     // Loading states
     isIdentityLocked,
@@ -202,12 +189,8 @@ export function useBusquedaLogic() {
 
     // Computed
     tiposOptions,
-    openMedicalAccounts,
-    accountDecision,
-    selectedMedicalAccountId,
-    accountLookupStatus,
-    // hasError: formData.estadoBusqueda === "error",
-    // notFound: formData.estadoBusqueda === "not-found",
-    // patientFound: formData.estadoBusqueda === "found",
+    appointments,
+    appointmentDecision,
+    selectedAppointmentId,
   };
 }

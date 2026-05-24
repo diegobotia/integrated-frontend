@@ -10,6 +10,7 @@ export type EntidadOption = {
   id: string;
   razon_social: string;
   sigla: string;
+  cobertura?: { descripcion: string } | null;
 };
 
 export type ServicioHabilitado = {

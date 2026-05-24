@@ -4,7 +4,7 @@ import { billingService } from "../service/billing.service";
 export function useBillingAccounts() {
   const query = useQuery({
     queryKey: ["billing-accounts"],
-    queryFn: () => billingService.getClosedAccounts(),
+    queryFn: () => billingService.getMedicalAccounts(),
   });
 
   return {

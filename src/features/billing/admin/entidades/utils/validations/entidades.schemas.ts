@@ -38,6 +38,7 @@ export const entidadFormSchema = z.object({
   razon_social: razonSocialSchema,
   id_tipo_usuario: z.string().optional().or(z.literal("")),
   cod_responsabilidad_tributaria: z.string().optional().or(z.literal("")),
+  tipo_facturacion: z.enum(["POR_SESION", "ACUMULADO"]),
 
   // Dirección
   cod_departamento: z.string().optional().or(z.literal("")),
@@ -74,6 +75,7 @@ export const entidadEditFormSchema = z.object({
   razon_social: razonSocialSchema,
   id_tipo_usuario: z.string().optional().or(z.literal("")),
   cod_responsabilidad_tributaria: z.string().optional().or(z.literal("")),
+  tipo_facturacion: z.enum(["POR_SESION", "ACUMULADO"]),
 
   // Dirección
   cod_departamento: z.string().optional().or(z.literal("")),
