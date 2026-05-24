@@ -1,0 +1,238 @@
+import type {
+  BackendAppointmentResponseContract,
+  BackendCreateManualAppointmentRequestContract,
+  BackendDoctorAvailabilityByDateSlotContract,
+  BackendDoctorAvailabilityRangeResponseContract,
+  BackendDoctorAvailableContract,
+  BackendScheduleTemplateContract,
+} from '@/features/appointments/services/contracts/advisor-appointment.contracts'
+import type {
+  AdvisorCreatedAppointment,
+  AdvisorCreateManualAppointmentInput,
+  AdvisorDoctorAvailabilityByDateSlot,
+  AdvisorDoctorAvailabilitySlot,
+  AdvisorDoctorOption,
+  AdvisorDoctorScheduleDayOfWeek,
+  AdvisorScheduleTemplate,
+} from '@/features/appointments/types/advisor-appointment.model'
+import type {
+  CustomAppointmentPatientRecord,
+  PatientPersonalData,
+} from '@/features/appointments/types/custom-appointment'
+import type {
+  TherapyPatientPersonalData,
+  TherapyPatientRecord,
+} from '@/features/appointments/types/therapy-appointment'
+import type { PacienteFull } from '@/shared/types/medicalAttention'
+
+const VENUE_LABEL_TO_SEDE_ID: Record<string, number> = {
+  'Sede Conquistadores': 1,
+  'Sede Belen': 2,
+}
+
+const DATE_DAY_TO_WEEKDAY: AdvisorDoctorScheduleDayOfWeek[] = [
+  'SUNDAY',
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+]
+
+function toIsoDate(value: string | null | undefined): string {
+  if (!value) {
+    return ''
+  }
+  return value.slice(0, 10)
+}
+
+function splitPatientName(fullName: string): { firstName: string; lastName: string } {
+  const normalized = fullName.trim().replace(/\s+/g, ' ')
+  if (!normalized) {
+    return { firstName: '', lastName: '' }
+  }
+  const tokens = normalized.split(' ')
+  if (tokens.length === 1) {
+    return { firstName: tokens[0] ?? '', lastName: '' }
+  }
+  const firstName = tokens.shift() ?? ''
+  const lastName = tokens.join(' ')
+  return { firstName, lastName }
+}
+
+function buildPatientFullName(patient: PacienteFull): string {
+  const fromNombre = patient.nombre?.trim()
+  if (fromNombre) {
+    return fromNombre
+  }
+  return ''
+}
+
+function mapPacienteToPersonalData(patient: PacienteFull): PatientPersonalData {
+  return {
+    fullName: buildPatientFullName(patient),
+    birthDate: toIsoDate(patient.fecha_nacimiento),
+    gender: patient.genero?.descripcion ?? '',
+    maritalStatus: patient.estado_civil?.descripcion ?? '',
+    occupation: patient.ocupacion?.descripcion ?? '',
+    address: patient.direccion?.detalle ?? '',
+    phone: patient.contacto?.telefono ?? '',
+    bloodType: patient.grupo_sanguineo?.descripcion ?? '',
+    educationLevel: patient.escolaridad?.descripcion ?? '',
+    socialLevel: patient.estrato != null ? String(patient.estrato) : '',
+    nationality: patient.pais_origen?.descripcion ?? '',
+  }
+}
+
+function mapPacienteToTherapyPersonalData(
+  patient: PacienteFull,
+): TherapyPatientPersonalData {
+  return {
+    ...mapPacienteToPersonalData(patient),
+  }
+}
+
+export function mapVenueLabelToSedeId(venue: string): number | null {
+  const normalized = venue.trim()
+  if (!normalized) {
+    return null
+  }
+  return VENUE_LABEL_TO_SEDE_ID[normalized] ?? null
+}
+
+export function mapDateToWeekDay(dateIso: string): AdvisorDoctorScheduleDayOfWeek {
+  const date = new Date(`${dateIso}T00:00:00`)
+  return DATE_DAY_TO_WEEKDAY[date.getDay()] ?? 'MONDAY'
+}
+
+export function mapTimeToBackendFormat(time: string): string {
+  const normalized = time.trim()
+  if (!normalized) {
+    return ''
+  }
+  if (/^\d{2}:\d{2}:\d{2}$/.test(normalized)) {
+    return normalized
+  }
+  if (/^\d{2}:\d{2}$/.test(normalized)) {
+    return `${normalized}:00`
+  }
+  return normalized
+}
+
+export function mapDoctorContractToModel(
+  contract: BackendDoctorAvailableContract,
+): AdvisorDoctorOption {
+  return {
+    id: contract.doctorId,
+    fullName: contract.name,
+    specialties: contract.specialties ?? [],
+  }
+}
+
+export function mapAvailabilityRangeContractToModel(
+  contract: BackendDoctorAvailabilityRangeResponseContract,
+): AdvisorDoctorAvailabilitySlot[] {
+  return contract.days.flatMap((day) =>
+    day.slots.map((slot) => ({
+      date: day.date,
+      time: slot.time,
+      durationMinutes: slot.durationMinutes,
+      availableSeats: slot.availableSeats,
+    })),
+  )
+}
+
+export function mapAvailabilityByDateContractToModel(
+  contracts: BackendDoctorAvailabilityByDateSlotContract[],
+): AdvisorDoctorAvailabilityByDateSlot[] {
+  return contracts.map((slot) => ({
+    date: slot.date,
+    time: slot.time,
+    durationMinutes: slot.durationMinutes,
+  }))
+}
+
+export function mapScheduleContractToModel(
+  contract: BackendScheduleTemplateContract,
+): AdvisorScheduleTemplate {
+  return {
+    id: contract.id,
+    doctorId: contract.doctorId,
+    sedeId: contract.sedeId,
+    specialty: contract.specialty,
+    dayOfWeek: contract.dayOfWeek,
+    startTime: contract.startTime,
+    endTime: contract.endTime,
+    slotDurationMinutes: contract.slotDurationMinutes,
+    maxPatientsPerSlot: contract.maxPatientsPerSlot,
+    active: contract.isActive,
+  }
+}
+
+export function mapCreateManualAppointmentInputToRequest(
+  input: AdvisorCreateManualAppointmentInput,
+): BackendCreateManualAppointmentRequestContract {
+  return {
+    patientId: input.patientId,
+    doctorId: input.doctorId,
+    sedeId: input.sedeId,
+    secondaryDoctorId: input.secondaryDoctorId ?? null,
+    scheduleId: input.scheduleId,
+    appointmentDate: input.appointmentDate,
+    appointmentTime: mapTimeToBackendFormat(input.appointmentTime),
+    appointmentType: input.appointmentType,
+    reason: input.reason?.trim() || undefined,
+  }
+}
+
+export function mapAppointmentResponseToModel(
+  contract: BackendAppointmentResponseContract,
+): AdvisorCreatedAppointment {
+  return {
+    id: contract.id,
+    patientId: contract.patientId,
+    doctorId: contract.doctorId,
+    secondaryDoctorId: contract.secondaryDoctorId ?? null,
+    sedeId: contract.sedeId,
+    scheduleId: contract.scheduleId,
+    appointmentDate: contract.appointmentDate,
+    appointmentTime: contract.appointmentTime,
+    durationMinutes: contract.durationMinutes,
+    appointmentType: contract.appointmentType,
+    status: contract.status,
+    bookingChannel: contract.bookingChannel,
+    n8nConversationId: contract.n8nConversationId ?? null,
+    reason: contract.reason ?? null,
+    notes: contract.notes ?? null,
+    createdAt: contract.createdAt,
+    updatedAt: contract.updatedAt ?? null,
+  }
+}
+
+export function mapPacienteToCustomAppointmentRecord(
+  patient: PacienteFull,
+): CustomAppointmentPatientRecord {
+  return {
+    documentType: patient.tipo_identificacion?.codigo ?? '',
+    documentNumber: patient.num_identificacion ?? '',
+    personalData: mapPacienteToPersonalData(patient),
+  }
+}
+
+export function mapPacienteToTherapyPatientRecord(
+  patient: PacienteFull,
+): TherapyPatientRecord {
+  return {
+    id: patient.id,
+    documentType: patient.tipo_identificacion?.codigo ?? '',
+    documentNumber: patient.num_identificacion ?? '',
+    personalData: mapPacienteToTherapyPersonalData(patient),
+  }
+}
+
+export function mapMedicalBoardPatientDisplayName(patient: PacienteFull): string {
+  const parsed = splitPatientName(buildPatientFullName(patient))
+  const joined = `${parsed.firstName} ${parsed.lastName}`.trim()
+  return joined
+}

@@ -1,0 +1,95 @@
+import type {
+  CustomAppointmentPatientRecord,
+  PatientSearchFormData,
+} from '@/features/appointments/types/custom-appointment'
+import type {
+  TherapyPatientRecord,
+  TherapyPatientSearchFormData,
+} from '@/features/appointments/types/therapy-appointment'
+
+export type AdvisorAppointmentType =
+  | 'PRESENCIAL'
+  | 'JUNTA_MEDICA'
+  | 'TERAPIA_FISICA'
+  | 'TERAPIA_OCUPACIONAL'
+
+export type AdvisorDoctorScheduleDayOfWeek =
+  | 'MONDAY'
+  | 'TUESDAY'
+  | 'WEDNESDAY'
+  | 'THURSDAY'
+  | 'FRIDAY'
+  | 'SATURDAY'
+  | 'SUNDAY'
+
+export interface AdvisorDoctorOption {
+  id: string
+  fullName: string
+  specialties: string[]
+}
+
+export interface AdvisorDoctorAvailabilitySlot {
+  date: string
+  time: string
+  durationMinutes: number
+  availableSeats: number
+}
+
+export interface AdvisorDoctorAvailabilityByDateSlot {
+  date: string
+  time: string
+  durationMinutes: number
+}
+
+export interface AdvisorScheduleTemplate {
+  id: string
+  doctorId: string
+  sedeId: number
+  specialty: string
+  dayOfWeek: AdvisorDoctorScheduleDayOfWeek
+  startTime: string
+  endTime: string
+  slotDurationMinutes: number
+  maxPatientsPerSlot: number
+  active: boolean
+}
+
+export interface AdvisorCreateManualAppointmentInput {
+  patientId: string
+  doctorId: string
+  sedeId: number
+  scheduleId: string
+  appointmentDate: string
+  appointmentTime: string
+  appointmentType: AdvisorAppointmentType
+  reason?: string
+  secondaryDoctorId?: string | null
+}
+
+export interface AdvisorCreatedAppointment {
+  id: string
+  patientId: string
+  doctorId: string
+  secondaryDoctorId?: string | null
+  sedeId: number
+  scheduleId: string
+  appointmentDate: string
+  appointmentTime: string
+  durationMinutes: number
+  appointmentType: AdvisorAppointmentType
+  status: string
+  bookingChannel: string
+  n8nConversationId?: string | null
+  reason?: string | null
+  notes?: string | null
+  createdAt: string
+  updatedAt: string | null
+}
+
+export type AdvisorPatientSearchInput =
+  | PatientSearchFormData
+  | TherapyPatientSearchFormData
+
+export type AdvisorPatientRecord =
+  | CustomAppointmentPatientRecord
+  | TherapyPatientRecord
