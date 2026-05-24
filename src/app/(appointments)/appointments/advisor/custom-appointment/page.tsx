@@ -1,7 +1,7 @@
 "use client";
 
-import { AdminCustomAppointmentPage } from "@/features/appointments/admin/pages/admin-custom-appointment-page";
+import { AdvisorCustomAppointmentPage as AdvisorCustomAppointmentFlow } from "@/features/appointments/advisor/pages/advisor-custom-appointment-page";
 
 export default function AdvisorCustomAppointmentPage() {
-  return <AdminCustomAppointmentPage />;
+  return <AdvisorCustomAppointmentFlow />;
 }

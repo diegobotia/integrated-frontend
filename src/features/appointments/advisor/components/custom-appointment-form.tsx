@@ -6,7 +6,7 @@ import {
   MARITAL_STATUS_OPTIONS,
   SPECIALTIES,
   VENUES,
-} from '@/features/appointments/admin/constants/custom-appointment-options'
+} from '@/features/appointments/advisor/constants/custom-appointment-options'
 import { findPatientByDocument } from '@/features/appointments/services/adapters/mock/custom-appointment-patient.service'
 import type {
   CustomAppointmentContext,

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { CustomAppointmentActions } from '@/features/appointments/admin/components/custom-appointment-actions'
-import { CustomAppointmentAvailability } from '@/features/appointments/admin/components/custom-appointment-availability'
-import { CustomAppointmentForm } from '@/features/appointments/admin/components/custom-appointment-form'
-import { CustomAppointmentSummary } from '@/features/appointments/admin/components/custom-appointment-summary'
-import { TherapyAppointmentAvailability } from '@/features/appointments/admin/components/therapy-appointment-availability'
-import { TherapyAppointmentForm } from '@/features/appointments/admin/components/therapy-appointment-form'
-import { TherapyAppointmentSummary } from '@/features/appointments/admin/components/therapy-appointment-summary'
+import { CustomAppointmentActions } from '@/features/appointments/advisor/components/custom-appointment-actions'
+import { CustomAppointmentAvailability } from '@/features/appointments/advisor/components/custom-appointment-availability'
+import { CustomAppointmentForm } from '@/features/appointments/advisor/components/custom-appointment-form'
+import { CustomAppointmentSummary } from '@/features/appointments/advisor/components/custom-appointment-summary'
+import { TherapyAppointmentAvailability } from '@/features/appointments/advisor/components/therapy-appointment-availability'
+import { TherapyAppointmentForm } from '@/features/appointments/advisor/components/therapy-appointment-form'
+import { TherapyAppointmentSummary } from '@/features/appointments/advisor/components/therapy-appointment-summary'
 import type {
   CustomAppointmentAvailabilitySelection,
   CustomAppointmentContext,
@@ -66,7 +66,7 @@ const EMPTY_THERAPY_AVAILABILITY_CONTEXT: TherapyAppointmentAvailabilityContext 
   sessions: [],
 }
 
-export function AdminCustomAppointmentPage() {
+export function AdvisorCustomAppointmentPage() {
   const [step, setStep] = useState<CustomAppointmentStep>('actions')
   const [context, setContext] = useState<CustomAppointmentContext>(EMPTY_CONTEXT)
   const [selection, setSelection] =

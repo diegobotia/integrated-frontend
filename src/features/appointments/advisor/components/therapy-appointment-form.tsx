@@ -6,7 +6,7 @@ import {
   GENDER_OPTIONS,
   MARITAL_STATUS_OPTIONS,
   VENUES,
-} from '@/features/appointments/admin/constants/custom-appointment-options'
+} from '@/features/appointments/advisor/constants/custom-appointment-options'
 import { getTherapyAppointmentService } from '@/features/appointments/services/factories/therapy-appointment-service.factory'
 import type {
   TherapyAppointmentFormContext,
