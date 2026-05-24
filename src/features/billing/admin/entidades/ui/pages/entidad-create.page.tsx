@@ -81,7 +81,7 @@ export function EntidadCreatePage() {
       router.push("/admin/entidades");
     } catch (error: any) {
       console.error("Error creating entidad:", error);
-      toast.error(error?.message || "No se pudo crear la entidad");
+      toast.error("No se pudo crear la entidad");
     } finally {
       setIsSaving(false);
     }

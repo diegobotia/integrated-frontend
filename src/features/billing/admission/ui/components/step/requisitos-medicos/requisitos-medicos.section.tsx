@@ -19,6 +19,7 @@ import {
   TabsTrigger,
 } from "@/components/ui";
 import { FilePickerCard } from "../../FilePickerCard";
+import { getEntidadLabel } from "@/shared/lib/utils/entidad";
 import type { FormularioPacienteRequisitosMedicosData } from "../../../../types/form.types";
 import { useMemo, useRef } from "react";
 import type { MouseEvent } from "react";
@@ -43,6 +44,8 @@ type MedicalRequirementsSectionProps = {
   showSesionesErrors: boolean;
   showRecaudoErrors: boolean;
   accountReusePrompt?: React.ReactNode;
+  reuseAccountCard?: React.ReactNode;
+  hideFormFields?: boolean;
 };
 
 export function MedicalRequirementsSection({
@@ -59,6 +62,8 @@ export function MedicalRequirementsSection({
   showSesionesErrors,
   showRecaudoErrors,
   accountReusePrompt,
+  reuseAccountCard,
+  hideFormFields = false,
 }: MedicalRequirementsSectionProps) {
   const entityOptions: { id: string; razon_social: string }[] =
     constants.entidades;
@@ -207,7 +212,7 @@ export function MedicalRequirementsSection({
 
         {/* Sección entidad */}
         {isEntityMode || data.entidad === "" ? (
-          <div className="grid gap-3 sm:grid-cols-2 items-end">
+          <>
             <div className="flex flex-col">
               <Label className="text-[0.7rem] uppercase tracking-[0.14em] text-slate-500">
                 Entidad
@@ -245,7 +250,7 @@ export function MedicalRequirementsSection({
                     .filter((e) => e.razon_social?.toLowerCase() !== "particular")
                     .map((option) => (
                       <SelectItem key={option.id} value={option.razon_social}>
-                        {option.razon_social}
+                        {getEntidadLabel(option)}
                       </SelectItem>
                     ))}
                 </SelectContent>
@@ -253,8 +258,9 @@ export function MedicalRequirementsSection({
             </div>
 
             {accountReusePrompt}
+            {reuseAccountCard}
 
-            {isEntitySelected && isEntityMode ? (
+            {!hideFormFields && isEntitySelected && isEntityMode ? (
               <>
                 {/* ¿Tiene autorización física? */}
                 <div className="flex flex-col">
@@ -334,10 +340,10 @@ export function MedicalRequirementsSection({
                 </div>
               </>
             ) : null}
-          </div>
+          </>
         ) : null}
 
-        {isEntitySelected && isEntityMode ? (
+        {!hideFormFields && isEntitySelected && isEntityMode ? (
           <>
             {/* Tipo de servicio y procedimiento (entidad) */}
             <div className="flex sm:flex-row flex-col gap-3">
@@ -395,6 +401,7 @@ export function MedicalRequirementsSection({
                         ?.tieneSesiones ?? false;
                     onChange("tieneSesiones", hasSesiones);
                     onChange("cantidadSesiones", hasSesiones ? 1 : 0);
+                    onChange("sesionesAUtilizar", hasSesiones ? 1 : 0);
                   }}
                   disabled={!data.tipoServicio || procedimientosOptions.length === 0}
                 >
@@ -419,52 +426,27 @@ export function MedicalRequirementsSection({
             </div>
 
             {showSesionesField ? (
-              <div className="flex w-full flex-col gap-4 sm:flex-row">
-                <div className="flex-1">
-                  <Label className="text-[0.7rem] uppercase tracking-[0.14em] text-slate-500">
-                    Total Autorizadas
-                  </Label>
-                  <Input
-                    type="number"
-                    min={1}
-                    value={data.cantidadSesiones || ""}
-                    onChange={(e) =>
-                      onChange(
-                        "cantidadSesiones",
-                        Math.max(1, Number(e.target.value || 0)),
-                      )
-                    }
-                    placeholder="Ej: 10"
-                    className={`h-10 w-full rounded-lg bg-white text-sm placeholder:text-slate-400 ${
-                      showSesionesErrors
-                        ? "border-yellow-500 border bg-yellow-50/30"
-                        : "border-slate-200"
-                    }`}
-                  />
-                </div>
-                <div className="flex-1">
-                  <Label className="text-[0.7rem] uppercase tracking-[0.14em] text-slate-500">
-                    A utilizar hoy
-                  </Label>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={data.cantidadSesiones || 1}
-                    value={data.sesionesAUtilizar || ""}
-                    onChange={(e) =>
-                      onChange(
-                        "sesionesAUtilizar",
-                        Math.max(1, Math.min(data.cantidadSesiones || 1, Number(e.target.value || 0))),
-                      )
-                    }
-                    placeholder="Ej: 1"
-                    className={`h-10 w-full rounded-lg bg-white text-sm placeholder:text-slate-400 ${
-                      showSesionesErrors
-                        ? "border-yellow-500 border bg-yellow-50/30"
-                        : "border-slate-200"
-                    }`}
-                  />
-                </div>
+              <div className="w-full sm:w-1/2">
+                <Label className="text-[0.7rem] uppercase tracking-[0.14em] text-slate-500">
+                  Total Autorizadas
+                </Label>
+                <Input
+                  type="number"
+                  min={1}
+                  value={data.cantidadSesiones || ""}
+                  onChange={(e) =>
+                    onChange(
+                      "cantidadSesiones",
+                      Math.max(1, Number(e.target.value || 0)),
+                    )
+                  }
+                  placeholder="Ej: 10"
+                  className={`h-10 w-full rounded-lg bg-white text-sm placeholder:text-slate-400 ${
+                    showSesionesErrors
+                      ? "border-yellow-500 border bg-yellow-50/30"
+                      : "border-slate-200"
+                  }`}
+                />
               </div>
             ) : null}
 
@@ -522,7 +504,7 @@ export function MedicalRequirementsSection({
               </div>
             ) : null}
           </>
-        ) : !isEntityMode ? (
+        ) : (!hideFormFields && !isEntityMode) ? (
           <>
             {/* Tipo de servicio y procedimiento (particular) */}
             <div className="flex sm:flex-row flex-col gap-3">
@@ -584,6 +566,7 @@ export function MedicalRequirementsSection({
                         ?.tieneSesiones ?? false;
                     onChange("tieneSesiones", hasSesiones);
                     onChange("cantidadSesiones", hasSesiones ? 1 : 0);
+                    onChange("sesionesAUtilizar", hasSesiones ? 1 : 0);
                   }}
                   disabled={!data.tipoServicio || procedimientosOptions.length === 0}
                 >
@@ -606,30 +589,6 @@ export function MedicalRequirementsSection({
                 </Select>
               </div>
             </div>
-
-            {showSesionesField ? (
-              <div className="w-full sm:w-1/2">
-                <Label className="text-[0.7rem] uppercase tracking-[0.14em] text-slate-500">
-                  Cantidad de sesiones
-                </Label>
-                <Input
-                  type="number"
-                  min={1}
-                  value={data.sesionesAUtilizar || ""}
-                  onChange={(e) => {
-                    const val = Math.max(1, Number(e.target.value || 0));
-                    onChange("sesionesAUtilizar", val);
-                    onChange("cantidadSesiones", val);
-                  }}
-                  placeholder="Ej: 2"
-                  className={`h-10 w-full rounded-lg bg-white text-sm placeholder:text-slate-400 ${
-                    showSesionesErrors
-                      ? "border-yellow-500 border bg-yellow-50/30"
-                      : "border-slate-200"
-                  }`}
-                />
-              </div>
-            ) : null}
 
             {showConsentField ? (
               <div className="shrink-0 rounded-lg">

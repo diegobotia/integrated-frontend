@@ -284,7 +284,7 @@ export function Radicacion({
       toast.success(`PDF descargado: ${factura.id}`);
     } catch (err: any) {
       toast.error("Error al descargar el PDF", {
-        description: err?.message ?? "Intente nuevamente",
+        description: "Intente nuevamente.",
       });
     } finally {
       setDownloadingFacturaId(null);
@@ -295,7 +295,7 @@ export function Radicacion({
     if (!errorMessage) return;
 
     toast.error("No fue posible ejecutar el bot", {
-      description: errorMessage,
+      description: errorMessage || "Intente nuevamente.",
     });
   }, [errorMessage]);
 
@@ -373,7 +373,7 @@ export function Radicacion({
 
     if (execution.estado === "FAILED") {
       toast.error("Radicación fallida", {
-        description: execution.detalleError ?? `El proceso ${executionId} terminó con error.`,
+        description: "El proceso terminó con error. Intente nuevamente.",
       });
     }
   }, [execution, executionId, selectedERP, trackedFacturaIds]);

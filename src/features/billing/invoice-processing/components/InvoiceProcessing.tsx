@@ -135,7 +135,7 @@ export function InvoiceProcessingClassicView({
       await invoiceService.downloadZipToFile(invoice.id);
       toast.success(`ZIP descargado: ${invoice.id}`);
     } catch (err: any) {
-      toast.error("Error al descargar el ZIP", { description: err?.message ?? "Intente nuevamente" });
+      toast.error("Error al descargar el ZIP", { description: "Intente nuevamente." });
     } finally {
       setDownloadingInvoiceId(null);
     }

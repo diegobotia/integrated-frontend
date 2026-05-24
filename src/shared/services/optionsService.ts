@@ -180,7 +180,7 @@ export const optionsService = {
     const { data, error } = await supabase
       .schema("core")
       .from("entidades")
-      .select(`id, razon_social`);
+      .select(`id, razon_social, cobertura:cod_cobertura_salud(descripcion)`);
 
     if (error) {
       console.error("Error fetching entidades:", {

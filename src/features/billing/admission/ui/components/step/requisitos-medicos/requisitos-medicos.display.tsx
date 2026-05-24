@@ -4,6 +4,7 @@ import { useRequisitosMedicosLogic } from "@/features/billing/admission/hooks/st
 import { MedicalRequirementsSection } from "./requisitos-medicos.section";
 import { ReuseAccountSection } from "./reuse-account.section";
 import { Badge, Button, Card, CardContent } from "@/components/ui";
+import { useAdmissionStore } from "@/features/billing/admission/store/admission.store";
 
 type StepRequisitosMedicosProps = {
   validationErrors?: string[];
@@ -12,24 +13,42 @@ type StepRequisitosMedicosProps = {
 export function StepRequisitosMedicos({ validationErrors = [] }: StepRequisitosMedicosProps) {
   const logica = useRequisitosMedicosLogic();
 
-  if (logica.isReuse) {
-    if (!logica.accountReuseData.data) {
-      return (
-        <div className="flex h-full w-full min-h-0 items-center justify-center">
-          <p className="text-sm text-slate-400">Cargando datos de la cuenta...</p>
-        </div>
-      );
-    }
+  const isReuse = useAdmissionStore(
+    (s) => s.accountDecision === "reuse" && Boolean(s.selectedMedicalAccountId),
+  );
 
+  const reuseAccountCard = isReuse && logica.accountReuseData.data ? (
+    <ReuseAccountSection
+      accountData={logica.accountReuseData.data}
+      tarifasPorEntidad={logica.tarifasPorEntidad.data ?? []}
+      onChange={logica.updateField}
+    />
+  ) : undefined;
+
+  if (isReuse && logica.accountReuseData.isLoading) {
     return (
-      <div className="flex h-full w-full min-h-0 items-start justify-center">
-        <ReuseAccountSection
-          accountData={logica.accountReuseData.data}
-          tarifasPorEntidad={logica.tarifasPorEntidad.data ?? []}
-          onChange={logica.updateField}
-          sesionesAUtilizar={logica.requisitosMedicosData.sesionesAUtilizar}
-          showSesionesErrors={validationErrors.includes("cantidadSesiones") || validationErrors.includes("sesionesAUtilizar")}
-        />
+      <div className="flex h-full w-full min-h-0 items-center justify-center">
+        <p className="text-sm text-slate-400">Cargando datos de la cuenta...</p>
+      </div>
+    );
+  }
+
+  if (isReuse && logica.accountReuseData.isError) {
+    return (
+      <div className="flex h-full w-full min-h-0 items-center justify-center">
+        <div className="flex flex-col items-center gap-3 text-center max-w-sm">
+          <p className="text-sm text-slate-600">
+            No se pudieron cargar los datos de la cuenta médica.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9"
+            onClick={logica.onNewAccount}
+          >
+            Crear nueva cuenta
+          </Button>
+        </div>
       </div>
     );
   }
@@ -52,6 +71,7 @@ export function StepRequisitosMedicos({ validationErrors = [] }: StepRequisitosM
         showConsentErrors={validationErrors.includes("tieneConsentimiento")}
         showEntityErrors={validationErrors.includes("entidad")}
         showRecaudoErrors={validationErrors.includes("tipoRecaudo")}
+        reuseAccountCard={reuseAccountCard}
         accountReusePrompt={
           logica.showAccountReusePrompt && logica.openAccountsForEntity.length > 0 ? (
             <Card className="w-full border-sky-200 bg-sky-50/50">
@@ -120,6 +140,7 @@ export function StepRequisitosMedicos({ validationErrors = [] }: StepRequisitosM
             </Card>
           ) : undefined
         }
+        hideFormFields={logica.isLookingUp || logica.showAccountReusePrompt || isReuse}
       />
     </div>
   );

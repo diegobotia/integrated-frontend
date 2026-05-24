@@ -24,6 +24,7 @@ export function useRequisitosMedicosLogic() {
   const setAccountLookupStatus = useAdmissionStore((s) => s.setAccountLookupStatus);
 
   const [showAccountReusePrompt, setShowAccountReusePrompt] = useState(false);
+  const [isLookingUp, setIsLookingUp] = useState(false);
 
   const isReuse =
     accountDecision === "reuse" && Boolean(selectedMedicalAccountId);
@@ -85,6 +86,10 @@ export function useRequisitosMedicosLogic() {
         cantidadSesiones: 0,
         sesionesAUtilizar: 1,
       });
+      useAdmissionStore.getState().setSelectedMedicalAccountId(null);
+      useAdmissionStore.getState().setAccountDecision(null);
+      useAdmissionStore.getState().setOpenMedicalAccounts([]);
+      setShowAccountReusePrompt(false);
       previousEntidadRef.current = requisitosMedicosData.entidad;
     }
   }, [
@@ -96,7 +101,13 @@ export function useRequisitosMedicosLogic() {
   useEffect(() => {
     const entidadId = requisitosMedicosData.entidad;
 
-    if (!entidadId || !pacienteId || accountDecision !== null) return;
+    if (!entidadId || !pacienteId || accountDecision !== null) {
+      if (!entidadId) {
+        setIsLookingUp(false);
+        setShowAccountReusePrompt(false);
+      }
+      return;
+    }
 
     let cancelled = false;
 
@@ -104,6 +115,7 @@ export function useRequisitosMedicosLogic() {
       setAccountLookupStatus("loading");
       setShowAccountReusePrompt(false);
       setOpenMedicalAccounts([]);
+      setIsLookingUp(true);
 
       try {
         const tipo = await admissionService.getEntityTipoFacturacion(entidadId);
@@ -135,6 +147,10 @@ export function useRequisitosMedicosLogic() {
         if (!cancelled) {
           setAccountLookupStatus("error");
         }
+      }
+
+      if (!cancelled) {
+        setIsLookingUp(false);
       }
     };
 
@@ -177,6 +193,7 @@ export function useRequisitosMedicosLogic() {
     isReuse,
     accountReuseData,
     showAccountReusePrompt,
+    isLookingUp,
     openAccountsForEntity: openMedicalAccounts,
     onReuseAccount: handleReuseAccount,
     onNewAccount: handleNewAccount,

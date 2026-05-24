@@ -114,7 +114,6 @@ async function emitirFactura(params: {
     return null;
   } catch (err: any) {
     const message = err?.message || "Error desconocido";
-    console.error("Error al emitir factura:", err);
     return message;
   }
 }
@@ -148,7 +147,6 @@ async function getPatientReferences(patientId: string): Promise<PatientRefRecord
     .maybeSingle();
 
   if (error) {
-    console.error("Error fetching patient references:", error);
     return null;
   }
 
@@ -624,12 +622,6 @@ export const admissionService = {
       .eq("cod_tipo_identificacion", tipo_identificacion);
 
     if (error) {
-      console.error(
-        "Error fetching patient by document and tipo_identificacion:",
-        {
-          admisionError: error,
-        },
-      );
       return [];
     }
 
@@ -655,7 +647,6 @@ export const admissionService = {
       });
 
     if (error) {
-      console.error("Error fetching confirmed appointments:", error);
       return [];
     }
 
@@ -689,7 +680,6 @@ export const admissionService = {
     });
 
     if (error) {
-      console.error("Error fetching open medical accounts:", error);
       return [];
     }
 
@@ -743,7 +733,6 @@ export const admissionService = {
       .eq("entidad", entidadId);
 
     if (error) {
-      console.error("Error fetching tarifas por entidad:", error);
       return [];
     }
 
@@ -762,11 +751,11 @@ export const admissionService = {
       });
 
     if (error) {
-      console.error("Error fetching medical account for reuse:", error);
-      return null;
+      throw new Error("No se pudo cargar la cuenta médica.");
     }
 
-    return data as MedicalAccountForReuse;
+    const result = Array.isArray(data) ? data[0] : data;
+    return (result as MedicalAccountForReuse) ?? null;
   },
 
   async getBancos(): Promise<{ id: string; nombre: string }[]> {
@@ -777,7 +766,6 @@ export const admissionService = {
       .order("nombre", { ascending: true });
 
     if (error) {
-      console.error("Error fetching bancos:", error);
       return [];
     }
 
@@ -792,7 +780,6 @@ export const admissionService = {
       .order("cod", { ascending: true });
 
     if (error) {
-      console.error("Error fetching medios de pago:", error);
       return [];
     }
 
@@ -806,9 +793,6 @@ export const admissionService = {
       .select("*");
 
     if (error) {
-      console.error("Error fetching categorias rips:", {
-        admisionError: error,
-      });
       return [];
     }
 
@@ -838,7 +822,6 @@ export const admissionService = {
       .eq("id_paciente", patientId);
 
     if (error) {
-      console.error("Error fetching contactos de paciente:", error);
       return [];
     }
 

@@ -349,7 +349,7 @@ export const procedimientosService = {
     const { data, error } = await supabase
       .schema("core")
       .from("entidades")
-      .select("id, razon_social")
+      .select("id, razon_social, cobertura:cod_cobertura_salud(descripcion)")
       .order("razon_social", { ascending: true });
 
     if (error) {
@@ -363,6 +363,7 @@ export const procedimientosService = {
       id: entidad.id as string,
       razon_social: entidad.razon_social as string,
       sigla: getEntidadSigla(String(entidad.razon_social ?? "ENTIDAD")),
+      cobertura: Array.isArray(entidad.cobertura) ? entidad.cobertura[0] : entidad.cobertura ?? null,
     }));
   },
 

@@ -128,6 +128,7 @@ export default function ResumenSection({
                 </Badge>
               </div>
               <Row label="Entidad" value={req.descEntidad || "—"} />
+              <Row label="CUPS" value={req.descCUPS || "No definido"} capitalize />
               <Row label="Autorización" value={req.numAutorizacion || "—"} />
               {tieneSesiones ? (
                 <Row label="Sesiones hoy" value={String(sesionesAUtilizar)} />
@@ -136,6 +137,7 @@ export default function ResumenSection({
           ) : null}
 
           {/* ── Requisitos ── */}
+          {accountDecision !== "reuse" ? (
           <Card className="border-slate-200/80 bg-transparent p-3 flex flex-col gap-1.5">
             <span className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-slate-600">
               Requisitos
@@ -152,17 +154,6 @@ export default function ResumenSection({
               </>
             ) : null}
           </Card>
-
-          {/* ── Cobro a ERP ── */}
-          {!isParticular ? (
-            <Card className="border-slate-200/80 bg-transparent p-3 flex flex-col gap-1.5">
-              <span className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-slate-600">
-                Cobro a ERP
-              </span>
-              <Row label="Valor unitario" value={formatCOP(valorUnitario)} />
-              <Row label="Sesiones" value={String(sesionesAUtilizar)} />
-              <Row label="Total a facturar" value={formatCOP(cobroERP)} />
-            </Card>
           ) : null}
 
           {/* ── Cobro / Recaudo ── */}
