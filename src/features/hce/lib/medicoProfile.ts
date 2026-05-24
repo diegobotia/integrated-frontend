@@ -12,7 +12,7 @@ export async function getMedicoProfile(userId: string): Promise<MedicoSesion | n
   const { data, error } = await supabase
     .schema("core")
     .from("profiles")
-    .select("nombre, apellido, tipo_doc, num_doc, registro_hash, especialidad, role")
+    .select("medico_id, medico:medico_id(nombre, apellido, tipo_doc, num_doc, registro, especialidad), role:role_id(nombre)")
     .eq("id", userId)
     .single();
 
@@ -22,15 +22,18 @@ export async function getMedicoProfile(userId: string): Promise<MedicoSesion | n
     return null;
   }
 
+  const medico = Array.isArray(data.medico) ? data.medico[0] : data.medico;
+  const role = Array.isArray(data.role) ? data.role[0] : data.role;
+
   const profile: MedicoSesion = {
     medicoId: userId,
-    nombre: data.nombre ?? "",
-    apellido: data.apellido ?? "",
-    tipoDoc: data.tipo_doc ?? "",
-    numDoc: data.num_doc ?? "",
-    registroHash: data.registro_hash ?? "",
-    especialidad: data.especialidad ?? "",
-    admin: data.role === "administracion",
+    nombre: medico?.nombre ?? "",
+    apellido: medico?.apellido ?? "",
+    tipoDoc: medico?.tipo_doc ?? "",
+    numDoc: medico?.num_doc ?? "",
+    registroHash: medico?.registro ?? "",
+    especialidad: medico?.especialidad ?? "",
+    admin: role?.nombre === "administracion",
   };
 
   cachedUserId = userId;

@@ -95,6 +95,12 @@ export function UsuariosListLayoutDisplay() {
           password: values.password,
           name: values.name,
           roleId: values.role_id,
+          nombre: values.nombre,
+          apellido: values.apellido,
+          numDoc: values.numDoc,
+          tipoDoc: values.tipoDoc,
+          registro: values.registro,
+          especialidad: values.especialidad,
         });
 
         listLogic.refetch();

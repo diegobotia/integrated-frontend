@@ -8,8 +8,8 @@ export const usuarioFormSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, "Nombre requerido")
-    .max(160, "Máximo 160 caracteres"),
+    .optional()
+    .or(z.literal("")),
   role_id: z
     .string()
     .uuid("Rol inválido")

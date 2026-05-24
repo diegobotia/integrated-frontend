@@ -60,12 +60,22 @@ export function UsuarioFormDialog({
             name: "",
             role_id: "",
             password: "",
+            nombre: "",
+            apellido: "",
+            numDoc: "",
+            tipoDoc: "13",
+            registro: "",
+            especialidad: "",
           }
         : {
             name: usuario?.name ?? "",
             role_id: usuario?.role_id ?? "",
           },
   });
+
+  const selectedRoleId = form.watch("role_id");
+  const selectedRole = roles.find((r) => r.id === selectedRoleId);
+  const isMedico = selectedRole?.nombre === "Medico";
 
   useEffect(() => {
     if (open) {
@@ -80,6 +90,12 @@ export function UsuarioFormDialog({
           name: "",
           role_id: "",
           password: "",
+          nombre: "",
+          apellido: "",
+          numDoc: "",
+          tipoDoc: "13",
+          registro: "",
+          especialidad: "",
         });
       }
     }
@@ -142,20 +158,6 @@ export function UsuarioFormDialog({
 
             <FormField
               control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nombre</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Juan Pérez" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
               name="role_id"
               render={({ field }) => (
                 <FormItem>
@@ -181,6 +183,121 @@ export function UsuarioFormDialog({
                 </FormItem>
               )}
             />
+
+            {mode === "create" && isMedico ? (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField
+                    control={form.control}
+                    name="nombre"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nombres</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Juan Carlos" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="apellido"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Apellidos</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Pérez" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField
+                    control={form.control}
+                    name="tipoDoc"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Tipo Doc.</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="CC" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="13">CC</SelectItem>
+                            <SelectItem value="22">CE</SelectItem>
+                            <SelectItem value="41">Pasaporte</SelectItem>
+                            <SelectItem value="12">TI</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="numDoc"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>N° Documento</FormLabel>
+                        <FormControl>
+                          <Input placeholder="1234567890" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField
+                    control={form.control}
+                    name="registro"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Registro Médico</FormLabel>
+                        <FormControl>
+                          <Input placeholder="RM-001" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="especialidad"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Especialidad</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Fisiatria" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </>
+            ) : (
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nombre</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Juan Pérez" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             {mode === "create" && (
               <FormField
