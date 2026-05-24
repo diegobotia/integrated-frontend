@@ -25,6 +25,24 @@ type CustomAppointmentStep =
   | 'therapySummary'
 
 const EMPTY_CONTEXT: CustomAppointmentContext = {
+  patientId: '',
+  searchData: {
+    documentType: '',
+    documentNumber: '',
+  },
+  patientData: {
+    fullName: '',
+    birthDate: '',
+    gender: '',
+    maritalStatus: '',
+    occupation: '',
+    address: '',
+    phone: '',
+    bloodType: '',
+    educationLevel: '',
+    socialLevel: '',
+    nationality: '',
+  },
   patientFullName: '',
   specialty: '',
   venue: '',
@@ -33,11 +51,13 @@ const EMPTY_CONTEXT: CustomAppointmentContext = {
 const EMPTY_SELECTION: CustomAppointmentAvailabilitySelection = {
   doctorId: '',
   doctorName: '',
+  scheduleId: '',
   date: '',
   time: '',
 }
 
 const EMPTY_THERAPY_FORM_CONTEXT: TherapyAppointmentFormContext = {
+  patientId: '',
   searchData: {
     documentType: '',
     documentNumber: '',

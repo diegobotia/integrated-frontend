@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react'
-import { getTherapyAppointmentService } from '@/features/appointments/services/factories/therapy-appointment-service.factory'
+import { getAdvisorAppointmentService } from '@/features/appointments/services/factories/advisor-appointment-service.factory'
+import {
+  mapDateToWeekDay,
+  mapVenueLabelToSedeId,
+} from '@/features/appointments/services/mappers/advisor-appointment.mappers'
 import type {
   TherapyAppointmentAvailabilityContext,
-  TherapyAppointmentCreateResult,
   TherapyAppointmentFormContext,
 } from '@/features/appointments/types/therapy-appointment'
 
@@ -19,30 +22,76 @@ export function TherapyAppointmentSummary({
   onBack,
   onFinish,
 }: TherapyAppointmentSummaryProps) {
-  const therapyService = useMemo(() => getTherapyAppointmentService(), [])
+  const advisorAppointmentService = useMemo(() => getAdvisorAppointmentService(), [])
 
-  const [result, setResult] = useState<TherapyAppointmentCreateResult | null>(null)
+  const [resultMessage, setResultMessage] = useState('')
+  const [createdAppointmentIds, setCreatedAppointmentIds] = useState<string[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
   const handleConfirm = async () => {
     setErrorMessage('')
+    setResultMessage('')
+    setCreatedAppointmentIds([])
+    if (!formContext.patientId) {
+      setErrorMessage('Debes seleccionar un paciente válido antes de confirmar.')
+      return
+    }
+
+    const sedeId = mapVenueLabelToSedeId(formContext.venue)
+    if (sedeId == null) {
+      setErrorMessage('No se pudo resolver la sede seleccionada para crear terapias.')
+      return
+    }
+
+    const appointmentType =
+      formContext.therapyType === 'Terapia Ocupacional'
+        ? 'TERAPIA_OCUPACIONAL'
+        : 'TERAPIA_FISICA'
+
     try {
       setIsSubmitting(true)
-      const response = await therapyService.createTherapyAppointment({
-        patientDocumentType: formContext.searchData.documentType,
-        patientDocumentNumber: formContext.searchData.documentNumber,
-        patientFullName: formContext.patientData.fullName,
-        therapyType: formContext.therapyType,
-        venue: formContext.venue,
-        professionalId: availabilityContext.professionalId,
-        totalSessions: availabilityContext.requestedSessions,
-        sessions: availabilityContext.sessions.map((session) => ({
-          date: session.date,
-          time: session.time,
-        })),
-      })
-      setResult(response)
+      const successfulIds: string[] = []
+      const failedSessions: number[] = []
+
+      for (const session of availabilityContext.sessions) {
+        try {
+          const schedule = await advisorAppointmentService.getDoctorScheduleByDay({
+            doctorId: availabilityContext.professionalId,
+            sedeId,
+            dayOfWeek: mapDateToWeekDay(session.date),
+          })
+
+          const created = await advisorAppointmentService.createManualAppointment({
+            patientId: formContext.patientId,
+            doctorId: availabilityContext.professionalId,
+            sedeId,
+            scheduleId: schedule.id,
+            appointmentDate: session.date,
+            appointmentTime: session.time,
+            appointmentType,
+            reason: `Agendamiento de ${formContext.therapyType}`,
+          })
+          successfulIds.push(created.id)
+        } catch {
+          failedSessions.push(session.sessionNumber)
+        }
+      }
+
+      setCreatedAppointmentIds(successfulIds)
+      if (failedSessions.length === 0) {
+        setResultMessage(
+          `Terapias agendadas correctamente (${successfulIds.length} sesiones).`,
+        )
+      } else if (successfulIds.length > 0) {
+        setResultMessage(
+          `Se agendaron ${successfulIds.length} sesiones. Fallaron las sesiones: ${failedSessions.join(', ')}.`,
+        )
+      } else {
+        setErrorMessage(
+          'No fue posible agendar las sesiones seleccionadas. Intenta con otros horarios.',
+        )
+      }
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -128,9 +177,14 @@ export function TherapyAppointmentSummary({
         </p>
       ) : null}
 
-      {result ? (
+      {resultMessage ? (
         <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {result.message}
+          {resultMessage}
+          {createdAppointmentIds.length > 0 ? (
+            <span className="mt-1 block text-xs text-emerald-700">
+              IDs: {createdAppointmentIds.join(', ')}
+            </span>
+          ) : null}
         </div>
       ) : null}
 
@@ -138,7 +192,7 @@ export function TherapyAppointmentSummary({
         <button
           type="button"
           onClick={() => void handleConfirm()}
-          disabled={isSubmitting || result !== null}
+          disabled={isSubmitting || Boolean(resultMessage)}
           className="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-brand-300"
         >
           {isSubmitting ? 'Confirmando...' : 'Confirmar agendamiento'}
@@ -146,7 +200,7 @@ export function TherapyAppointmentSummary({
         <button
           type="button"
           onClick={onFinish}
-          disabled={result === null}
+          disabled={!resultMessage}
           className="ml-3 rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400"
         >
           Finalizar

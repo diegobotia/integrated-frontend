@@ -289,6 +289,7 @@ export function mapPacienteToCustomAppointmentRecord(
   patient: PacienteFull,
 ): CustomAppointmentPatientRecord {
   return {
+    id: patient.id,
     documentType: patient.tipo_identificacion?.codigo ?? '',
     documentNumber: patient.num_identificacion ?? '',
     personalData: mapPacienteToPersonalData(patient),

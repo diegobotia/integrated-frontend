@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getTherapyAppointmentService } from '@/features/appointments/services/factories/therapy-appointment-service.factory'
+import { getAdvisorAppointmentService } from '@/features/appointments/services/factories/advisor-appointment-service.factory'
+import { mapVenueLabelToSedeId } from '@/features/appointments/services/mappers/advisor-appointment.mappers'
 import type {
   TherapyAppointmentAvailabilityContext,
   TherapyAppointmentFormContext,
@@ -52,7 +53,11 @@ export function TherapyAppointmentAvailability({
   onBack,
   onContinue,
 }: TherapyAppointmentAvailabilityProps) {
-  const therapyService = useMemo(() => getTherapyAppointmentService(), [])
+  const advisorAppointmentService = useMemo(() => getAdvisorAppointmentService(), [])
+  const resolvedSedeId = useMemo(
+    () => mapVenueLabelToSedeId(formContext.venue),
+    [formContext.venue],
+  )
 
   const [professionals, setProfessionals] = useState<TherapyProfessionalOption[]>([])
   const [selectedProfessionalId, setSelectedProfessionalId] = useState('')
@@ -66,17 +71,29 @@ export function TherapyAppointmentAvailability({
     let mounted = true
 
     const loadProfessionals = async () => {
+      if (resolvedSedeId == null) {
+        setProfessionals([])
+        setErrorMessage('No se pudo resolver la sede seleccionada.')
+        return
+      }
       setIsLoadingProfessionals(true)
       setErrorMessage('')
       try {
-        const result = await therapyService.getAvailableProfessionals({
-          therapyType: formContext.therapyType,
-          venue: formContext.venue,
+        const result = await advisorAppointmentService.listAvailableDoctors({
+          specialty: formContext.therapyType,
+          sedeId: resolvedSedeId ?? undefined,
         })
         if (!mounted) {
           return
         }
-        setProfessionals(result)
+        setProfessionals(
+          result.map((doctor) => ({
+            id: doctor.id,
+            fullName: doctor.fullName,
+            therapyTypes: [formContext.therapyType],
+            venues: [formContext.venue],
+          })),
+        )
       } catch (error) {
         if (!mounted) {
           return
@@ -98,7 +115,7 @@ export function TherapyAppointmentAvailability({
     return () => {
       mounted = false
     }
-  }, [formContext.therapyType, formContext.venue, therapyService])
+  }, [advisorAppointmentService, formContext.therapyType, resolvedSedeId])
 
   const selectedProfessional = useMemo(
     () => professionals.find((professional) => professional.id === selectedProfessionalId) ?? null,
@@ -131,12 +148,18 @@ export function TherapyAppointmentAvailability({
 
     try {
       setIsAssigning(true)
-      const availableSlots = await therapyService.getAvailableTherapySlots({
-        professionalId: selectedProfessionalId,
-        therapyType: formContext.therapyType,
-        venue: formContext.venue,
-        startDate: todayIso,
-      })
+      if (resolvedSedeId == null) {
+        setErrorMessage('No se pudo resolver la sede seleccionada.')
+        return
+      }
+
+      const availableSlots = await advisorAppointmentService.getDoctorAvailabilityRange(
+        {
+          doctorId: selectedProfessionalId,
+          sedeId: resolvedSedeId,
+          startDate: todayIso,
+        },
+      )
 
       if (availableSlots.length < sessionsCount) {
         setErrorMessage(
@@ -152,10 +175,10 @@ export function TherapyAppointmentAvailability({
 
       const sessions = availableSlots.slice(0, sessionsCount).map((slot, index) => ({
         sessionNumber: index + 1,
-        professionalId: slot.professionalId,
+        professionalId: selectedProfessional.id,
         professionalName: selectedProfessional.fullName,
         date: slot.date,
-        time: slot.time,
+        time: slot.time.slice(0, 5),
       }))
       setAssignedSessions(sessions)
     } catch (error) {
@@ -209,7 +232,9 @@ export function TherapyAppointmentAvailability({
           <select
             value={selectedProfessionalId}
             onChange={(event) => setSelectedProfessionalId(event.target.value)}
-            disabled={isLoadingProfessionals || professionals.length === 0}
+          disabled={
+            isLoadingProfessionals || professionals.length === 0 || resolvedSedeId == null
+          }
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2 disabled:bg-slate-100"
           >
             <option value="">

@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import { getAdvisorAppointmentService } from '@/features/appointments/services/factories/advisor-appointment-service.factory'
 import {
-  getAvailableDoctors,
-  getAvailableMonthsByDoctor,
-  getAvailableDatesByDoctor,
-  getNearestAvailableDate,
-  getAvailableTimeSlots,
-} from '@/features/appointments/services/adapters/mock/custom-appointment-availability.service'
+  mapDateToWeekDay,
+  mapVenueLabelToSedeId,
+} from '@/features/appointments/services/mappers/advisor-appointment.mappers'
+import type { AdvisorDoctorAvailabilitySlot } from '@/features/appointments/types/advisor-appointment.model'
 import type {
   CustomAppointmentAvailabilitySelection,
   CustomAppointmentContext,
@@ -22,56 +21,173 @@ export function CustomAppointmentAvailability({
   onBack,
   onConfirm,
 }: CustomAppointmentAvailabilityProps) {
+  const advisorAppointmentService = useMemo(() => getAdvisorAppointmentService(), [])
   const [doctorId, setDoctorId] = useState('')
   const [selectedMonth, setSelectedMonth] = useState('')
   const [selectedDate, setSelectedDate] = useState('')
   const [time, setTime] = useState('')
+  const [doctorOptions, setDoctorOptions] = useState<
+    Array<{ id: string; fullName: string }>
+  >([])
+  const [availabilitySlots, setAvailabilitySlots] = useState<
+    AdvisorDoctorAvailabilitySlot[]
+  >([])
+  const [isLoadingDoctors, setIsLoadingDoctors] = useState(false)
+  const [isLoadingAvailability, setIsLoadingAvailability] = useState(false)
+  const [isResolvingSchedule, setIsResolvingSchedule] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
 
-  const doctorOptions = useMemo(
-    () => getAvailableDoctors(context.specialty, context.venue),
-    [context.specialty, context.venue],
-  )
-
-  const availableMonths = useMemo(
-    () => getAvailableMonthsByDoctor(doctorId),
-    [doctorId],
+  const resolvedSedeId = useMemo(
+    () => mapVenueLabelToSedeId(context.venue),
+    [context.venue],
   )
 
   const availableDates = useMemo(
-    () => getAvailableDatesByDoctor(doctorId),
-    [doctorId],
+    () =>
+      [...new Set(availabilitySlots.map((slot) => slot.date))].sort((a, b) =>
+        a.localeCompare(b),
+      ),
+    [availabilitySlots],
   )
 
-  const nearestAvailableDate = useMemo(
-    () => getNearestAvailableDate(doctorId),
-    [doctorId],
+  const availableMonths = useMemo(
+    () => [...new Set(availableDates.map((date) => date.slice(0, 7)))],
+    [availableDates],
   )
 
-  const availableSlots = useMemo(
-    () => getAvailableTimeSlots(doctorId, selectedDate),
-    [doctorId, selectedDate],
-  )
+  const nearestAvailableDate = useMemo(() => {
+    if (availableDates.length === 0) {
+      return null
+    }
+    const today = new Date()
+    const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+    return availableDates.find((date) => date >= todayIso) ?? availableDates[0] ?? null
+  }, [availableDates])
+
+  const availableSlots = useMemo(() => {
+    if (!selectedDate) {
+      return []
+    }
+    return availabilitySlots
+      .filter((slot) => slot.date === selectedDate)
+      .map((slot) => slot.time.slice(0, 5))
+      .sort((a, b) => a.localeCompare(b))
+  }, [availabilitySlots, selectedDate])
+
+  useEffect(() => {
+    let mounted = true
+
+    const loadDoctors = async () => {
+      if (resolvedSedeId == null) {
+        setDoctorOptions([])
+        setErrorMessage('La sede seleccionada no es válida para consultar disponibilidad.')
+        return
+      }
+
+      setIsLoadingDoctors(true)
+      setErrorMessage('')
+      try {
+        const doctors = await advisorAppointmentService.listAvailableDoctors({
+          specialty: context.specialty,
+          sedeId: resolvedSedeId,
+        })
+        if (!mounted) {
+          return
+        }
+        setDoctorOptions(
+          doctors.map((doctor) => ({
+            id: doctor.id,
+            fullName: doctor.fullName,
+          })),
+        )
+      } catch (error) {
+        if (!mounted) {
+          return
+        }
+        setDoctorOptions([])
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'No fue posible cargar médicos disponibles.',
+        )
+      } finally {
+        if (mounted) {
+          setIsLoadingDoctors(false)
+        }
+      }
+    }
+
+    void loadDoctors()
+
+    return () => {
+      mounted = false
+    }
+  }, [advisorAppointmentService, context.specialty, resolvedSedeId])
 
   useEffect(() => {
     if (!doctorId) {
       setSelectedMonth('')
       setSelectedDate('')
       setTime('')
+      setAvailabilitySlots([])
       return
     }
 
-    const nearestDate = getNearestAvailableDate(doctorId)
-    if (!nearestDate) {
+    let mounted = true
+
+    const loadAvailability = async () => {
+      if (resolvedSedeId == null) {
+        setAvailabilitySlots([])
+        setErrorMessage('No se pudo resolver la sede para consultar horarios.')
+        return
+      }
+
+      setIsLoadingAvailability(true)
+      setErrorMessage('')
       setSelectedMonth('')
       setSelectedDate('')
       setTime('')
-      return
+      try {
+        const slots = await advisorAppointmentService.getDoctorAvailabilityRange({
+          doctorId,
+          sedeId: resolvedSedeId,
+          startDate: new Date().toISOString().slice(0, 10),
+        })
+        if (!mounted) {
+          return
+        }
+        setAvailabilitySlots(slots)
+      } catch (error) {
+        if (!mounted) {
+          return
+        }
+        setAvailabilitySlots([])
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'No fue posible cargar disponibilidad del médico seleccionado.',
+        )
+      } finally {
+        if (mounted) {
+          setIsLoadingAvailability(false)
+        }
+      }
     }
 
-    setSelectedMonth(nearestDate.slice(0, 7))
-    setSelectedDate(nearestDate)
-    setTime('')
-  }, [doctorId])
+    void loadAvailability()
+
+    return () => {
+      mounted = false
+    }
+  }, [advisorAppointmentService, doctorId, resolvedSedeId])
+
+  useEffect(() => {
+    if (!doctorId || !nearestAvailableDate) {
+      return
+    }
+    setSelectedMonth(nearestAvailableDate.slice(0, 7))
+    setSelectedDate(nearestAvailableDate)
+  }, [doctorId, nearestAvailableDate])
 
   const calendarDays = useMemo(() => {
     if (!selectedMonth) {
@@ -87,13 +203,16 @@ export function CustomAppointmentAvailability({
     const firstDayDate = new Date(year, month - 1, 1)
     const firstDayWeekIndex = (firstDayDate.getDay() + 6) % 7
 
-    const leadingEmptyDays = Array.from({ length: firstDayWeekIndex }, (_, index) => ({
-      key: `empty-${index}`,
-      day: '',
-      isoDate: '',
-      isAvailable: false,
-      isPlaceholder: true,
-    }))
+    const leadingEmptyDays = Array.from(
+      { length: firstDayWeekIndex },
+      (_, index) => ({
+        key: `empty-${index}`,
+        day: '',
+        isoDate: '',
+        isAvailable: false,
+        isPlaceholder: true,
+      }),
+    )
 
     const monthRealDays = Array.from({ length: daysInMonth }, (_, index) => {
       const day = String(index + 1).padStart(2, '0')
@@ -110,7 +229,7 @@ export function CustomAppointmentAvailability({
     return [...leadingEmptyDays, ...monthRealDays]
   }, [availableDates, selectedMonth])
 
-  const canContinue = Boolean(doctorId && selectedDate && time)
+  const canContinue = Boolean(doctorId && selectedDate && time && !isResolvingSchedule)
   const selectedDoctor = useMemo(
     () => doctorOptions.find((doctor) => doctor.id === doctorId) ?? null,
     [doctorId, doctorOptions],
@@ -164,6 +283,12 @@ export function CustomAppointmentAvailability({
         </p>
       </div>
 
+      {errorMessage ? (
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          {errorMessage}
+        </div>
+      ) : null}
+
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <label className="space-y-1">
           <span className="text-sm font-medium text-slate-700">Doctor *</span>
@@ -172,9 +297,12 @@ export function CustomAppointmentAvailability({
             onChange={(event) => {
               setDoctorId(event.target.value)
             }}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
+            disabled={isLoadingDoctors || resolvedSedeId == null}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2 disabled:bg-slate-100"
           >
-            <option value="">Seleccionar doctor</option>
+            <option value="">
+              {isLoadingDoctors ? 'Cargando médicos...' : 'Seleccionar doctor'}
+            </option>
             {doctorOptions.map((doctor) => (
               <option key={doctor.id} value={doctor.id}>
                 {doctor.fullName}
@@ -232,6 +360,8 @@ export function CustomAppointmentAvailability({
           <p className="text-sm text-slate-600">
             Primero selecciona el doctor para ver su calendario de disponibilidad.
           </p>
+        ) : isLoadingAvailability ? (
+          <p className="text-sm text-slate-600">Cargando calendario disponible...</p>
         ) : !selectedMonth ? (
           <p className="text-sm text-slate-600">
             Selecciona un mes para habilitar los dias disponibles.
@@ -290,6 +420,8 @@ export function CustomAppointmentAvailability({
           <p className="text-sm text-slate-600">
             Primero selecciona doctor y dia para consultar horas disponibles.
           </p>
+        ) : isLoadingAvailability ? (
+          <p className="text-sm text-slate-600">Cargando horarios disponibles...</p>
         ) : availableSlots.length === 0 ? (
           <p className="text-sm text-amber-700">
             No hay horarios disponibles para la selección actual.
@@ -320,22 +452,45 @@ export function CustomAppointmentAvailability({
       <div className="mt-8 border-t border-slate-200 pt-6">
         <button
           type="button"
-          onClick={() => {
+          onClick={async () => {
             if (!canContinue || !selectedDoctor) {
               return
             }
 
-            onConfirm({
-              doctorId,
-              doctorName: selectedDoctor.fullName,
-              date: selectedDate,
-              time,
-            })
+            if (resolvedSedeId == null) {
+              setErrorMessage('No se pudo resolver la sede para crear la cita.')
+              return
+            }
+
+            try {
+              setIsResolvingSchedule(true)
+              setErrorMessage('')
+              const schedule = await advisorAppointmentService.getDoctorScheduleByDay({
+                doctorId,
+                sedeId: resolvedSedeId,
+                dayOfWeek: mapDateToWeekDay(selectedDate),
+              })
+              onConfirm({
+                doctorId,
+                doctorName: selectedDoctor.fullName,
+                scheduleId: schedule.id,
+                date: selectedDate,
+                time,
+              })
+            } catch (error) {
+              setErrorMessage(
+                error instanceof Error
+                  ? error.message
+                  : 'No fue posible validar la agenda del médico seleccionado.',
+              )
+            } finally {
+              setIsResolvingSchedule(false)
+            }
           }}
           disabled={!canContinue}
           className="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-brand-300"
         >
-          Confirmar disponibilidad
+          {isResolvingSchedule ? 'Validando agenda...' : 'Confirmar disponibilidad'}
         </button>
       </div>
     </section>

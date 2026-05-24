@@ -46,6 +46,7 @@ export function CustomAppointmentForm({
   })
   const [personalData, setPersonalData] =
     useState<PatientPersonalData>(EMPTY_PERSONAL_DATA)
+  const [patientId, setPatientId] = useState('')
   const [isPersonalDataLocked, setIsPersonalDataLocked] = useState(false)
   const [searchMessage, setSearchMessage] = useState('')
   const [isSearchingPatient, setIsSearchingPatient] = useState(false)
@@ -58,9 +59,16 @@ export function CustomAppointmentForm({
     const hasPersonalData = Object.values(personalData).every(
       (value) => value.trim() !== '',
     )
+    const hasResolvedPatient = patientId.trim() !== ''
 
-    return hasSearchData && hasPersonalData && specialty.trim() !== '' && venue.trim() !== ''
-  }, [personalData, searchData, specialty, venue])
+    return (
+      hasSearchData &&
+      hasPersonalData &&
+      hasResolvedPatient &&
+      specialty.trim() !== '' &&
+      venue.trim() !== ''
+    )
+  }, [patientId, personalData, searchData, specialty, venue])
 
   const updateSearchField = (
     field: keyof PatientSearchFormData,
@@ -100,6 +108,7 @@ export function CustomAppointmentForm({
       })
       if (!foundPatient) {
         setPersonalData(EMPTY_PERSONAL_DATA)
+        setPatientId('')
         setIsPersonalDataLocked(false)
         setSearchMessage(
           'Paciente no encontrado. Puedes diligenciar los datos manualmente.',
@@ -108,6 +117,7 @@ export function CustomAppointmentForm({
       }
 
       setPersonalData(foundPatient.personalData)
+      setPatientId(foundPatient.id ?? '')
       setIsPersonalDataLocked(true)
       setSearchMessage('Paciente encontrado.')
     } catch (error) {
@@ -116,6 +126,7 @@ export function CustomAppointmentForm({
           ? error.message
           : 'No fue posible buscar el paciente.'
       setSearchMessage(message)
+      setPatientId('')
       setIsPersonalDataLocked(false)
     } finally {
       setIsSearchingPatient(false)
@@ -130,6 +141,14 @@ export function CustomAppointmentForm({
     }
 
     onContinue({
+      patientId,
+      searchData: {
+        documentType: searchData.documentType.trim(),
+        documentNumber: searchData.documentNumber.trim(),
+      },
+      patientData: {
+        ...personalData,
+      },
       patientFullName: personalData.fullName.trim(),
       specialty,
       venue,
@@ -432,7 +451,7 @@ export function CustomAppointmentForm({
         <div className="border-t border-slate-200 pt-6">
           {!isFormComplete ? (
             <p className="mb-3 text-sm text-amber-700">
-              Completa todos los campos obligatorios para continuar.
+              Completa todos los campos y busca un paciente existente para continuar.
             </p>
           ) : null}
           <button

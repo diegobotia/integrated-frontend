@@ -45,6 +45,7 @@ export function TherapyAppointmentForm({
     documentType: '',
     documentNumber: '',
   })
+  const [patientId, setPatientId] = useState('')
   const [patientData, setPatientData] =
     useState<TherapyPatientPersonalData>(EMPTY_PATIENT_DATA)
   const [isPatientLocked, setIsPatientLocked] = useState(false)
@@ -60,9 +61,10 @@ export function TherapyAppointmentForm({
     const hasPatientData = Object.values(patientData).every(
       (value) => value.trim() !== '',
     )
+    const hasResolvedPatient = patientId.trim() !== ''
 
-    return hasSearch && hasPatientData && Boolean(therapyType && venue)
-  }, [patientData, searchData, therapyType, venue])
+    return hasSearch && hasPatientData && hasResolvedPatient && Boolean(therapyType && venue)
+  }, [patientData, patientId, searchData, therapyType, venue])
 
   const updateSearchField = (
     field: keyof TherapyPatientSearchFormData,
@@ -93,6 +95,7 @@ export function TherapyAppointmentForm({
       )
       if (!foundPatient) {
         setPatientData(EMPTY_PATIENT_DATA)
+        setPatientId('')
         setIsPatientLocked(false)
         setSearchMessage(
           'Paciente no encontrado. Puedes ingresar los datos manualmente.',
@@ -101,6 +104,7 @@ export function TherapyAppointmentForm({
       }
 
       setPatientData(foundPatient.personalData)
+      setPatientId(foundPatient.id ?? '')
       setIsPatientLocked(true)
       setSearchMessage('Paciente encontrado. Datos personales autocompletados.')
     } catch (error) {
@@ -109,6 +113,7 @@ export function TherapyAppointmentForm({
           ? error.message
           : 'No fue posible buscar el paciente.'
       setSearchMessage(message)
+      setPatientId('')
       setIsPatientLocked(false)
     } finally {
       setIsSearchingPatient(false)
@@ -141,6 +146,7 @@ export function TherapyAppointmentForm({
           }
 
           onContinue({
+            patientId,
             searchData: {
               documentType: searchData.documentType.trim(),
               documentNumber: searchData.documentNumber.trim(),
@@ -421,7 +427,7 @@ export function TherapyAppointmentForm({
         <div className="border-t border-slate-200 pt-6">
           {!isFormComplete ? (
             <p className="mb-3 text-sm text-amber-700">
-              Completa todos los campos para continuar.
+              Completa todos los campos y busca un paciente existente para continuar.
             </p>
           ) : null}
           <button
