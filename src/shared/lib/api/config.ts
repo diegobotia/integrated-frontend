@@ -27,6 +27,11 @@ export const ENDPOINTS = {
       createManual: "/api/v1/appointments",
       doctors: "/api/v1/doctors",
     },
+    adminPqrs: {
+      search: "/api/v1/admin/pqrs",
+      byId: (id: string) => `/api/v1/admin/pqrs/${id}`,
+      updateStatus: (id: string) => `/api/v1/admin/pqrs/${id}/status`,
+    },
     adminSchedulePlans: {
       create: "/api/v1/admin/schedule-plans",
       search: "/api/v1/admin/schedule-plans",
