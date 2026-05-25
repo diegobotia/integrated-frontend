@@ -189,3 +189,34 @@ export const doctorWorkScheduleMock: WorkSchedule = {
   },
   appointmentDurationMinutes: 30,
 }
+
+// Meses de prueba para simular "sin horarios programados" en mock.
+export const doctorMonthsWithoutProgrammedScheduleMock: string[] = ['2027-01']
+
+export const doctorAvailabilityByDateMock: Record<
+  string,
+  Array<{ time: string; durationMinutes: number; availableSeats: number }>
+> = {
+  '2026-12-01': [
+    { time: '07:00:00', durationMinutes: 30, availableSeats: 1 },
+    { time: '07:30:00', durationMinutes: 30, availableSeats: 1 },
+    { time: '08:00:00', durationMinutes: 30, availableSeats: 2 },
+    { time: '09:30:00', durationMinutes: 30, availableSeats: 1 },
+  ],
+  '2026-12-02': [
+    { time: '10:00:00', durationMinutes: 30, availableSeats: 1 },
+    { time: '10:30:00', durationMinutes: 30, availableSeats: 1 },
+    { time: '13:00:00', durationMinutes: 30, availableSeats: 2 },
+    { time: '13:30:00', durationMinutes: 30, availableSeats: 2 },
+    { time: '14:00:00', durationMinutes: 30, availableSeats: 1 },
+  ],
+  '2026-12-03': [
+    { time: '08:00:00', durationMinutes: 30, availableSeats: 1 },
+    { time: '11:00:00', durationMinutes: 30, availableSeats: 1 },
+  ],
+  '2026-12-08': [
+    { time: '07:00:00', durationMinutes: 30, availableSeats: 1 },
+    { time: '07:30:00', durationMinutes: 30, availableSeats: 1 },
+    { time: '15:00:00', durationMinutes: 30, availableSeats: 3 },
+  ],
+}

@@ -82,12 +82,14 @@ export interface DoctorOwnScheduleQuery {
 export interface DoctorScheduleTemplatesQuery {
   doctorId: string
   sedeId: number
+  month?: string
 }
 
 export interface DoctorScheduleByDayQuery {
   doctorId: string
   dayOfWeek: DoctorScheduleDayOfWeek
   sedeId: number
+  month?: string
 }
 
 export interface DoctorAvailabilityByDateQuery {

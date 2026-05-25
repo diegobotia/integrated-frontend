@@ -1,5 +1,7 @@
 import {
   doctorAgendaDayMock,
+  doctorAvailabilityByDateMock,
+  doctorMonthsWithoutProgrammedScheduleMock,
   doctorWorkScheduleMock,
 } from '@/features/appointments/mocks/doctor.mock'
 import type { DoctorScheduleService } from '@/features/appointments/services/contracts/doctor-schedule.service'
@@ -40,7 +42,20 @@ function toDayKey(dateIso: string): DoctorScheduleDayOfWeek {
   return DAY_KEYS[(day + 6) % 7]
 }
 
-function getMockTemplates(sedeId: number): DoctorScheduleTemplate[] {
+function hasScheduleProgrammedForMonth(month?: string): boolean {
+  if (!month) {
+    return true
+  }
+  if (doctorMonthsWithoutProgrammedScheduleMock.includes(month)) {
+    return false
+  }
+  return true
+}
+
+function getMockTemplates(sedeId: number, month?: string): DoctorScheduleTemplate[] {
+  if (!hasScheduleProgrammedForMonth(month)) {
+    return []
+  }
   const byDay = new Map<DoctorScheduleDayOfWeek, DoctorScheduleTemplate>()
 
   for (const selectedDate of doctorWorkScheduleMock.selectedDates) {
@@ -65,6 +80,15 @@ function getMockTemplates(sedeId: number): DoctorScheduleTemplate[] {
 }
 
 function createSlotsForDate(date: string): DoctorAvailabilityByDateSlot[] {
+  const predefined = doctorAvailabilityByDateMock[date]
+  if (predefined) {
+    return predefined.map((slot) => ({
+      date,
+      time: slot.time,
+      durationMinutes: slot.durationMinutes,
+    }))
+  }
+
   if (!doctorWorkScheduleMock.selectedDates.includes(date)) {
     return []
   }
@@ -109,6 +133,14 @@ function getDateRange(from?: string, to?: string): { fromDate: string; toDate: s
   end.setDate(end.getDate() + 6)
   const toDate = to ?? toDateIso(end)
   return { fromDate, toDate }
+}
+
+function getAvailabilitySeatsByDate(date: string): Record<string, number> {
+  const predefined = doctorAvailabilityByDateMock[date] ?? []
+  return predefined.reduce<Record<string, number>>((acc, slot) => {
+    acc[slot.time] = slot.availableSeats
+    return acc
+  }, {})
 }
 
 function getDatesInRange(fromDate: string, toDate: string): string[] {
@@ -169,7 +201,7 @@ export class DoctorScheduleMockService implements DoctorScheduleService {
   ): Promise<DoctorScheduleTemplate[]> {
     await sleep(100)
     return structuredClone(
-      getMockTemplates(query.sedeId).filter(
+      getMockTemplates(query.sedeId, query.month).filter(
         (template) => template.doctorId === query.doctorId,
       ),
     )
@@ -179,7 +211,7 @@ export class DoctorScheduleMockService implements DoctorScheduleService {
     query: DoctorScheduleByDayQuery,
   ): Promise<DoctorScheduleTemplate> {
     await sleep(100)
-    const template = getMockTemplates(query.sedeId).find(
+    const template = getMockTemplates(query.sedeId, query.month).find(
       (item) => item.doctorId === query.doctorId && item.dayOfWeek === query.dayOfWeek,
     )
     if (!template) {
@@ -209,11 +241,12 @@ export class DoctorScheduleMockService implements DoctorScheduleService {
 
     for (let date = new Date(from); date <= to; date.setDate(date.getDate() + 1)) {
       const dayDate = toDateIso(date)
+      const seatsByTime = getAvailabilitySeatsByDate(dayDate)
       const slots = query.doctorId === doctorWorkScheduleMock.doctorId
         ? createSlotsForDate(dayDate).map((slot) => ({
             time: slot.time,
             durationMinutes: slot.durationMinutes,
-            availableSeats: 1,
+            availableSeats: seatsByTime[slot.time] ?? 1,
           }))
         : []
       days.push({ date: dayDate, slots })

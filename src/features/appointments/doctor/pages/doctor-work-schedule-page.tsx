@@ -37,6 +37,25 @@ function formatTime(time: string): string {
   return time.length >= 5 ? time.slice(0, 5) : time
 }
 
+function getMonthBounds(monthIso: string): { from: string; to: string } {
+  const [year, month] = monthIso.split('-').map(Number)
+  const fromDate = new Date(year, month - 1, 1)
+  const toDate = new Date(year, month, 0)
+  return {
+    from: toIsoDate(fromDate),
+    to: toIsoDate(toDate),
+  }
+}
+
+function getSlotsPerTemplate(template: DoctorScheduleTemplate): number {
+  const [startHour, startMinute] = template.startTime.split(':').map(Number)
+  const [endHour, endMinute] = template.endTime.split(':').map(Number)
+  const startTotalMinutes = startHour * 60 + startMinute
+  const endTotalMinutes = endHour * 60 + endMinute
+  const workingMinutes = Math.max(0, endTotalMinutes - startTotalMinutes)
+  return Math.floor(workingMinutes / template.slotDurationMinutes)
+}
+
 function toDayOfWeek(date: Date): DoctorScheduleDayOfWeek {
   const day = date.getDay()
   return DAY_OPTIONS[(day + 6) % 7]
@@ -87,16 +106,24 @@ const IS_DOCTOR_SCHEDULE_MOCK =
 const DEFAULT_MOCK_DOCTOR_ID = 'usr-doctor-1'
 
 export function DoctorWorkSchedulePage() {
-  const { role, token } = useAuth()
+  const { role, token, sedeId: sessionSedeId } = useAuth()
   const isMedicoUser = role === 'medico'
   const tokenDoctorId = useMemo(() => {
     const payload = token ? decodeJwt(token) : null
     return typeof payload?.sub === 'string' ? payload.sub.trim() : ''
   }, [token])
+  const resolvedSedeId = useMemo(() => {
+    const parsed = Number(sessionSedeId)
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed
+    }
+    return IS_DOCTOR_SCHEDULE_MOCK ? 1 : null
+  }, [sessionSedeId])
   const initialRange = useMemo(() => toInitialRange(), [])
   const [queryMode, setQueryMode] = useState<QueryMode>('templates')
-  const [sedeId, setSedeId] = useState(1)
   const [doctorId, setDoctorId] = useState('')
+  const [pendingMonth, setPendingMonth] = useState(initialRange.from.slice(0, 7))
+  const [appliedMonth, setAppliedMonth] = useState(initialRange.from.slice(0, 7))
   const [dayOfWeek, setDayOfWeek] = useState<DoctorScheduleDayOfWeek>('MONDAY')
   const [date, setDate] = useState(initialRange.from)
   const [fromDate, setFromDate] = useState(initialRange.from)
@@ -118,12 +145,7 @@ export function DoctorWorkSchedulePage() {
     loadAvailabilityRange,
   } = useDoctorScheduleStore()
 
-  const calendarMonth = useMemo(() => {
-    if (queryMode === 'availabilityByDate') {
-      return date.slice(0, 7)
-    }
-    return fromDate.slice(0, 7)
-  }, [date, fromDate, queryMode])
+  const calendarMonth = appliedMonth
 
   const highlightedDates = useMemo(() => {
     const templateDaysFromList = (list: DoctorScheduleTemplate[]) =>
@@ -157,7 +179,6 @@ export function DoctorWorkSchedulePage() {
     templates,
   ])
 
-  const usesDateRange = queryMode === 'availabilityRange'
   const usesSingleDate = queryMode === 'availabilityByDate'
   const availabilityByDateSummary = useMemo(() => {
     const ordered = [...availabilityByDate].sort((a, b) =>
@@ -189,6 +210,78 @@ export function DoctorWorkSchedulePage() {
       maxDay,
     }
   }, [availabilityRange?.days])
+  const showNoProgrammedScheduleBanner = useMemo(() => {
+    if (!isEmpty || loading) {
+      return false
+    }
+    return queryMode === 'templates' || queryMode === 'templateByDay'
+  }, [isEmpty, loading, queryMode])
+  const templateSlotMetaByDate = useMemo(() => {
+    const selectedTemplates =
+      queryMode === 'templates'
+        ? templates
+        : queryMode === 'templateByDay' && templateByDay
+          ? [templateByDay]
+          : []
+    const [year, month] = calendarMonth.split('-').map(Number)
+    const slotCountByDate: Record<string, number> = {}
+    const slotLabelByDate: Record<string, string> = {}
+
+    for (const template of selectedTemplates) {
+      const slotsPerDay = getSlotsPerTemplate(template)
+      for (let day = new Date(year, month - 1, 1); day.getMonth() === month - 1; day.setDate(day.getDate() + 1)) {
+        if (toDayOfWeek(day) === template.dayOfWeek) {
+          const isoDate = toIsoDate(day)
+          slotCountByDate[isoDate] = (slotCountByDate[isoDate] ?? 0) + slotsPerDay
+          slotLabelByDate[isoDate] = `${formatTime(template.startTime)}-${formatTime(template.endTime)}`
+        }
+      }
+    }
+
+    return { slotCountByDate, slotLabelByDate }
+  }, [calendarMonth, queryMode, templateByDay, templates])
+  const availabilitySlotMetaByDate = useMemo(() => {
+    if (queryMode === 'availabilityByDate') {
+      const count = availabilityByDate.length
+      const label = availabilityByDateSummary.firstTime && availabilityByDateSummary.lastTime
+        ? `${formatTime(availabilityByDateSummary.firstTime)}-${formatTime(availabilityByDateSummary.lastTime)}`
+        : ''
+      return {
+        slotCountByDate: count > 0 ? { [date]: count } : {},
+        slotLabelByDate: label ? { [date]: label } : {},
+      }
+    }
+
+    if (queryMode === 'availabilityRange') {
+      const slotCountByDate: Record<string, number> = {}
+      const slotLabelByDate: Record<string, string> = {}
+      for (const day of availabilityRange?.days ?? []) {
+        slotCountByDate[day.date] = day.slots.length
+        if (day.slots.length > 0) {
+          const ordered = [...day.slots].sort((a, b) => a.time.localeCompare(b.time))
+          slotLabelByDate[day.date] = `${formatTime(ordered[0].time)}-${formatTime(ordered[ordered.length - 1].time)}`
+        }
+      }
+      return { slotCountByDate, slotLabelByDate }
+    }
+
+    return { slotCountByDate: {}, slotLabelByDate: {} }
+  }, [
+    availabilityByDate.length,
+    availabilityByDateSummary.firstTime,
+    availabilityByDateSummary.lastTime,
+    availabilityRange?.days,
+    date,
+    queryMode,
+  ])
+  const calendarSlotCountByDate =
+    queryMode === 'templates' || queryMode === 'templateByDay'
+      ? templateSlotMetaByDate.slotCountByDate
+      : availabilitySlotMetaByDate.slotCountByDate
+  const calendarSlotLabelByDate =
+    queryMode === 'templates' || queryMode === 'templateByDay'
+      ? templateSlotMetaByDate.slotLabelByDate
+      : availabilitySlotMetaByDate.slotLabelByDate
 
   useEffect(() => {
     if (isMedicoUser) {
@@ -208,14 +301,24 @@ export function DoctorWorkSchedulePage() {
   }, [doctorId, isMedicoUser, tokenDoctorId])
 
   useEffect(() => {
-    if (!doctorId.trim() || queryMode !== 'templates') {
+    const bounds = getMonthBounds(appliedMonth)
+    setFromDate(bounds.from)
+    setToDate(bounds.to)
+    setDate((currentDate) =>
+      currentDate.startsWith(`${appliedMonth}-`) ? currentDate : bounds.from,
+    )
+  }, [appliedMonth])
+
+  useEffect(() => {
+    if (!doctorId.trim() || queryMode !== 'templates' || resolvedSedeId == null) {
       return
     }
     void loadTemplates({
       doctorId: doctorId.trim(),
-      sedeId,
+      sedeId: resolvedSedeId,
+      month: appliedMonth,
     })
-  }, [doctorId, loadTemplates, queryMode, sedeId])
+  }, [appliedMonth, doctorId, loadTemplates, queryMode, resolvedSedeId])
 
   const runQuery = async () => {
     setLocalError(null)
@@ -223,32 +326,50 @@ export function DoctorWorkSchedulePage() {
       setLocalError('Debes indicar un doctorId para este tipo de consulta.')
       return
     }
-    if (usesDateRange && fromDate > toDate) {
-      setLocalError('La fecha Desde no puede ser mayor que Hasta.')
+    if (resolvedSedeId == null) {
+      setLocalError('No se pudo resolver la sede desde la sesión actual.')
       return
+    }
+    const monthToQuery = pendingMonth
+    const boundsToQuery = getMonthBounds(monthToQuery)
+    if (appliedMonth !== monthToQuery) {
+      setAppliedMonth(monthToQuery)
     }
 
     if (queryMode === 'templates') {
-      await loadTemplates({ doctorId: doctorId.trim(), sedeId })
+      await loadTemplates({
+        doctorId: doctorId.trim(),
+        sedeId: resolvedSedeId,
+        month: monthToQuery,
+      })
       return
     }
     if (queryMode === 'templateByDay') {
-      await loadTemplateByDay({ doctorId: doctorId.trim(), sedeId, dayOfWeek })
+      await loadTemplateByDay({
+        doctorId: doctorId.trim(),
+        sedeId: resolvedSedeId,
+        dayOfWeek,
+        month: monthToQuery,
+      })
       return
     }
     if (queryMode === 'availabilityByDate') {
+      const dateToQuery = date.startsWith(`${monthToQuery}-`) ? date : boundsToQuery.from
+      if (date !== dateToQuery) {
+        setDate(dateToQuery)
+      }
       await loadAvailabilityByDate({
         doctorId: doctorId.trim(),
-        sedeId,
-        date,
+        sedeId: resolvedSedeId,
+        date: dateToQuery,
       })
       return
     }
     await loadAvailabilityRange({
       doctorId: doctorId.trim(),
-      sedeId,
-      from: fromDate,
-      to: toDate,
+      sedeId: resolvedSedeId,
+      from: boundsToQuery.from,
+      to: boundsToQuery.to,
     })
   }
 
@@ -257,11 +378,6 @@ export function DoctorWorkSchedulePage() {
       <DoctorPageHeader
         title="Consulta tu horario médico"
         subtitle="Revisa plantillas semanales y disponibilidad por fecha o rango."
-        rightSlot={
-          <span className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600">
-            {toMonthLabel(calendarMonth)}
-          </span>
-        }
       />
 
       <section className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:p-6">
@@ -273,46 +389,22 @@ export function DoctorWorkSchedulePage() {
               onChange={(event) => setQueryMode(event.target.value as QueryMode)}
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-800"
             >
-              <option value="templates">Plantillas del médico</option>
-              <option value="templateByDay">Plantilla por día</option>
+              <option value="templates">Horario laboral mensual</option>
+              <option value="templateByDay">Horario laboral por día</option>
               <option value="availabilityByDate">Disponibilidad por fecha</option>
               <option value="availabilityRange">Disponibilidad por rango</option>
             </select>
           </label>
 
           <label className="text-xs text-slate-500">
-            Sede ID
+            Mes de consulta
             <input
-              type="number"
-              min={1}
-              value={sedeId}
-              onChange={(event) => setSedeId(Number(event.target.value) || 1)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-800"
+              type="month"
+              value={pendingMonth}
+              onChange={(event) => setPendingMonth(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm text-slate-700"
             />
           </label>
-
-          {isMedicoUser ? (
-            <label className="text-xs text-slate-500">
-              Doctor ID (sesión)
-              <input
-                type="text"
-                value={doctorId}
-                readOnly
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-100 px-2 py-2 text-sm text-slate-800"
-              />
-            </label>
-          ) : (
-            <label className="text-xs text-slate-500">
-              Doctor ID
-              <input
-                type="text"
-                value={doctorId}
-                onChange={(event) => setDoctorId(event.target.value)}
-                placeholder="UUID del médico"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-800"
-              />
-            </label>
-          )}
 
           <label className="text-xs text-slate-500">
             Día de semana
@@ -341,29 +433,8 @@ export function DoctorWorkSchedulePage() {
                 type="date"
                 value={date}
                 onChange={(event) => setDate(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-800"
-              />
-            </label>
-          </div>
-        ) : null}
-
-        {usesDateRange ? (
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
-            <label className="text-xs text-slate-500">
-              Desde
-              <input
-                type="date"
-                value={fromDate}
-                onChange={(event) => setFromDate(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-800"
-              />
-            </label>
-            <label className="text-xs text-slate-500">
-              Hasta
-              <input
-                type="date"
-                value={toDate}
-                onChange={(event) => setToDate(event.target.value)}
+                min={fromDate}
+                max={toDate}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-800"
               />
             </label>
@@ -382,15 +453,13 @@ export function DoctorWorkSchedulePage() {
           <p className="text-xs text-slate-500">
             {usesSingleDate
               ? 'Este modo usa una fecha puntual.'
-              : usesDateRange
-                ? 'Este modo usa rango de fechas (Desde/Hasta).'
-                : 'Este modo no usa filtro de fechas.'}
+              : 'Este modo consulta todo el mes seleccionado.'}
           </p>
         </div>
 
         {!doctorId.trim() ? (
           <p className="mt-3 text-xs text-amber-700">
-            Ingresa el doctor ID para consultar plantillas o disponibilidad.
+            No se pudo resolver el doctor de la sesión actual para consultar horarios.
           </p>
         ) : null}
       </section>
@@ -414,47 +483,27 @@ export function DoctorWorkSchedulePage() {
       ) : null}
 
       {isEmpty ? (
+        !showNoProgrammedScheduleBanner ? (
         <p className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
           No hay información para los filtros seleccionados.
         </p>
+        ) : null
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+      {showNoProgrammedScheduleBanner ? (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          No hay horarios programados para el mes seleccionado.
+        </div>
+      ) : null}
+
+      <div className="grid gap-4">
         <WorkDaysCalendar
           month={calendarMonth}
           highlightedDates={highlightedDates}
-          title="Días marcados según plantillas/disponibilidad de la consulta actual."
+          slotCountByDate={calendarSlotCountByDate}
+          slotLabelByDate={calendarSlotLabelByDate}
+          title={`Días marcados según plantillas/disponibilidad. Mes consultado: ${toMonthLabel(calendarMonth)}.`}
         />
-
-        <aside className="space-y-4">
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:p-6">
-            <h3 className="border-b border-slate-200 pb-3 text-center text-lg font-semibold text-slate-900">
-              Resumen
-            </h3>
-            <div className="mt-4 space-y-2 text-sm text-slate-700">
-              <p>
-                <span className="font-semibold">Modo:</span>{' '}
-                {queryMode === 'templates' && 'Plantillas'}
-                {queryMode === 'templateByDay' && 'Plantilla por día'}
-                {queryMode === 'availabilityByDate' && 'Disponibilidad por fecha'}
-                {queryMode === 'availabilityRange' && 'Disponibilidad por rango'}
-              </p>
-              <p>
-                <span className="font-semibold">Sede:</span> {sedeId}
-              </p>
-              <p>
-                <span className="font-semibold">Doctor:</span>{' '}
-                {doctorId || 'No definido'}
-              </p>
-              {availabilityRange ? (
-                <p>
-                  <span className="font-semibold">Slots disponibles:</span>{' '}
-                  {availabilityRange.totalAvailableSlots}
-                </p>
-              ) : null}
-            </div>
-          </section>
-        </aside>
       </div>
 
       <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:p-6">
@@ -466,10 +515,10 @@ export function DoctorWorkSchedulePage() {
                 <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
                   <tr>
                     <th className="px-3 py-2">Día</th>
-                    <th className="px-3 py-2">Inicio</th>
-                    <th className="px-3 py-2">Fin</th>
-                    <th className="px-3 py-2">Duración</th>
-                    <th className="px-3 py-2">Cupos</th>
+                    <th className="px-3 py-2">Inicio Jornada</th>
+                    <th className="px-3 py-2">Fin Jornada</th>
+                    <th className="px-3 py-2">Tiempo por cita</th>
+                    <th className="px-3 py-2">Pacientes por cita</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -513,7 +562,7 @@ export function DoctorWorkSchedulePage() {
 
             <div className="grid gap-3 md:grid-cols-3">
               <article className="rounded-xl border border-slate-200 p-3">
-                <p className="text-xs uppercase text-slate-500">Slots disponibles</p>
+                <p className="text-xs uppercase text-slate-500">Espacios disponibles</p>
                 <p className="text-2xl font-bold text-slate-900">
                   {availabilityByDateSummary.total}
                 </p>
@@ -574,7 +623,7 @@ export function DoctorWorkSchedulePage() {
 
             <div className="grid gap-3 md:grid-cols-3">
               <article className="rounded-xl border border-slate-200 p-3">
-                <p className="text-xs uppercase text-slate-500">Total de slots</p>
+                <p className="text-xs uppercase text-slate-500">Total de espacios</p>
                 <p className="text-2xl font-bold text-slate-900">
                   {availabilityRange.totalAvailableSlots}
                 </p>
@@ -596,7 +645,7 @@ export function DoctorWorkSchedulePage() {
             {availabilityRangeSummary.maxDay ? (
               <p className="text-xs text-slate-600">
                 Día con mayor disponibilidad: {availabilityRangeSummary.maxDay.date} (
-                {availabilityRangeSummary.maxDay.slots} slots)
+                {availabilityRangeSummary.maxDay.slots} espacios)
               </p>
             ) : null}
 
@@ -607,7 +656,7 @@ export function DoctorWorkSchedulePage() {
                   className="rounded-lg border border-slate-200 p-3"
                 >
                   <p className="text-sm font-semibold text-slate-900">
-                    {day.date} ({day.slots.length} slots)
+                    {day.date} ({day.slots.length} espacios)
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {day.slots.map((slot) => (

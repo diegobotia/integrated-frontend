@@ -5,12 +5,16 @@ const WEEKDAYS = ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom']
 interface WorkDaysCalendarProps {
   month: string
   highlightedDates: string[]
+  slotCountByDate?: Record<string, number>
+  slotLabelByDate?: Record<string, string>
   title?: string
 }
 
 export function WorkDaysCalendar({
   month,
   highlightedDates,
+  slotCountByDate = {},
+  slotLabelByDate = {},
   title = 'Calendario visual de plantillas y disponibilidad',
 }: WorkDaysCalendarProps) {
   const grid = getMonthGrid(month)
@@ -40,20 +44,32 @@ export function WorkDaysCalendar({
           const iso = formatIsoDate(day)
           const sameMonth = isSameMonth(day, month)
           const isHighlighted = highlightedSet.has(iso)
+          const slotCount = slotCountByDate[iso] ?? 0
+          const slotLabel = slotLabelByDate[iso]
 
           return (
             <div
               key={iso}
               className={[
-                'h-16 rounded-lg border text-left text-xs font-semibold transition',
+                'h-20 rounded-lg border px-2 py-1 text-left text-xs font-semibold transition',
                 sameMonth
                   ? isHighlighted
-                    ? 'border-brand-500 bg-brand-100 px-2 py-1 text-brand-900'
-                    : 'border-slate-200 bg-white px-2 py-1 text-slate-500'
-                  : 'cursor-default border-slate-100 bg-slate-50 px-2 py-1 text-slate-300',
+                    ? 'border-brand-500 bg-brand-100 text-brand-900'
+                    : 'border-slate-200 bg-white text-slate-500'
+                  : 'cursor-default border-slate-100 bg-slate-50 text-slate-300',
               ].join(' ')}
             >
-              {day.getDate()}
+              <p>{day.getDate()}</p>
+              {sameMonth && isHighlighted ? (
+                <div className="mt-1 space-y-0.5">
+                  <p className="text-[10px] font-medium text-brand-800">
+                    {slotCount} espacios
+                  </p>
+                  {slotLabel ? (
+                    <p className="truncate text-[10px] text-brand-700">{slotLabel}</p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           )
         })}

@@ -487,7 +487,7 @@ export function AdminSchedulesReviewPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="text-sm font-semibold text-slate-800">
-                      Plantillas de slots
+                      Plantillas de espacios
                     </h4>
                     <p className="text-xs text-slate-500">
                       Minimo 8 h por dia programado. Mismo consultorio todo el dia.
@@ -504,7 +504,7 @@ export function AdminSchedulesReviewPage() {
                     disabled={!draftSedeId}
                     className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
                   >
-                    Agregar slot
+                    Agregar espacio
                   </button>
                 </div>
 
@@ -516,7 +516,7 @@ export function AdminSchedulesReviewPage() {
                     >
                       <div className="mb-3 flex items-center justify-between">
                         <p className="text-sm font-semibold text-slate-800">
-                          Slot {index + 1}
+                          Espacio {index + 1}
                         </p>
                         <button
                           type="button"
@@ -622,7 +622,7 @@ export function AdminSchedulesReviewPage() {
                     Calendario del periodo ({formatPlanPeriod(draftStartDate, draftEndDate)})
                   </h5>
                   <p className="mt-1 text-xs text-slate-500">
-                    Vista previa por dia de la semana configurado en cada slot.
+                    Vista previa por dia de la semana configurado en cada espacio.
                   </p>
 
                   <div className="mt-4 grid gap-4 xl:grid-cols-3">
@@ -778,7 +778,7 @@ export function AdminSchedulesReviewPage() {
 
                 <details className="rounded-lg border border-slate-200">
                   <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-slate-800">
-                    Slots ({selectedPlan.slots.length})
+                    Espacios ({selectedPlan.slots.length})
                   </summary>
                   <ul className="space-y-1 px-3 pb-3 text-xs text-slate-700">
                     {selectedPlan.slots.map((slot) => (
