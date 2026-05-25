@@ -4,7 +4,7 @@ import { WorkDaysCalendar } from '@/features/appointments/doctor/components/work
 import { useDoctorScheduleStore } from '@/features/appointments/doctor/store/use-doctor-schedule-store'
 import { useAuth } from '@/features/login/context/AuthContext'
 import { toMonthLabel } from '@/features/appointments/utils/date'
-import { decodeJwt } from '@/shared/lib/auth/jwt'
+import { authService } from '@/shared/services/authService'
 import type {
   DoctorScheduleDayOfWeek,
   DoctorScheduleTemplate,
@@ -106,12 +106,8 @@ const IS_DOCTOR_SCHEDULE_MOCK =
 const DEFAULT_MOCK_DOCTOR_ID = 'usr-doctor-1'
 
 export function DoctorWorkSchedulePage() {
-  const { role, token, sedeId: sessionSedeId } = useAuth()
+  const { role, sedeId: sessionSedeId } = useAuth()
   const isMedicoUser = role === 'medico'
-  const tokenDoctorId = useMemo(() => {
-    const payload = token ? decodeJwt(token) : null
-    return typeof payload?.sub === 'string' ? payload.sub.trim() : ''
-  }, [token])
   const resolvedSedeId = useMemo(() => {
     const parsed = Number(sessionSedeId)
     if (Number.isInteger(parsed) && parsed > 0) {
@@ -129,6 +125,7 @@ export function DoctorWorkSchedulePage() {
   const [fromDate, setFromDate] = useState(initialRange.from)
   const [toDate, setToDate] = useState(initialRange.to)
   const [localError, setLocalError] = useState<string | null>(null)
+  const [isResolvingDoctorId, setIsResolvingDoctorId] = useState(false)
 
   const {
     loading,
@@ -284,21 +281,45 @@ export function DoctorWorkSchedulePage() {
       : availabilitySlotMetaByDate.slotLabelByDate
 
   useEffect(() => {
-    if (isMedicoUser) {
-      if (IS_DOCTOR_SCHEDULE_MOCK) {
-        if (doctorId !== DEFAULT_MOCK_DOCTOR_ID) {
+    let isMounted = true
+
+    const resolveDoctorId = async () => {
+      if (isMedicoUser) {
+        if (IS_DOCTOR_SCHEDULE_MOCK) {
           setDoctorId(DEFAULT_MOCK_DOCTOR_ID)
+          return
         }
-      } else if (tokenDoctorId && doctorId !== tokenDoctorId) {
-        setDoctorId(tokenDoctorId)
+
+        setIsResolvingDoctorId(true)
+        const profile = await authService.getCurrentUserProfileFromBackend()
+        if (!isMounted) {
+          return
+        }
+        setIsResolvingDoctorId(false)
+
+        if (profile?.id) {
+          setDoctorId((current) => (current === profile.id ? current : profile.id))
+          return
+        }
+
+        setDoctorId('')
+        setLocalError(
+          'No se pudo resolver el medicoId desde /api/v1/auth/me. Vuelve a iniciar sesión e inténtalo nuevamente.',
+        )
+        return
       }
-      return
+
+      if (IS_DOCTOR_SCHEDULE_MOCK) {
+        setDoctorId((current) => current || DEFAULT_MOCK_DOCTOR_ID)
+      }
     }
 
-    if (IS_DOCTOR_SCHEDULE_MOCK && !doctorId) {
-      setDoctorId(DEFAULT_MOCK_DOCTOR_ID)
+    void resolveDoctorId()
+
+    return () => {
+      isMounted = false
     }
-  }, [doctorId, isMedicoUser, tokenDoctorId])
+  }, [isMedicoUser])
 
   useEffect(() => {
     const bounds = getMonthBounds(appliedMonth)
@@ -322,6 +343,10 @@ export function DoctorWorkSchedulePage() {
 
   const runQuery = async () => {
     setLocalError(null)
+    if (isMedicoUser && isResolvingDoctorId) {
+      setLocalError('Resolviendo medicoId desde /api/v1/auth/me. Intenta de nuevo en unos segundos.')
+      return
+    }
     if (!doctorId.trim()) {
       setLocalError('Debes indicar un doctorId para este tipo de consulta.')
       return
@@ -459,7 +484,7 @@ export function DoctorWorkSchedulePage() {
 
         {!doctorId.trim() ? (
           <p className="mt-3 text-xs text-amber-700">
-            No se pudo resolver el doctor de la sesión actual para consultar horarios.
+            No se pudo resolver el medicoId desde /api/v1/auth/me para consultar horarios.
           </p>
         ) : null}
       </section>
