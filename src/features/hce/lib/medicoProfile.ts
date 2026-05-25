@@ -5,32 +5,48 @@ let cachedProfile: MedicoSesion | null = null;
 let cachedUserId: string | null = null;
 
 export async function getMedicoProfile(userId: string): Promise<MedicoSesion | null> {
-  if (cachedUserId === userId && cachedProfile) {
-    return cachedProfile;
-  }
+  if (cachedUserId === userId && cachedProfile) return cachedProfile;
 
-  const { data, error } = await supabase
+  const { data: profileData, error } = await supabase
     .schema("core")
     .from("profiles")
-    .select("nombre, apellido, tipo_doc, num_doc, registro_hash, especialidad, role")
+    .select("medico_id, email, role_id, roles(nombre)")
     .eq("id", userId)
     .single();
 
-  if (error || !data) {
-    cachedUserId = null;
-    cachedProfile = null;
-    return null;
+  if (error || !profileData) { cachedUserId = null; cachedProfile = null; return null; }
+
+  const rolNombre = (profileData.roles as any)?.nombre ?? "";
+  const esAdmin = ["administracion", "admin"].includes(rolNombre.toLowerCase());
+
+  let medicoData: any = null;
+  let especialidades: string[] = [];
+
+  if (profileData.medico_id) {
+    const { data: mData } = await supabase
+      .schema("hc").from("medicos")
+      .select("nombre, apellido, tipo_doc, num_doc, registro")
+      .eq("id", profileData.medico_id).single();
+    medicoData = mData;
+
+    const { data: espData } = await supabase
+      .schema("hc").from("medico_especialidades")
+      .select("especialidad")
+      .eq("medico_id", profileData.medico_id)
+      .eq("activo", true);
+    if (espData) especialidades = espData.map((e: any) => e.especialidad);
   }
 
   const profile: MedicoSesion = {
-    medicoId: userId,
-    nombre: data.nombre ?? "",
-    apellido: data.apellido ?? "",
-    tipoDoc: data.tipo_doc ?? "",
-    numDoc: data.num_doc ?? "",
-    registroHash: data.registro_hash ?? "",
-    especialidad: data.especialidad ?? "",
-    admin: data.role === "administracion",
+    medicoId: profileData.medico_id ?? userId,
+    nombre: medicoData?.nombre ?? profileData.email?.split("@")[0] ?? "",
+    apellido: medicoData?.apellido ?? "",
+    tipoDoc: medicoData?.tipo_doc ?? "",
+    numDoc: medicoData?.num_doc ?? "",
+    registroHash: medicoData?.registro ?? "",
+    especialidad: especialidades[0] ?? "",
+    especialidades,
+    admin: esAdmin,
   };
 
   cachedUserId = userId;
