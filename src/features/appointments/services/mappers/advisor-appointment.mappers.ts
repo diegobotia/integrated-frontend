@@ -211,9 +211,11 @@ export function mapTimeToBackendFormat(time: string): string {
 export function mapDoctorContractToModel(
   contract: BackendDoctorAvailableContract,
 ): AdvisorDoctorOption {
+  const resolvedDoctorId = (contract.doctorId ?? contract.medicoId ?? '').trim()
+  const resolvedDoctorName = (contract.name ?? '').trim()
   return {
-    id: contract.doctorId,
-    fullName: contract.name,
+    id: resolvedDoctorId,
+    fullName: resolvedDoctorName,
     specialties: contract.specialties ?? [],
   }
 }

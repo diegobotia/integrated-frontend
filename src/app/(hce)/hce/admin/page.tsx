@@ -46,7 +46,7 @@ export default function AdminPage() {
   const cargar = async () => {
     try {
       setLoading(true)
-      const res = await axios.get(`${API}/api/v1/admin/medicos`, authHeaders())
+      const res = await axios.get(`${API}/api/admin/medicos`, authHeaders())
       setMedicos(res.data)
     } catch {
       toast.error('Error al cargar medicos')
@@ -92,10 +92,10 @@ export default function AdminPage() {
     setSaving(true)
     try {
       if (editandoId) {
-        await axios.put(`${API}/api/v1/admin/medicos/${editandoId}`, form, authHeaders())
+        await axios.put(`${API}/api/admin/medicos/${editandoId}`, form, authHeaders())
         toast.success('Medico actualizado correctamente')
       } else {
-        await axios.post(`${API}/api/v1/admin/medicos`, form, authHeaders())
+        await axios.post(`${API}/api/admin/medicos`, form, authHeaders())
         toast.success('Medico creado correctamente')
       }
       setMostrarForm(false)
@@ -115,7 +115,7 @@ export default function AdminPage() {
       : `Activar a ${m.nombre} ${m.apellido}?`
     if (!confirm(confirmMsg)) return
     try {
-      await axios.patch(`${API}/api/v1/admin/medicos/${m.id}/${accion}`, {}, authHeaders())
+      await axios.patch(`${API}/api/admin/medicos/${m.id}/${accion}`, {}, authHeaders())
       toast.success(`Medico ${m.activo ? 'desactivado' : 'activado'} correctamente`)
       cargar()
     } catch {

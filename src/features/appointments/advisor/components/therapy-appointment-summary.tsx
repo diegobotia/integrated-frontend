@@ -25,14 +25,12 @@ export function TherapyAppointmentSummary({
   const advisorAppointmentService = useMemo(() => getAdvisorAppointmentService(), [])
 
   const [resultMessage, setResultMessage] = useState('')
-  const [createdAppointmentIds, setCreatedAppointmentIds] = useState<string[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
   const handleConfirm = async () => {
     setErrorMessage('')
     setResultMessage('')
-    setCreatedAppointmentIds([])
     if (!formContext.patientId) {
       setErrorMessage('Debes seleccionar un paciente válido antes de confirmar.')
       return
@@ -51,7 +49,7 @@ export function TherapyAppointmentSummary({
 
     try {
       setIsSubmitting(true)
-      const successfulIds: string[] = []
+      let successfulSessions = 0
       const failedSessions: number[] = []
 
       for (const session of availabilityContext.sessions) {
@@ -62,7 +60,7 @@ export function TherapyAppointmentSummary({
             dayOfWeek: mapDateToWeekDay(session.date),
           })
 
-          const created = await advisorAppointmentService.createManualAppointment({
+          await advisorAppointmentService.createManualAppointment({
             patientId: formContext.patientId,
             doctorId: availabilityContext.professionalId,
             sedeId,
@@ -72,20 +70,19 @@ export function TherapyAppointmentSummary({
             appointmentType,
             reason: `Agendamiento de ${formContext.therapyType}`,
           })
-          successfulIds.push(created.id)
+          successfulSessions += 1
         } catch {
           failedSessions.push(session.sessionNumber)
         }
       }
 
-      setCreatedAppointmentIds(successfulIds)
       if (failedSessions.length === 0) {
         setResultMessage(
-          `Terapias agendadas correctamente (${successfulIds.length} sesiones).`,
+          `Terapias agendadas correctamente (${successfulSessions} sesiones).`,
         )
-      } else if (successfulIds.length > 0) {
+      } else if (successfulSessions > 0) {
         setResultMessage(
-          `Se agendaron ${successfulIds.length} sesiones. Fallaron las sesiones: ${failedSessions.join(', ')}.`,
+          `Se agendaron ${successfulSessions} sesiones. Fallaron las sesiones: ${failedSessions.join(', ')}.`,
         )
       } else {
         setErrorMessage(
@@ -180,11 +177,6 @@ export function TherapyAppointmentSummary({
       {resultMessage ? (
         <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           {resultMessage}
-          {createdAppointmentIds.length > 0 ? (
-            <span className="mt-1 block text-xs text-emerald-700">
-              IDs: {createdAppointmentIds.join(', ')}
-            </span>
-          ) : null}
         </div>
       ) : null}
 

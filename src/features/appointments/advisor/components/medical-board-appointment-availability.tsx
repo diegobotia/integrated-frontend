@@ -64,12 +64,21 @@ export function MedicalBoardAppointmentAvailability({
         if (!mounted) {
           return
         }
-        setDoctorOptions(
-          doctors.map((doctor) => ({
-            id: doctor.id,
-            fullName: doctor.fullName,
-          })),
-        )
+        const uniqueDoctors = new Map<string, { id: string; fullName: string }>()
+        for (const doctor of doctors) {
+          const id = doctor.id.trim()
+          if (!id) {
+            continue
+          }
+          if (!uniqueDoctors.has(id)) {
+            uniqueDoctors.set(id, {
+              id,
+              fullName: doctor.fullName.trim(),
+            })
+          }
+        }
+
+        setDoctorOptions([...uniqueDoctors.values()])
       } catch (error) {
         if (!mounted) {
           return
@@ -170,11 +179,6 @@ export function MedicalBoardAppointmentAvailability({
     [sharedSlots],
   )
 
-  const availableMonths = useMemo(
-    () => [...new Set(availableDates.map((date) => date.slice(0, 7)))],
-    [availableDates],
-  )
-
   const nearestAvailableDate = useMemo(() => {
     if (availableDates.length === 0) {
       return null
@@ -256,6 +260,11 @@ export function MedicalBoardAppointmentAvailability({
       selectedTime &&
       !isResolvingSchedule,
   )
+  const hasNoSharedAvailability =
+    Boolean(primaryDoctorId && secondaryDoctorId) &&
+    primaryDoctorId !== secondaryDoctorId &&
+    !isLoadingSharedSlots &&
+    sharedSlots.length === 0
 
   return (
     <section className="mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -347,6 +356,13 @@ export function MedicalBoardAppointmentAvailability({
 
       {isLoadingSharedSlots ? (
         <p className="mt-4 text-sm text-slate-600">Buscando horarios compartidos...</p>
+      ) : null}
+
+      {hasNoSharedAvailability ? (
+        <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          No se encontraron coincidencias de horarios entre los especialistas seleccionados.
+          Intenta con otra combinación de médicos.
+        </p>
       ) : null}
 
       {nearestAvailableDate ? (

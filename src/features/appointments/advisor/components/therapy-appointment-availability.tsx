@@ -20,6 +20,36 @@ interface CalendarDay {
   isProgrammed: boolean
 }
 
+function normalizeText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
+function buildTherapyKeywords(therapyType: string): string[] {
+  const normalized = normalizeText(therapyType)
+  if (normalized.includes('ocupacional')) {
+    return ['terapia ocupacional', 'ocupacional']
+  }
+  return ['terapia fisica', 'fisica']
+}
+
+function matchesTherapyType(therapyType: string, specialties: string[]): boolean {
+  const keywords = buildTherapyKeywords(therapyType)
+  if (keywords.length === 0) {
+    return false
+  }
+  return specialties.some((specialty) => {
+    const normalizedSpecialty = normalizeText(specialty)
+    return keywords.some(
+      (keyword) =>
+        normalizedSpecialty.includes(keyword) || keyword.includes(normalizedSpecialty),
+    )
+  })
+}
+
 function buildMonthCalendar(month: string, sessions: TherapyProgrammedSession[]): CalendarDay[] {
   const [year, monthNumber] = month.split('-').map(Number)
   const daysInMonth = new Date(year, monthNumber, 0).getDate()
@@ -79,20 +109,33 @@ export function TherapyAppointmentAvailability({
       setIsLoadingProfessionals(true)
       setErrorMessage('')
       try {
-        const result = await advisorAppointmentService.listAvailableDoctors({
+        const byTherapyType = await advisorAppointmentService.listAvailableDoctors({
+          specialty: formContext.therapyType,
           sedeId: resolvedSedeId ?? undefined,
         })
+        const allBySede = await advisorAppointmentService.listAvailableDoctors({
+          sedeId: resolvedSedeId ?? undefined,
+        })
+        const baseProfessionals = byTherapyType.length > 0 ? byTherapyType : allBySede
+        const filteredProfessionals = baseProfessionals.filter((doctor) =>
+          matchesTherapyType(formContext.therapyType, doctor.specialties ?? []),
+        )
         if (!mounted) {
           return
         }
         setProfessionals(
-          result.map((doctor) => ({
+          filteredProfessionals.map((doctor) => ({
             id: doctor.id,
             fullName: doctor.fullName,
             therapyTypes: [formContext.therapyType],
             venues: [formContext.venue],
           })),
         )
+        if (filteredProfessionals.length === 0) {
+          setErrorMessage(
+            'No hay profesionales disponibles para el tipo de terapia seleccionado en esta sede.',
+          )
+        }
       } catch (error) {
         if (!mounted) {
           return

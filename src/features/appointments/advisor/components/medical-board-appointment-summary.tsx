@@ -23,7 +23,6 @@ export function MedicalBoardAppointmentSummary({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [resultMessage, setResultMessage] = useState('')
-  const [createdAppointmentId, setCreatedAppointmentId] = useState('')
 
   const formattedDate = new Intl.DateTimeFormat('es-CO', {
     weekday: 'long',
@@ -35,7 +34,6 @@ export function MedicalBoardAppointmentSummary({
   const handleConfirm = async () => {
     setErrorMessage('')
     setResultMessage('')
-    setCreatedAppointmentId('')
 
     const sedeId = mapVenueLabelToSedeId(formContext.venue)
     if (sedeId == null) {
@@ -50,7 +48,7 @@ export function MedicalBoardAppointmentSummary({
 
     try {
       setIsSubmitting(true)
-      const created = await advisorAppointmentService.createManualAppointment({
+      await advisorAppointmentService.createManualAppointment({
         patientId: formContext.patientId,
         doctorId: availabilityContext.primaryDoctorId,
         secondaryDoctorId: availabilityContext.secondaryDoctorId,
@@ -61,7 +59,6 @@ export function MedicalBoardAppointmentSummary({
         appointmentType: 'JUNTA_MEDICA',
         reason: formContext.reason,
       })
-      setCreatedAppointmentId(created.id)
       setResultMessage('Junta medica agendada exitosamente.')
     } catch (error) {
       setErrorMessage(
@@ -136,11 +133,6 @@ export function MedicalBoardAppointmentSummary({
       {resultMessage ? (
         <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           {resultMessage}
-          {createdAppointmentId ? (
-            <span className="mt-1 block text-xs text-emerald-700">
-              ID de cita: {createdAppointmentId}
-            </span>
-          ) : null}
         </div>
       ) : null}
 

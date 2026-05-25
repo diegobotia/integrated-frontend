@@ -4,6 +4,7 @@ import {
   mapDateToWeekDay,
   mapVenueLabelToSedeId,
 } from '@/features/appointments/services/mappers/advisor-appointment.mappers'
+import type { AdvisorDoctorOption } from '@/features/appointments/types/advisor-appointment.model'
 import type { AdvisorDoctorAvailabilitySlot } from '@/features/appointments/types/advisor-appointment.model'
 import type {
   CustomAppointmentAvailabilitySelection,
@@ -14,6 +15,71 @@ interface CustomAppointmentAvailabilityProps {
   context: CustomAppointmentContext
   onBack: () => void
   onConfirm: (selection: CustomAppointmentAvailabilitySelection) => void
+}
+
+function normalizeSpecialty(value: string | null | undefined): string {
+  const safeValue = typeof value === 'string' ? value : ''
+  return safeValue
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
+function doctorMatchesSpecialty(
+  doctorSpecialties: Array<string | null | undefined>,
+  selectedSpecialty: string,
+): boolean {
+  const normalizedSelectedSpecialty = normalizeSpecialty(selectedSpecialty)
+  if (!normalizedSelectedSpecialty) {
+    return true
+  }
+
+  return doctorSpecialties.some((specialty) => {
+    const normalizedDoctorSpecialty = normalizeSpecialty(specialty)
+    return (
+      normalizedDoctorSpecialty === normalizedSelectedSpecialty ||
+      normalizedDoctorSpecialty.includes(normalizedSelectedSpecialty) ||
+      normalizedSelectedSpecialty.includes(normalizedDoctorSpecialty)
+    )
+  })
+}
+
+function scheduleMatchesSpecialty(
+  scheduleSpecialty: string | null | undefined,
+  selectedSpecialty: string,
+): boolean {
+  const normalizedSelectedSpecialty = normalizeSpecialty(selectedSpecialty)
+  if (!normalizedSelectedSpecialty) {
+    return true
+  }
+  const normalizedScheduleSpecialty = normalizeSpecialty(scheduleSpecialty)
+  return (
+    normalizedScheduleSpecialty === normalizedSelectedSpecialty ||
+    normalizedScheduleSpecialty.includes(normalizedSelectedSpecialty) ||
+    normalizedSelectedSpecialty.includes(normalizedScheduleSpecialty)
+  )
+}
+
+function normalizeDoctorOptions(
+  doctors: AdvisorDoctorOption[],
+): Array<{ id: string; fullName: string }> {
+  const uniqueDoctors = new Map<string, { id: string; fullName: string }>()
+  for (const doctor of doctors) {
+    const id = (typeof doctor.id === 'string' ? doctor.id : '').trim()
+    if (!id) {
+      continue
+    }
+    if (!uniqueDoctors.has(id)) {
+      uniqueDoctors.set(id, {
+        id,
+        fullName:
+          (typeof doctor.fullName === 'string' ? doctor.fullName : '').trim() ||
+          'Medico sin nombre',
+      })
+    }
+  }
+  return [...uniqueDoctors.values()]
 }
 
 export function CustomAppointmentAvailability({
@@ -87,29 +153,75 @@ export function CustomAppointmentAvailability({
       setIsLoadingDoctors(true)
       setErrorMessage('')
       try {
-        const doctors = await advisorAppointmentService.listAvailableDoctors({
+        let doctorsForSelection = await advisorAppointmentService.listAvailableDoctors({
           specialty: context.specialty,
           sedeId: resolvedSedeId,
         })
+
+        // If backend does not match specialty exactly, fallback to sede-only list.
+        if (doctorsForSelection.length === 0) {
+          doctorsForSelection = await advisorAppointmentService.listAvailableDoctors({
+            sedeId: resolvedSedeId,
+          })
+        }
+
         if (!mounted) {
           return
         }
-        setDoctorOptions(
-          doctors.map((doctor) => ({
-            id: doctor.id,
-            fullName: doctor.fullName,
-          })),
+
+        if (context.specialty.trim()) {
+          const specialtyMatches = doctorsForSelection.filter((doctor) => {
+            const specialties = doctor.specialties ?? []
+            // Keep doctors without explicit specialty metadata to avoid hiding valid options.
+            if (specialties.length === 0) {
+              return true
+            }
+            return doctorMatchesSpecialty(specialties, context.specialty)
+          })
+          doctorsForSelection =
+            specialtyMatches.length > 0 ? specialtyMatches : doctorsForSelection
+        }
+
+        const normalizedDoctors = normalizeDoctorOptions(doctorsForSelection)
+        setDoctorOptions(normalizedDoctors)
+        setDoctorId((currentDoctorId) =>
+          normalizedDoctors.some((doctor) => doctor.id === currentDoctorId)
+            ? currentDoctorId
+            : '',
         )
       } catch (error) {
-        if (!mounted) {
-          return
+        try {
+          const unfilteredDoctors = await advisorAppointmentService.listAvailableDoctors({
+            sedeId: resolvedSedeId,
+          })
+          if (!mounted) {
+            return
+          }
+          const normalizedDoctors = normalizeDoctorOptions(unfilteredDoctors)
+          setDoctorOptions(normalizedDoctors)
+          setDoctorId((currentDoctorId) =>
+            normalizedDoctors.some((doctor) => doctor.id === currentDoctorId)
+              ? currentDoctorId
+              : '',
+          )
+          if (normalizedDoctors.length === 0) {
+            setErrorMessage('No hay medicos disponibles para la sede seleccionada.')
+          } else {
+            setErrorMessage(
+              'No se pudo aplicar el filtro por especialidad. Mostrando medicos de la sede.',
+            )
+          }
+        } catch (fallbackError) {
+          if (!mounted) {
+            return
+          }
+          setDoctorOptions([])
+          setErrorMessage(
+            fallbackError instanceof Error
+              ? fallbackError.message
+              : 'No fue posible cargar médicos disponibles.',
+          )
         }
-        setDoctorOptions([])
-        setErrorMessage(
-          error instanceof Error
-            ? error.message
-            : 'No fue posible cargar médicos disponibles.',
-        )
       } finally {
         if (mounted) {
           setIsLoadingDoctors(false)
@@ -295,7 +407,8 @@ export function CustomAppointmentAvailability({
           <select
             value={doctorId}
             onChange={(event) => {
-              setDoctorId(event.target.value)
+              setErrorMessage('')
+              setDoctorId(event.target.value.trim())
             }}
             disabled={isLoadingDoctors || resolvedSedeId == null}
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2 disabled:bg-slate-100"
@@ -453,7 +566,19 @@ export function CustomAppointmentAvailability({
         <button
           type="button"
           onClick={async () => {
-            if (!canContinue || !selectedDoctor) {
+            if (!doctorId) {
+              setErrorMessage('Selecciona un medico para continuar.')
+              return
+            }
+            if (!selectedDate) {
+              setErrorMessage('Selecciona una fecha disponible para continuar.')
+              return
+            }
+            if (!time) {
+              setErrorMessage('Selecciona una hora disponible para continuar.')
+              return
+            }
+            if (isResolvingSchedule) {
               return
             }
 
@@ -465,15 +590,40 @@ export function CustomAppointmentAvailability({
             try {
               setIsResolvingSchedule(true)
               setErrorMessage('')
-              const schedule = await advisorAppointmentService.getDoctorScheduleByDay({
-                doctorId,
-                sedeId: resolvedSedeId,
-                dayOfWeek: mapDateToWeekDay(selectedDate),
-              })
+              const selectedWeekDay = mapDateToWeekDay(selectedDate)
+              let resolvedScheduleId = ''
+
+              try {
+                const schedule = await advisorAppointmentService.getDoctorScheduleByDay({
+                  doctorId,
+                  sedeId: resolvedSedeId,
+                  dayOfWeek: selectedWeekDay,
+                })
+                resolvedScheduleId = schedule.id
+              } catch {
+                // Fallback: some backends fail on "by day" lookup even when templates exist.
+                const templates = await advisorAppointmentService.listDoctorScheduleTemplates({
+                  doctorId,
+                  sedeId: resolvedSedeId,
+                })
+                const matchedTemplate = templates.find(
+                  (template) =>
+                    template.active &&
+                    template.dayOfWeek === selectedWeekDay &&
+                    scheduleMatchesSpecialty(template.specialty, context.specialty),
+                )
+                if (!matchedTemplate) {
+                  throw new Error(
+                    'No fue posible validar la agenda del medico para la fecha seleccionada.',
+                  )
+                }
+                resolvedScheduleId = matchedTemplate.id
+              }
+
               onConfirm({
                 doctorId,
-                doctorName: selectedDoctor.fullName,
-                scheduleId: schedule.id,
+                doctorName: selectedDoctor?.fullName || 'Medico seleccionado',
+                scheduleId: resolvedScheduleId,
                 date: selectedDate,
                 time,
               })
@@ -492,6 +642,9 @@ export function CustomAppointmentAvailability({
         >
           {isResolvingSchedule ? 'Validando agenda...' : 'Confirmar disponibilidad'}
         </button>
+        {errorMessage ? (
+          <p className="mt-3 text-sm text-amber-700">{errorMessage}</p>
+        ) : null}
       </div>
     </section>
   )

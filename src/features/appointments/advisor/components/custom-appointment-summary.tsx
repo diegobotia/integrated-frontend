@@ -23,7 +23,6 @@ export function CustomAppointmentSummary({
   const [resultMessage, setResultMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [createdAppointmentId, setCreatedAppointmentId] = useState('')
 
   const formattedDate = new Intl.DateTimeFormat('es-CO', {
     weekday: 'long',
@@ -53,7 +52,7 @@ export function CustomAppointmentSummary({
 
     try {
       setIsSubmitting(true)
-      const createdAppointment = await advisorAppointmentService.createManualAppointment({
+      await advisorAppointmentService.createManualAppointment({
         patientId: context.patientId,
         doctorId: selection.doctorId,
         sedeId,
@@ -62,7 +61,6 @@ export function CustomAppointmentSummary({
         appointmentTime: selection.time,
         appointmentType: 'PRESENCIAL',
       })
-      setCreatedAppointmentId(createdAppointment.id)
       setResultMessage('Cita agendada exitosamente. Ya puedes salir al menu principal.')
     } catch (error) {
       setErrorMessage(
@@ -136,11 +134,6 @@ export function CustomAppointmentSummary({
         {resultMessage ? (
           <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
             {resultMessage}
-            {createdAppointmentId ? (
-              <span className="mt-1 block text-xs text-emerald-700">
-                ID de cita: {createdAppointmentId}
-              </span>
-            ) : null}
           </div>
         ) : null}
 
