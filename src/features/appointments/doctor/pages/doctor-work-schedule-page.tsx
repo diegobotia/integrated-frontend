@@ -105,6 +105,10 @@ const DAY_LABEL: Record<DoctorScheduleDayOfWeek, string> = {
 const IS_DOCTOR_SCHEDULE_MOCK =
   process.env.NEXT_PUBLIC_APPOINTMENTS_DOCTOR_SCHEDULE_MOCK === 'true'
 const DEFAULT_MOCK_DOCTOR_ID = 'usr-doctor-1'
+const KNOWN_SEDE_LABELS: Record<number, string> = {
+  1: 'Sede Conquistadores',
+  2: 'Sede Belen',
+}
 
 export function DoctorWorkSchedulePage() {
   const { role, sedeId: sessionSedeId } = useAuth()
@@ -158,6 +162,20 @@ export function DoctorWorkSchedulePage() {
     }
     return sessionResolvedSedeId
   }, [selectedSedeId, sessionResolvedSedeId])
+  const availableSedes = useMemo(() => {
+    if (sedes.length > 0) {
+      return sedes
+    }
+    if (sessionResolvedSedeId == null) {
+      return []
+    }
+    return [
+      {
+        id: sessionResolvedSedeId,
+        nombre: KNOWN_SEDE_LABELS[sessionResolvedSedeId] ?? `Sede ${sessionResolvedSedeId}`,
+      },
+    ]
+  }, [sedes, sessionResolvedSedeId])
 
   const calendarMonth = appliedMonth
 
@@ -471,10 +489,11 @@ export function DoctorWorkSchedulePage() {
             <select
               value={selectedSedeId}
               onChange={(event) => setSelectedSedeId(event.target.value)}
+              disabled={isMedicoUser && availableSedes.length <= 1}
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-800"
             >
               <option value="">-- Selecciona sede --</option>
-              {sedes.map((sede) => (
+              {availableSedes.map((sede) => (
                 <option key={sede.id} value={String(sede.id)}>
                   {sede.nombre}
                 </option>
