@@ -7,6 +7,7 @@ export const appPaths = {
   admin: {
     pqrsHistory: '/appointments/admin/pqrs-history',
     schedules: '/appointments/admin/schedules',
+    schedulesCreate: '/appointments/admin/schedules/create',
   },
   advisor: {
     customAppointment: '/appointments/advisor/custom-appointment',

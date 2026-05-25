@@ -5,6 +5,7 @@ import { useDoctorScheduleStore } from '@/features/appointments/doctor/store/use
 import { useAuth } from '@/features/login/context/AuthContext'
 import { toMonthLabel } from '@/features/appointments/utils/date'
 import { authService } from '@/shared/services/authService'
+import { useAdminLookups } from '@/shared/hooks/useAdminLookups'
 import type {
   DoctorScheduleDayOfWeek,
   DoctorScheduleTemplate,
@@ -107,8 +108,9 @@ const DEFAULT_MOCK_DOCTOR_ID = 'usr-doctor-1'
 
 export function DoctorWorkSchedulePage() {
   const { role, sedeId: sessionSedeId } = useAuth()
+  const { sedes } = useAdminLookups()
   const isMedicoUser = role === 'medico'
-  const resolvedSedeId = useMemo(() => {
+  const sessionResolvedSedeId = useMemo(() => {
     const parsed = Number(sessionSedeId)
     if (Number.isInteger(parsed) && parsed > 0) {
       return parsed
@@ -118,6 +120,7 @@ export function DoctorWorkSchedulePage() {
   const initialRange = useMemo(() => toInitialRange(), [])
   const [queryMode, setQueryMode] = useState<QueryMode>('templates')
   const [doctorId, setDoctorId] = useState('')
+  const [selectedSedeId, setSelectedSedeId] = useState('')
   const [pendingMonth, setPendingMonth] = useState(initialRange.from.slice(0, 7))
   const [appliedMonth, setAppliedMonth] = useState(initialRange.from.slice(0, 7))
   const [dayOfWeek, setDayOfWeek] = useState<DoctorScheduleDayOfWeek>('MONDAY')
@@ -141,6 +144,20 @@ export function DoctorWorkSchedulePage() {
     loadAvailabilityByDate,
     loadAvailabilityRange,
   } = useDoctorScheduleStore()
+
+  useEffect(() => {
+    if (!selectedSedeId && sessionResolvedSedeId != null) {
+      setSelectedSedeId(String(sessionResolvedSedeId))
+    }
+  }, [selectedSedeId, sessionResolvedSedeId])
+
+  const effectiveSedeId = useMemo(() => {
+    const parsed = Number(selectedSedeId)
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed
+    }
+    return sessionResolvedSedeId
+  }, [selectedSedeId, sessionResolvedSedeId])
 
   const calendarMonth = appliedMonth
 
@@ -331,15 +348,15 @@ export function DoctorWorkSchedulePage() {
   }, [appliedMonth])
 
   useEffect(() => {
-    if (!doctorId.trim() || queryMode !== 'templates' || resolvedSedeId == null) {
+    if (!doctorId.trim() || queryMode !== 'templates' || effectiveSedeId == null) {
       return
     }
     void loadTemplates({
       doctorId: doctorId.trim(),
-      sedeId: resolvedSedeId,
+      sedeId: effectiveSedeId,
       month: appliedMonth,
     })
-  }, [appliedMonth, doctorId, loadTemplates, queryMode, resolvedSedeId])
+  }, [appliedMonth, doctorId, effectiveSedeId, loadTemplates, queryMode])
 
   const runQuery = async () => {
     setLocalError(null)
@@ -351,8 +368,8 @@ export function DoctorWorkSchedulePage() {
       setLocalError('Debes indicar un doctorId para este tipo de consulta.')
       return
     }
-    if (resolvedSedeId == null) {
-      setLocalError('No se pudo resolver la sede desde la sesión actual.')
+    if (effectiveSedeId == null) {
+      setLocalError('Selecciona una sede para consultar horarios.')
       return
     }
     const monthToQuery = pendingMonth
@@ -364,7 +381,7 @@ export function DoctorWorkSchedulePage() {
     if (queryMode === 'templates') {
       await loadTemplates({
         doctorId: doctorId.trim(),
-        sedeId: resolvedSedeId,
+        sedeId: effectiveSedeId,
         month: monthToQuery,
       })
       return
@@ -372,7 +389,7 @@ export function DoctorWorkSchedulePage() {
     if (queryMode === 'templateByDay') {
       await loadTemplateByDay({
         doctorId: doctorId.trim(),
-        sedeId: resolvedSedeId,
+        sedeId: effectiveSedeId,
         dayOfWeek,
         month: monthToQuery,
       })
@@ -385,14 +402,14 @@ export function DoctorWorkSchedulePage() {
       }
       await loadAvailabilityByDate({
         doctorId: doctorId.trim(),
-        sedeId: resolvedSedeId,
+        sedeId: effectiveSedeId,
         date: dateToQuery,
       })
       return
     }
     await loadAvailabilityRange({
       doctorId: doctorId.trim(),
-      sedeId: resolvedSedeId,
+      sedeId: effectiveSedeId,
       from: boundsToQuery.from,
       to: boundsToQuery.to,
     })
@@ -444,6 +461,22 @@ export function DoctorWorkSchedulePage() {
               {DAY_OPTIONS.map((item) => (
                 <option key={item} value={item}>
                   {DAY_LABEL[item]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="text-xs text-slate-500">
+            Sede
+            <select
+              value={selectedSedeId}
+              onChange={(event) => setSelectedSedeId(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-800"
+            >
+              <option value="">-- Selecciona sede --</option>
+              {sedes.map((sede) => (
+                <option key={sede.id} value={String(sede.id)}>
+                  {sede.nombre}
                 </option>
               ))}
             </select>

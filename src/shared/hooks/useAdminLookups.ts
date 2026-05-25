@@ -29,6 +29,28 @@ export type ConsultorioSummary = {
   displayName: string
 }
 
+const IS_APPOINTMENTS_SCHEDULES_MOCK =
+  process.env.NEXT_PUBLIC_APPOINTMENTS_SCHEDULES_MOCK !== 'false'
+
+const MOCK_SPECIALISTS: SpecialistSummary[] = [
+  {
+    id: '123',
+    firstName: 'Medico',
+    lastName: 'Mock',
+    fullName: 'Medico Mock',
+    specialty: 'General',
+    active: true,
+  },
+  {
+    id: 'usr-doctor-1',
+    firstName: 'Doctor',
+    lastName: 'Demo',
+    fullName: 'Doctor Demo',
+    specialty: 'Medicina Interna',
+    active: true,
+  },
+]
+
 export function useAdminLookups() {
   const [specialists, setSpecialists] = useState<SpecialistSummary[]>([])
   const [sedes, setSedes] = useState<SedeSummary[]>([])
@@ -43,8 +65,7 @@ export function useAdminLookups() {
       const response = await apiClient('/api/v1/admin/specialists?page=0&size=100')
       const data = response.data as any
       const items = Array.isArray(data.content) ? data.content : data
-      setSpecialists(
-        (items ?? []).map((s: any) => ({
+      const mapped = (items ?? []).map((s: any) => ({
           id: s.id,
           firstName: s.firstName ?? s.first_name ?? '',
           lastName: s.lastName ?? s.last_name ?? '',
@@ -53,9 +74,17 @@ export function useAdminLookups() {
           registro: s.registro,
           specialty: s.specialty,
           active: s.active,
-        })),
-      )
+        }))
+      if (mapped.length === 0 && IS_APPOINTMENTS_SCHEDULES_MOCK) {
+        setSpecialists(MOCK_SPECIALISTS)
+        return
+      }
+      setSpecialists(mapped)
     } catch (cause) {
+      if (IS_APPOINTMENTS_SCHEDULES_MOCK) {
+        setSpecialists(MOCK_SPECIALISTS)
+        return
+      }
       setError('No fue posible cargar especialistas')
     } finally {
       setLoading(false)
