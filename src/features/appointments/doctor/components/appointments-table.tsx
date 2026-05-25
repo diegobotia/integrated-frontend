@@ -7,6 +7,7 @@ type AgendaAppointment =
 
 interface AppointmentsTableProps {
   appointments: AgendaAppointment[]
+  onViewDetails: (appointment: AgendaAppointment) => void
 }
 
 function getAppointmentLabel(appointment: AgendaAppointment): string {
@@ -31,7 +32,10 @@ function TimeCell({ startTime }: { startTime: string }) {
   )
 }
 
-export function AppointmentsTable({ appointments }: AppointmentsTableProps) {
+export function AppointmentsTable({
+  appointments,
+  onViewDetails,
+}: AppointmentsTableProps) {
   if (!appointments.length) {
     return (
       <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
@@ -50,7 +54,7 @@ export function AppointmentsTable({ appointments }: AppointmentsTableProps) {
               <th className="px-6 py-3">Nombre</th>
               <th className="px-6 py-3">Tipo</th>
               <th className="px-6 py-3">Estado</th>
-              <th className="px-6 py-3 text-right">Accion</th>
+              <th className="px-6 py-3 text-right">Detalles</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-sm">
@@ -71,9 +75,10 @@ export function AppointmentsTable({ appointments }: AppointmentsTableProps) {
                 <td className="px-6 py-3 text-right">
                   <button
                     type="button"
+                    onClick={() => onViewDetails(appointment)}
                     className="rounded-xl border border-brand-200 px-4 py-2 text-sm font-medium text-brand-700 transition hover:bg-brand-50"
                   >
-                    Abrir
+                    Detalles
                   </button>
                 </td>
               </tr>
@@ -98,9 +103,10 @@ export function AppointmentsTable({ appointments }: AppointmentsTableProps) {
             <p className="text-sm text-slate-600">{appointment.appointmentType}</p>
             <button
               type="button"
+              onClick={() => onViewDetails(appointment)}
               className="mt-4 w-full rounded-xl border border-brand-200 px-3 py-2 text-sm font-medium text-brand-700 transition hover:bg-brand-50"
             >
-              Abrir
+              Detalles
             </button>
           </article>
         ))}

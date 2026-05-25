@@ -121,6 +121,15 @@ export function DoctorAgendaDayPage() {
     router.replace(`?${nextParams.toString()}`)
   }
 
+  const handleViewDetails = (appointment: AgendaAppointment) => {
+    const params = new URLSearchParams()
+    params.set('date', selectedDate ?? today)
+    params.set('sedeId', String(sedeId))
+    router.push(
+      `/appointments/doctor/agenda/day/${appointment.id}?${params.toString()}`,
+    )
+  }
+
   return (
     <section>
       <DoctorPageHeader
@@ -174,7 +183,10 @@ export function DoctorAgendaDayPage() {
             Cargando agenda del dia...
           </div>
         ) : (
-          <AppointmentsTable appointments={filteredAppointments} />
+          <AppointmentsTable
+            appointments={filteredAppointments}
+            onViewDetails={handleViewDetails}
+          />
         )}
       </div>
     </section>
