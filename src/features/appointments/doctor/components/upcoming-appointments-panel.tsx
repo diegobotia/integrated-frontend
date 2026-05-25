@@ -9,6 +9,7 @@ type AgendaAppointment =
 
 interface UpcomingAppointmentsPanelProps {
   appointments: AgendaAppointment[]
+  selectedDate: string
 }
 
 function getUpcomingAppointmentLabel(appointment: AgendaAppointment): string {
@@ -21,13 +22,23 @@ function getUpcomingAppointmentLabel(appointment: AgendaAppointment): string {
 
 export function UpcomingAppointmentsPanel({
   appointments,
+  selectedDate,
 }: UpcomingAppointmentsPanelProps) {
   const router = useRouter()
+  const selectedDateLabel = new Date(`${selectedDate}T00:00:00`).toLocaleDateString(
+    'es-CO',
+    {
+      weekday: 'long',
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    },
+  )
 
   return (
     <aside className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:p-6">
       <h3 className="text-lg font-semibold text-slate-900">Próximamente</h3>
-      <p className="mt-1 text-xs text-slate-400">Hoy</p>
+      <p className="mt-1 text-xs text-slate-400">{selectedDateLabel}</p>
 
       <div className="mt-4 space-y-3">
         {!appointments.length ? (

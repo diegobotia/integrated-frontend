@@ -4,6 +4,7 @@ import { MonthAgendaCalendar } from '@/features/appointments/doctor/components/m
 import { UpcomingAppointmentsPanel } from '@/features/appointments/doctor/components/upcoming-appointments-panel'
 import { useDoctorScheduleStore } from '@/features/appointments/doctor/store/use-doctor-schedule-store'
 import { toMonthLabel } from '@/features/appointments/utils/date'
+import { useAuth } from '@/features/login/context/AuthContext'
 import type {
   AgendaDay,
   Appointment,
@@ -77,7 +78,12 @@ function toMonthSummary(appointments: Appointment[]): MonthDaySummary[] {
 }
 
 export function DoctorAgendaMonthPage() {
+  const { sedeId: sessionSedeId } = useAuth()
   const now = useMemo(() => new Date(), [])
+  const effectiveSedeId = useMemo(() => {
+    const parsed = Number(sessionSedeId)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 1
+  }, [sessionSedeId])
   const currentMonth = useMemo(
     () => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
     [now],
@@ -86,7 +92,6 @@ export function DoctorAgendaMonthPage() {
   const [selectedDate, setSelectedDate] = useState(
     `${currentMonth}-${String(now.getDate()).padStart(2, '0')}`,
   )
-  const [sedeId, setSedeId] = useState(1)
   const [summary, setSummary] = useState<MonthDaySummary[]>([])
   const [upcoming, setUpcoming] = useState<AgendaAppointment[]>([])
   const { loading, error, ownSchedule, loadOwnSchedule } = useDoctorScheduleStore()
@@ -102,14 +107,14 @@ export function DoctorAgendaMonthPage() {
     const loadMonthData = async () => {
       const range = toMonthRange(selectedMonth)
       await loadOwnSchedule({
-        sedeId,
+        sedeId: effectiveSedeId,
         from: range.from,
         to: range.to,
       })
     }
 
     void loadMonthData()
-  }, [loadOwnSchedule, selectedMonth, sedeId])
+  }, [effectiveSedeId, loadOwnSchedule, selectedMonth])
 
   useEffect(() => {
     const normalizedAppointments = (ownSchedule?.appointments ?? []).map((item) =>
@@ -139,27 +144,15 @@ export function DoctorAgendaMonthPage() {
         title="Mi Agenda"
         showAgendaTabs
         rightSlot={
-          <div className="flex items-end gap-2">
-            <label className="text-xs text-slate-500">
-              Mes
-              <input
-                type="month"
-                value={selectedMonth}
-                onChange={(event) => setSelectedMonth(event.target.value)}
-                className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
-              />
-            </label>
-            <label className="text-xs text-slate-500">
-              Sede ID
-              <input
-                type="number"
-                min={1}
-                value={sedeId}
-                onChange={(event) => setSedeId(Number(event.target.value) || 1)}
-                className="mt-1 w-24 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
-              />
-            </label>
-          </div>
+          <label className="text-xs text-slate-500">
+            Mes
+            <input
+              type="month"
+              value={selectedMonth}
+              onChange={(event) => setSelectedMonth(event.target.value)}
+              className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+            />
+          </label>
         }
       />
 
@@ -185,7 +178,10 @@ export function DoctorAgendaMonthPage() {
             summaryByDate={summary}
             onSelect={setSelectedDate}
           />
-          <UpcomingAppointmentsPanel appointments={upcomingForDay} />
+          <UpcomingAppointmentsPanel
+            appointments={upcomingForDay}
+            selectedDate={selectedDate}
+          />
         </div>
       )}
     </section>

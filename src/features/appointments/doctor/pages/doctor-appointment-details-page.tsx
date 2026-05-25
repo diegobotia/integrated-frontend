@@ -6,6 +6,7 @@ import { getDoctorScheduleService } from '@/features/appointments/services/facto
 import type { DoctorScheduleAppointment } from '@/features/appointments/types/doctor-schedule.model'
 import { historiaApi } from '@/features/hce/lib/api'
 import type { HistoriaClinica } from '@/features/hce/types/historia'
+import { useAuth } from '@/features/login/context/AuthContext'
 
 interface DoctorAppointmentDetailsPageProps {
   appointmentId: string
@@ -104,10 +105,18 @@ export function DoctorAppointmentDetailsPage({
   date,
   sedeId,
 }: DoctorAppointmentDetailsPageProps) {
+  const { sedeId: sessionSedeId } = useAuth()
   const scheduleService = useMemo(() => getDoctorScheduleService(), [])
+  const effectiveSedeId = useMemo(() => {
+    const parsed = Number(sessionSedeId)
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return parsed
+    }
+    return sedeId
+  }, [sessionSedeId, sedeId])
   const loadingAppointmentMock = useMemo(
-    () => buildLoadingAppointmentMock({ appointmentId, date, sedeId }),
-    [appointmentId, date, sedeId],
+    () => buildLoadingAppointmentMock({ appointmentId, date, sedeId: effectiveSedeId }),
+    [appointmentId, date, effectiveSedeId],
   )
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -124,7 +133,7 @@ export function DoctorAppointmentDetailsPage({
       setHistoria(null)
       try {
         const schedule = await scheduleService.getOwnSchedule({
-          sedeId,
+          sedeId: effectiveSedeId,
           from: date,
           to: date,
         })
@@ -161,7 +170,7 @@ export function DoctorAppointmentDetailsPage({
     }
 
     void loadDetails()
-  }, [appointmentId, date, scheduleService, sedeId])
+  }, [appointmentId, date, effectiveSedeId, scheduleService])
 
   return (
     <section>

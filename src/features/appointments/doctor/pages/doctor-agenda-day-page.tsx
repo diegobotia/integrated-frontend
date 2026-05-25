@@ -4,6 +4,7 @@ import { AppointmentsTable } from '@/features/appointments/doctor/components/app
 import { useDoctorScheduleStore } from '@/features/appointments/doctor/store/use-doctor-schedule-store'
 import type { AgendaDay, Appointment } from '@/features/appointments/types/domain'
 import { useSearchParams, useRouter } from 'next/navigation'
+import { useAuth } from '@/features/login/context/AuthContext'
 
 type AgendaAppointment =
   | AgendaDay['appointments'][number]
@@ -52,9 +53,14 @@ function toAgendaAppointment(input: {
 }
 
 export function DoctorAgendaDayPage() {
+  const { sedeId: sessionSedeId } = useAuth()
   const searchParams = useSearchParams()
   const router = useRouter()
   const today = useMemo(() => toIsoDate(new Date()), [])
+  const effectiveSedeId = useMemo(() => {
+    const parsed = Number(sessionSedeId)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 1
+  }, [sessionSedeId])
   const {
     loading,
     error,
@@ -65,19 +71,18 @@ export function DoctorAgendaDayPage() {
   const [search, setSearch] = useState('')
   const selectedDate = searchParams.get('date') ?? undefined
   const selectedAppointmentId = searchParams.get('appointmentId') ?? ''
-  const [sedeId, setSedeId] = useState(1)
 
   useEffect(() => {
     const loadAgenda = async () => {
       const queryDate = selectedDate ?? today
       await loadOwnSchedule({
-        sedeId,
+        sedeId: effectiveSedeId,
         from: queryDate,
         to: queryDate,
       })
     }
     void loadAgenda()
-  }, [loadOwnSchedule, selectedDate, sedeId, today])
+  }, [effectiveSedeId, loadOwnSchedule, selectedDate, today])
 
   useEffect(() => {
     const normalized = (ownSchedule?.appointments ?? [])
@@ -124,7 +129,7 @@ export function DoctorAgendaDayPage() {
   const handleViewDetails = (appointment: AgendaAppointment) => {
     const params = new URLSearchParams()
     params.set('date', selectedDate ?? today)
-    params.set('sedeId', String(sedeId))
+    params.set('sedeId', String(effectiveSedeId))
     router.push(
       `/appointments/doctor/agenda/day/${appointment.id}?${params.toString()}`,
     )
@@ -132,22 +137,7 @@ export function DoctorAgendaDayPage() {
 
   return (
     <section>
-      <DoctorPageHeader
-        title="Mi Agenda"
-        showAgendaTabs
-        rightSlot={
-          <label className="text-xs text-slate-500">
-            Sede ID
-            <input
-              type="number"
-              min={1}
-              value={sedeId}
-              onChange={(event) => setSedeId(Number(event.target.value) || 1)}
-              className="mt-1 w-28 rounded-lg border border-slate-300 px-2 py-2 text-sm text-slate-800"
-            />
-          </label>
-        }
-      />
+      <DoctorPageHeader title="Mi Agenda" showAgendaTabs />
 
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:p-6">
         <div className="mb-4">
