@@ -34,6 +34,8 @@ import {
   DialogFooter,
   DialogTitle,
   Card,
+  Checkbox,
+  Label,
 } from "@/components/ui/";
 
 // TODO: delete this utility when real invoice numbers are implemented in the backend. This is only to simulate the presence of invoice numbers in the UI for testing the download and cancel features.
@@ -62,6 +64,11 @@ const STATUS_BADGE: Record<ReturnType<typeof normalizeAttentionStatus>, { label:
   facturada: { label: "Facturada", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
 };
 
+const MEDIO_PAGO_LABEL: Record<number, string> = {
+  10: "Efectivo",
+  45: "Transferencia",
+};
+
 export function AttentionsTable({
   attentions,
   pageSize,
@@ -82,6 +89,9 @@ export function AttentionsTable({
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [sortCol, setSortCol] = useState<SortCol | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [billTarget, setBillTarget] = useState<MedicalAttention | null>(null);
+  const [billNote, setBillNote] = useState("");
+  const [billAccepted, setBillAccepted] = useState(false);
   const col = (key: HideableKey) => visibleCols.has(key);
 
   // Sorting logic
@@ -113,27 +123,42 @@ export function AttentionsTable({
     });
   }, [attentions, sortCol, sortDir]);
 
-  const handleBill = useCallback(
-    async (attention: MedicalAttention) => {
-      setBillingId(attention.id);
-      try {
-        const factura = await invoiceService.emitirFactura({
-          cuentaMedicaId: attention.id,
-        });
-        toast.success(`Factura ${factura.numeroFactura} emitida`, {
-          description: `Paciente: ${attention.patientName} — ${formatCOP(attention.totalAmount)}`,
-        });
-        onBilled?.(attention.id, factura.numeroFactura);
-      } catch (err: any) {
-        toast.error("Error al emitir la factura", {
-          description: "Intente nuevamente o contacte al área de soporte.",
-        });
-      } finally {
-        setBillingId(null);
-      }
-    },
-    [onBilled],
-  );
+  const openBillDialog = useCallback((attention: MedicalAttention) => {
+    setBillTarget(attention);
+    setBillNote(attention.nota ?? "");
+    setBillAccepted(false);
+  }, []);
+
+  const confirmBill = useCallback(async () => {
+    if (!billTarget) return;
+    setBillingId(billTarget.id);
+    try {
+      const factura = await invoiceService.emitirFactura({
+        cuentaMedicaId: billTarget.id,
+        pago: {
+          cod_medio_pago: billTarget.codMedioPago ?? "45",
+          id_banco: billTarget.idBanco ?? null,
+          referencia: billTarget.referencia ?? null,
+          valor: billTarget.codMedioPago ? billTarget.totalAmount : null,
+          url_comprobante: billTarget.urlComprobante ?? null,
+        },
+        nota: billNote.trim(),
+      });
+      toast.success(`Factura ${factura.numeroFactura} emitida`, {
+        description: `Paciente: ${billTarget.patientName} — ${formatCOP(billTarget.totalAmount)}`,
+      });
+      onBilled?.(billTarget.id, factura.numeroFactura);
+      setBillTarget(null);
+      setBillNote("");
+      setBillAccepted(false);
+    } catch (err: any) {
+      toast.error("Error al emitir la factura", {
+        description: "Intente nuevamente o contacte al área de soporte.",
+      });
+    } finally {
+      setBillingId(null);
+    }
+  }, [billTarget, billNote, onBilled]);
 
   const handleCloseAccount = useCallback(
     async () => {
@@ -363,7 +388,7 @@ export function AttentionsTable({
               <Button
                 size="sm"
                 aria-label="Facturar"
-                onClick={() => handleBill(att)}
+                onClick={() => openBillDialog(att)}
                 className="gap-1 h-7 px-2.5 text-[0.625rem]"
                 disabled={billingId === att.id}
               >
@@ -436,7 +461,7 @@ export function AttentionsTable({
             <AttentionDetailDrawer
               attention={selectedAttention}
               onClose={handleCloseDetail}
-              onBill={handleBill}
+              onBill={openBillDialog}
               allItems={sortedAttentions}
               onNavigate={handleNavigateDetail}
               onCancel={handleCancelFromDetail}
@@ -643,6 +668,79 @@ export function AttentionsTable({
               disabled={!!closingId}
             >
               {closingId ? "Cerrando..." : "Cerrar cuenta"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmar factura */}
+      <Dialog open={!!billTarget} onOpenChange={(open) => { if (!open) { setBillTarget(null); setBillNote(""); setBillAccepted(false); } }}>
+        <DialogContent className="max-w-sm">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-500/10 border border-blue-500/20">
+              <FileText className="h-4 w-4 text-blue-500" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <DialogTitle className="text-sm font-semibold">
+                Confirmar emisión de factura
+              </DialogTitle>
+              <div className="text-xs text-muted-foreground mt-1.5 space-y-1">
+                <p>
+                  <span className="font-medium text-foreground">{billTarget?.patientName}</span>
+                  {" — "}
+                  <span className="font-medium text-foreground">{billTarget?.entidadName}</span>
+                </p>
+                <p>
+                  Monto: <span className="font-medium text-foreground">{billTarget ? formatCOP(billTarget.totalAmount) : ""}</span>
+                </p>
+                {billTarget?.codMedioPago && (
+                  <p>
+                    Medio de pago: {MEDIO_PAGO_LABEL[billTarget.codMedioPago] ?? String(billTarget.codMedioPago)}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="mt-4">
+            <Label htmlFor="bill-note" className="text-xs font-medium text-muted-foreground mb-1.5 block">
+              Nota (opcional)
+            </Label>
+            <Textarea
+              id="bill-note"
+              value={billNote}
+              onChange={(e) => setBillNote(e.target.value)}
+              placeholder="Añadir nota a la factura..."
+              rows={3}
+              className="resize-none"
+            />
+          </div>
+          <div className="mt-3 flex items-start gap-2">
+            <Checkbox
+              id="bill-accept"
+              checked={billAccepted}
+              onCheckedChange={(checked) => setBillAccepted(!!checked)}
+              className="mt-0.5"
+            />
+            <Label htmlFor="bill-accept" className="text-xs leading-relaxed text-muted-foreground cursor-pointer">
+              Acepto haber revisado la información correspondiente a la factura a generar
+            </Label>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => { setBillTarget(null); setBillNote(""); setBillAccepted(false); }}
+              disabled={!!billingId}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="default"
+              className="flex-1"
+              onClick={confirmBill}
+              disabled={!!billingId || !billAccepted}
+            >
+              {billingId ? "Emitiendo..." : "Confirmar factura"}
             </Button>
           </DialogFooter>
         </DialogContent>

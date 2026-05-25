@@ -3,9 +3,17 @@ import { API_BASE_URL, ENDPOINTS } from "@/shared/lib/api/config";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-/** Coincide con el record EmitirFacturaCommand del backend */
+/** Coincide con la estructura que espera el backend */
 export interface EmitirFacturaCommand {
   cuentaMedicaId: string;
+  pago: {
+    cod_medio_pago: string | number;
+    id_banco: string | null;
+    referencia: string | null;
+    valor: number | null;
+    url_comprobante: string | null;
+  };
+  nota: string;
 }
 
 /** Coincide con el record FacturaResponse del backend */

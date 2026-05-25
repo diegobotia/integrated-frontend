@@ -25,6 +25,11 @@ function mapAccountToAttention(row: MedicalAccountRow): MedicalAttention {
       quantity: s.cantidad,
       unitPrice: s.precio_unitario,
     })),
+    codMedioPago: row.cod_medio_pago,
+    idBanco: row.id_banco,
+    referencia: row.referencia,
+    urlComprobante: row.url_comprobante,
+    nota: row.nota,
   };
 }
 

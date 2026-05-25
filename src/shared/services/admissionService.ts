@@ -97,11 +97,11 @@ async function emitirFactura(params: {
   const payload = {
     cuentaMedicaId: params.cuentaMedicaId,
     pago: {
-      codMedioPago: params.codMedioPago,
-      idBanco: params.idBanco,
+      cod_medio_pago: params.codMedioPago,
+      id_banco: params.idBanco,
       referencia: params.referencia,
       valor: params.valor,
-      urlComprobante: params.urlComprobante,
+      url_comprobante: params.urlComprobante,
     },
     nota: params.nota,
   };
@@ -442,6 +442,11 @@ async function createMedicalAccount(
 async function createConceptoRecaudo(
   tipoRecaudo: string,
   valor: number | null,
+  codMedioPago?: number | null,
+  idBanco?: string | null,
+  referencia?: string | null,
+  urlComprobante?: string | null,
+  nota?: string | null,
 ): Promise<string> {
   const { data, error } = await supabase
     .schema("core")
@@ -450,6 +455,11 @@ async function createConceptoRecaudo(
       id: createUuid(),
       cod_tipo_recaudo: tipoRecaudo,
       valor: valor ?? null,
+      cod_medio_pago: codMedioPago ?? null,
+      id_banco: idBanco ?? null,
+      referencia: referencia ?? null,
+      url_comprobante: urlComprobante ?? null,
+      nota: nota ?? null,
     })
     .select("id")
     .single();
@@ -884,8 +894,25 @@ export const admissionService = {
       ? null
       : requisitos.valorCopago;
 
+    const pagoForm = formData.formularioRecaudoData;
+    const isParticular = requisitos.esParticular;
+    const tieneCopago = requisitos.tipoRecaudo && requisitos.tipoRecaudo !== "05";
+    const codMedioPago = pagoForm.metodoPago ? Number(pagoForm.metodoPago) : null;
+    const idBanco = pagoForm.bancoNombre || null;
+    const referencia = pagoForm.codigoTransferencia || null;
+    const urlComprobante = pagoForm.urlComprobante || null;
+    const nota = isParticular ? "Admisión particular" : "Recaudo copago";
+
     const recaudoId = !shouldReuseAccount
-      ? await createConceptoRecaudo(requisitos.tipoRecaudo, recaudoValor)
+      ? await createConceptoRecaudo(
+          requisitos.tipoRecaudo,
+          recaudoValor,
+          codMedioPago,
+          idBanco,
+          referencia,
+          urlComprobante,
+          nota,
+        )
       : null;
 
     const medicalAccountId = shouldReuseAccount
@@ -965,24 +992,21 @@ export const admissionService = {
       }
     }
 
-    const isParticular = requisitos.esParticular;
-    const tieneCopago = requisitos.tipoRecaudo && requisitos.tipoRecaudo !== "05";
-    const metodoPago = formData.formularioRecaudoData.metodoPago;
     let invoiceError: string | undefined;
 
-    if ((isParticular || tieneCopago) && metodoPago) {
+    if ((isParticular || tieneCopago) && codMedioPago) {
       const monto = isParticular
         ? requisitos.valorUnitarioProcedimiento * (requisitos.sesionesAUtilizar || 1)
         : requisitos.valorCopago;
 
       const err = await emitirFactura({
         cuentaMedicaId: medicalAccountId,
-        codMedioPago: Number(metodoPago),
-        idBanco: formData.formularioRecaudoData.bancoNombre || null,
-        referencia: formData.formularioRecaudoData.codigoTransferencia || null,
+        codMedioPago,
+        idBanco,
+        referencia,
         valor: monto,
-        urlComprobante: formData.formularioRecaudoData.urlComprobante || null,
-        nota: isParticular ? "Admisión particular" : "Recaudo copago",
+        urlComprobante,
+        nota,
         esRecaudo: !isParticular,
       });
 

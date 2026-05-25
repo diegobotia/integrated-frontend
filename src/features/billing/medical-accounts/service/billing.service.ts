@@ -15,6 +15,11 @@ export type MedicalAccountRow = {
   paciente_nombre_completo: string;
   entidad_razon_social: string;
   servicios: MedicalAccountServicio[];
+  cod_medio_pago: number | null;
+  id_banco: string | null;
+  referencia: string | null;
+  url_comprobante: string | null;
+  nota: string | null;
 };
 
 export const billingService = {
@@ -36,6 +41,11 @@ export const billingService = {
       paciente_nombre_completo: row.paciente_nombre_completo,
       entidad_razon_social: row.entidad_razon_social,
       servicios: Array.isArray(row.servicios) ? row.servicios : [],
+      cod_medio_pago: row.cod_medio_pago ?? null,
+      id_banco: row.id_banco ?? null,
+      referencia: row.referencia ?? null,
+      url_comprobante: row.url_comprobante ?? null,
+      nota: row.nota ?? null,
     }));
   },
 
