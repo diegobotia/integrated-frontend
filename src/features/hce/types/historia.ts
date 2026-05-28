@@ -1,33 +1,27 @@
-// ─── PACIENTE (desde core.pacientes) ─────────────────────────────────────────
+// ── PACIENTE ──────────────────────────────────────────────────────────────────
 export interface Paciente {
   id: string
   nombres: string
   apellidos: string
-  num_identificacion: string
-  cod_tipo_identificacion: string
-  fecha_nacimiento?: string
-  id_genero?: string
-  id_estado_civil?: string
-  id_ocupacion?: string
-  id_grupo_sanguineo?: string
+  nombreCompleto: string
+  numIdentificacion: string
+  codTipoIdentificacion: string
+  fechaNacimiento?: string
   estrato?: number
-  id_pais_origen?: number
+  num_identificacion?: string
+  cod_tipo_identificacion?: string
+  fecha_nacimiento?: string
 }
 
-// ─── ADMISIÓN (desde core.admisiones) ────────────────────────────────────────
+// ── ADMISIÓN ──────────────────────────────────────────────────────────────────
 export interface Admision {
   id: string
   id_paciente: string
-  id_entidad?: string
   fecha_admision?: string
-  autorizacion?: string
-  tiene_consentimiento?: boolean
-  admitido_por?: string
-  hora_admision?: string
   paciente?: Paciente
 }
 
-// ─── SUB-ENTIDADES ────────────────────────────────────────────────────────────
+// ── SUB-ENTIDADES ─────────────────────────────────────────────────────────────
 export interface Antecedente {
   id?: string
   tipo: string
@@ -61,7 +55,28 @@ export interface Indicacion {
   descripcion: string
 }
 
-// ─── CONTROL DE CONSULTA (una visita) ────────────────────────────────────────
+// ── JUNTA MÉDICA ──────────────────────────────────────────────────────────────
+export interface JuntaMedica {
+  id?: string
+  medicoId: string
+  medicoNombre?: string       // solo para mostrar en UI, no se envía al backend
+  especialidadId: string
+  especialidadNombre?: string // solo para mostrar en UI
+  descripcion: string
+  fecha: string
+}
+
+// ── MÉDICO (del endpoint /api/medicos) ────────────────────────────────────────
+export interface MedicoOpcion {
+  id: string
+  nombre: string
+  apellido: string
+  nombreCompleto: string
+  registro: string
+  especialidades: { id: string; especialidad: string }[]
+}
+
+// ── CONTROL DE CONSULTA ───────────────────────────────────────────────────────
 export interface ControlConsulta {
   id?: string
   historiaId?: string
@@ -131,9 +146,10 @@ export interface ControlConsulta {
   solicitudes: Solicitud[]
   formulasMedicas: FormulaMedica[]
   indicaciones: Indicacion[]
+  juntasMedicas: JuntaMedica[]
 }
 
-// ─── HISTORIA CLÍNICA PRINCIPAL ───────────────────────────────────────────────
+// ── HISTORIA CLÍNICA ──────────────────────────────────────────────────────────
 export interface HistoriaClinica {
   id?: string
   numeroHC?: string
@@ -145,9 +161,7 @@ export interface HistoriaClinica {
   fechaApertura?: string
   antecedentes: Antecedente[]
   controles?: ControlConsulta[]
-  // Datos del paciente desde core (solo lectura, para visualización)
   paciente?: Paciente
-  // Campos manuales cuando no hay admisión
   pacienteNombre?: string
   pacienteTipoDoc?: string
   pacienteNumDoc?: string
@@ -167,85 +181,9 @@ export interface HistoriaClinica {
   pacienteTelefonoAcudiente?: string
   pacienteEmpresa?: string
   sedeNombre?: string
-  // Campos planos para visualización (devueltos por el backend)
-  docId?: string
-  fechaNacimiento?: string
-  edad?: string
-  sexo?: string
-  estadoCivil?: string
-  ocupacion?: string
-  lugarNacimiento?: string
-  ciudad?: string
-  barrio?: string
-  direccion?: string
-  telefono?: string
-  grupoSanguineo?: string
-  acudiente?: string
-  telefonoAcudiente?: string
-  empresa?: string
-  sede?: string
-  motivoConsulta?: string
-  enfermedadActual?: string
-  respiratorio?: string
-  pielAnexos?: string
-  organosSentidos?: string
-  osteomuscular?: string
-  cardiovascular?: string
-  endocrino?: string
-  gastrointestinal?: string
-  psicosocial?: string
-  genitourinario?: string
-  linfatico?: string
-  neurologico?: string
-  otroSistema?: string
-  presionArterial?: string
-  pulso?: string
-  frecuenciaRespiratoria?: string
-  temperatura?: string
-  peso?: string
-  talla?: string
-  saturacion?: string
-  escalaDolor?: string
-  imc?: string
-  pam?: string
-  cabeza?: string
-  ojos?: string
-  oidos?: string
-  nariz?: string
-  boca?: string
-  garganta?: string
-  cuello?: string
-  torax?: string
-  corazon?: string
-  pulmon?: string
-  abdomen?: string
-  pelvis?: string
-  tactoRectal?: string
-  genitourinarioExamen?: string
-  extremidadesSuperiores?: string
-  extremidadesInferiores?: string
-  espalda?: string
-  pielExamen?: string
-  endocrinoExamen?: string
-  sistemaNervioso?: string
-  evaluacionParaclinicos?: string
-  codigoDx?: string
-  descripcionDx?: string
-  tipoDx?: string
-  causaExterna?: string
-  diagnosticoClinico?: string
-  analisisPlan?: string
-  medicoNombre?: string
-  medicoRegistro?: string
-  medicoEspecialidad?: string
-  solicitudes?: Solicitud[]
-  formulasMedicas?: FormulaMedica[]
-  indicaciones?: Indicacion[]
-  fechaIngreso?: string
-  estrato?: string
 }
 
-// ─── VALORES VACÍOS ───────────────────────────────────────────────────────────
+// ── VALORES VACÍOS ────────────────────────────────────────────────────────────
 export const controlVacio: ControlConsulta = {
   estado: 'GRABADA',
   motivoConsulta: '', enfermedadActual: '',
@@ -268,29 +206,18 @@ export const controlVacio: ControlConsulta = {
   medicoTipoDoc: '', medicoNumDoc: '', medicoNombre: '',
   medicoRegistro: '', medicoEspecialidad: '',
   solicitudes: [], formulasMedicas: [], indicaciones: [],
+  juntasMedicas: [],
 }
 
 export const historiaVacia: HistoriaClinica = {
   estado: 'GRABADA',
   motivoConsultaInicial: '',
   antecedentes: [],
-  pacienteNombre: '',
-  pacienteTipoDoc: '',
-  pacienteNumDoc: '',
-  pacienteFechaNacimiento: '',
-  pacienteLugarNacimiento: '',
-  pacienteEdad: '',
-  pacienteSexo: '',
-  pacienteEstadoCivil: '',
-  pacienteOcupacion: '',
-  pacienteCiudad: '',
-  pacienteBarrio: '',
-  pacienteDireccion: '',
-  pacienteTelefono: '',
-  pacienteEstrato: '',
-  pacienteGrupoSanguineo: '',
-  pacienteAcudiente: '',
-  pacienteTelefonoAcudiente: '',
-  pacienteEmpresa: '',
-  sedeNombre: '',
+  pacienteNombre: '', pacienteTipoDoc: '', pacienteNumDoc: '',
+  pacienteFechaNacimiento: '', pacienteLugarNacimiento: '',
+  pacienteEdad: '', pacienteSexo: '', pacienteEstadoCivil: '',
+  pacienteOcupacion: '', pacienteCiudad: '', pacienteBarrio: '',
+  pacienteDireccion: '', pacienteTelefono: '', pacienteEstrato: '',
+  pacienteGrupoSanguineo: '', pacienteAcudiente: '',
+  pacienteTelefonoAcudiente: '', pacienteEmpresa: '', sedeNombre: '',
 }

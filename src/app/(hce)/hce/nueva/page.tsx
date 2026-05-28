@@ -4,10 +4,10 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   HistoriaClinica, ControlConsulta, Antecedente,
-  Solicitud, FormulaMedica, Indicacion,
+  Solicitud, FormulaMedica, Indicacion, MedicoOpcion, JuntaMedica,
   historiaVacia, controlVacio
 } from '@/features/hce/types/historia'
-import { historiaApi, controlApi, admisionApi } from '@/features/hce/lib/api'
+import { historiaApi, controlApi, admisionApi, medicoApi } from '@/features/hce/lib/api'
 import { Field } from '@/features/hce/components/Field'
 import { useAuth } from '@/features/login/context/AuthContext'
 import { getMedicoProfile } from '@/features/hce/lib/medicoProfile'
@@ -18,23 +18,22 @@ import {
   ArrowLeft, CheckCircle, Eye, Loader
 } from 'lucide-react'
 import { BuscadorMedicamento } from '@/features/hce/components/BuscadorMedicamento'
-import { Medicamento } from '@/features/hce/lib/medicamentos'
 import { BuscadorCIE10 } from '@/features/hce/components/BuscadorCIE10'
 
 
 
 const SECCIONES = [
-  { id: 0, label: 'Identificación', icon: User },
-  { id: 1, label: 'Consulta y Enfermedad', icon: ClipboardList },
-  { id: 2, label: 'Revisión por Sistemas', icon: Activity },
-  { id: 3, label: 'Antecedentes', icon: FileText },
-  { id: 4, label: 'Signos Vitales', icon: Activity },
-  { id: 5, label: 'Examen Físico', icon: Stethoscope },
-  { id: 6, label: 'Diagnóstico', icon: FlaskConical },
-  { id: 7, label: 'Solicitudes', icon: ClipboardList },
-  { id: 8, label: 'Fórmulas Médicas', icon: Pill },
-  { id: 9, label: 'Indicaciones', icon: FileText },
-  { id: 10, label: 'Médico', icon: User },
+  { id: 0,  label: 'Identificación',           icon: User },
+  { id: 1,  label: 'Consulta y Enfermedad',     icon: ClipboardList },
+  { id: 2,  label: 'Revisión por Sistemas',     icon: Activity },
+  { id: 3,  label: 'Antecedentes',              icon: FileText },
+  { id: 4,  label: 'Signos Vitales',            icon: Activity },
+  { id: 5,  label: 'Examen Físico',             icon: Stethoscope },
+  { id: 6,  label: 'Diagnóstico',               icon: FlaskConical },
+  { id: 7,  label: 'Solicitudes',               icon: ClipboardList },
+  { id: 8,  label: 'Fórmulas Médicas',          icon: Pill },
+  { id: 9,  label: 'Indicaciones',              icon: FileText },
+  { id: 10, label: 'Juntas Médicas',            icon: Stethoscope },
 ]
 
 function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }) {
@@ -138,6 +137,16 @@ function PreviewPanel({ historia, control }: { historia: HistoriaClinica; contro
                   ))}
                 </PreviewSection>
               )}
+              {control.juntasMedicas && control.juntasMedicas.length > 0 && (
+                <PreviewSection title={`Juntas Médicas (${control.juntasMedicas.length})`}>
+                  {control.juntasMedicas.slice(0, 3).map((j, i) => (
+                    <div key={i} style={{ background: '#f0f7ff', borderRadius: 6, padding: '5px 8px', marginBottom: 5, border: '1px solid #bfdbfe' }}>
+                      {j.descripcion && <div style={{ fontSize: 10, color: '#475569' }}>{j.descripcion.slice(0, 60)}{j.descripcion.length > 60 ? '…' : ''}</div>}
+                      {j.fecha && <div style={{ fontSize: 9, color: '#64748b' }}>Fecha: {j.fecha}</div>}
+                    </div>
+                  ))}
+                </PreviewSection>
+              )}
               {control.medicoNombre && (
                 <PreviewSection title="Médico">
                   <PreviewRow label="Nombre" value={control.medicoNombre} />
@@ -170,6 +179,8 @@ function NuevaHistoriaContent() {
   const [loadingAdmision, setLoadingAdmision] = useState(false)
   const [completed, setCompleted] = useState<Set<number>>(new Set())
   const [medicoProfile, setMedicoProfile] = useState<Awaited<ReturnType<typeof getMedicoProfile>>>(null)
+  const [medicosDisponibles, setMedicosDisponibles] = useState<MedicoOpcion[]>([])
+  const [cargandoMedicos, setCargandoMedicos] = useState(false)
   const { token } = useAuth()
 
   useEffect(() => {
@@ -183,6 +194,21 @@ function NuevaHistoriaContent() {
     }
     loadProfile()
   }, [token])
+
+  useEffect(() => {
+    const cargarMedicos = async () => {
+      setCargandoMedicos(true)
+      try {
+        const res = await medicoApi.listar()
+        setMedicosDisponibles(res.data)
+      } catch {
+        setMedicosDisponibles([])
+      } finally {
+        setCargandoMedicos(false)
+      }
+    }
+    cargarMedicos()
+  }, [])
 
   useEffect(() => {
     if (!admisionId || !pacienteId) return
@@ -233,6 +259,30 @@ function NuevaHistoriaContent() {
     setControl(prev => { const list = [...prev.indicaciones]; list[i] = { ...list[i], [field]: val }; return { ...prev, indicaciones: list } })
   const removeIndicacion = (i: number) => setControl(prev => ({ ...prev, indicaciones: prev.indicaciones.filter((_, idx) => idx !== i) }))
 
+  const addJunta = () => {
+    if (control.juntasMedicas.length >= 8) return
+    setControl(prev => ({
+      ...prev,
+      juntasMedicas: [...prev.juntasMedicas, {
+        medicoId: '',
+        especialidadId: '',
+        descripcion: '',
+        fecha: new Date().toISOString().split('T')[0],
+      }],
+    }))
+  }
+  const updateJunta = (i: number, field: keyof JuntaMedica, val: string) =>
+    setControl(prev => {
+      const list = [...prev.juntasMedicas]
+      list[i] = { ...list[i], [field]: val }
+      return { ...prev, juntasMedicas: list }
+    })
+  const removeJunta = (i: number) =>
+    setControl(prev => ({
+      ...prev,
+      juntasMedicas: prev.juntasMedicas.filter((_, idx) => idx !== i),
+    }))
+
   const nextStep = () => {
     setCompleted(prev => {
       const s = new Set(prev)
@@ -250,10 +300,7 @@ function NuevaHistoriaContent() {
     if (cerrar && !confirm('Cerrar esta historia? Una vez cerrada no podra editarse.')) return
     setSaving(true)
     try {
-      // Obtener datos del medico logueado desde el token JWT
       const medico = medicoProfile
-
-      // Si viene de admision, mapear campos del objeto paciente a campos planos
       const p = historia.paciente
 
       const historiaParaGuardar: any = {
@@ -270,14 +317,12 @@ function NuevaHistoriaContent() {
         pacienteNumDoc: p?.num_identificacion || historia.pacienteNumDoc || '',
         pacienteFechaNacimiento: p?.fecha_nacimiento || historia.pacienteFechaNacimiento || '',
         pacienteEstrato: p?.estrato || historia.pacienteEstrato || '',
-        // El objeto paciente no se envia al backend
         paciente: undefined,
       }
 
       const resHistoria = await historiaApi.create(historiaParaGuardar)
       const historiaId = resHistoria.data.id!
 
-      // Los datos del medico se toman del token — no del formulario
       await controlApi.create(historiaId, {
         ...control,
         estado: cerrar ? 'CERRADA' : 'GRABADA',
@@ -307,7 +352,6 @@ function NuevaHistoriaContent() {
         <div>
           <SectionHeader icon={<User size={18} />} title="Identificación del Paciente" />
 
-          {/* ── MODO ADMISIÓN ── */}
           {desdeAdmision ? (
             <>
               {loadingAdmision ? (
@@ -338,7 +382,6 @@ function NuevaHistoriaContent() {
               )}
             </>
           ) : (
-            /* ── MODO MANUAL ── */
             <>
               <div style={{ background: '#fffbeb', border: '1.5px solid #fde68a', borderRadius: 10, padding: 12, marginBottom: 16 }}>
                 <div style={{ fontSize: 12, color: '#92400e' }}>
@@ -604,7 +647,7 @@ function NuevaHistoriaContent() {
                 </div>
                 <div className="field-group">
                   <label className="field-label">Medicamento</label>
-                  <BuscadorMedicamento value={f.descripcion} onChange={(descripcion, _med?: Medicamento) => updateFormula(i, 'descripcion', descripcion)} />
+                  <BuscadorMedicamento value={f.descripcion} onChange={(descripcion) => updateFormula(i, 'descripcion', descripcion)} />
                 </div>
                 <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <Field label="Dosis" value={f.dosis} onChange={v => updateFormula(i, 'dosis', v)} placeholder="Ej: 1 cada 8 horas" />
@@ -638,38 +681,106 @@ function NuevaHistoriaContent() {
       )
       case 10: return (
         <div>
-          <SectionHeader icon={<User size={18} />} title="Información del Médico" />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
-            <div className="field-group">
-              <label className="field-label">Tipo de Documento (tipoIdPisis)</label>
-              <select className="field-input" value={control.medicoTipoDoc} onChange={e => setC('medicoTipoDoc')(e.target.value)}>
-                <option value="">Seleccionar...</option>
-                <option value="CC">CC - Cédula de ciudadanía</option>
-                <option value="CE">CE - Cédula de extranjería</option>
-                <option value="PA">PA - Pasaporte</option>
-                <option value="MS">MS - Menor sin identificación</option>
-                <option value="AS">AS - Adulto sin identificación</option>
-                <option value="TI">TI - Tarjeta de identidad</option>
-                <option value="NI">NI - NIT</option>
-                <option value="RC">RC - Registro civil</option>
-              </select>
-            </div>
-            <Field label="Número de Documento" value={control.medicoNumDoc} onChange={setC('medicoNumDoc')} placeholder="Número de identificación" />
-            <Field label="Nombre del Médico" value={control.medicoNombre} onChange={setC('medicoNombre')} placeholder="Dr(a). Nombre completo" />
-            <Field label="Número de Registro" value={control.medicoRegistro} onChange={setC('medicoRegistro')} placeholder="Ej: 1372" />
-            <div style={{ gridColumn: '1 / -1' }}>
-              <Field label="Especialidad" value={control.medicoEspecialidad} onChange={setC('medicoEspecialidad')} placeholder="Ej: MÉDICO FISIATRA" />
-            </div>
+          <SectionHeader icon={<Stethoscope size={18} />} title="Juntas Médicas" />
+          <p style={{ fontSize: 12, color: 'var(--c-muted)', marginBottom: 16 }}>
+            Registra los médicos que participarán en el tratamiento del paciente (máximo 8).
+            El médico que firma la historia es el médico logueado y se registra automáticamente.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {control.juntasMedicas.map((j, i) => {
+              const medicoSel = medicosDisponibles.find(m => m.id === j.medicoId)
+              return (
+                <div key={i} style={{ border: '1.5px solid var(--c-border)', borderRadius: 10, padding: 16, background: '#f8fafc' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-primary)' }}>
+                      Médico #{i + 1}
+                    </span>
+                    <button className="btn-danger" onClick={() => removeJunta(i)}>
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                    <div className="field-group">
+                      <label className="field-label">Médico *</label>
+                      <select
+                        className="field-input"
+                        value={j.medicoId}
+                        onChange={e => {
+                          updateJunta(i, 'medicoId', e.target.value)
+                          updateJunta(i, 'especialidadId', '')
+                        }}
+                      >
+                        <option value="">
+                          {cargandoMedicos ? 'Cargando...' : 'Seleccionar médico...'}
+                        </option>
+                        {medicosDisponibles.map(m => (
+                          <option key={m.id} value={m.id}>
+                            {m.nombreCompleto} — Reg. {m.registro}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="field-group">
+                      <label className="field-label">Especialidad *</label>
+                      <select
+                        className="field-input"
+                        value={j.especialidadId}
+                        onChange={e => updateJunta(i, 'especialidadId', e.target.value)}
+                        disabled={!medicoSel}
+                      >
+                        <option value="">
+                          {!medicoSel ? 'Seleccione un médico primero' : 'Seleccionar especialidad...'}
+                        </option>
+                        {medicoSel?.especialidades.map(esp => (
+                          <option key={esp.id} value={esp.id}>{esp.especialidad}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <Field
+                      label="Fecha"
+                      value={j.fecha}
+                      type="date"
+                      onChange={v => updateJunta(i, 'fecha', v)}
+                    />
+                  </div>
+                  <Field
+                    label="Descripción / Observaciones"
+                    value={j.descripcion}
+                    onChange={v => updateJunta(i, 'descripcion', v)}
+                    type="textarea"
+                    rows={3}
+                    placeholder="Motivo de la junta, observaciones del médico..."
+                  />
+                </div>
+              )
+            })}
+
+            {control.juntasMedicas.length < 8 && (
+              <button className="btn-secondary" onClick={addJunta} style={{ alignSelf: 'flex-start' }}>
+                <Plus size={15} /> Agregar médico a la junta
+              </button>
+            )}
+
+            {control.juntasMedicas.length === 0 && (
+              <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--c-muted)', background: 'white', borderRadius: 10, border: '1.5px dashed #e0effe' }}>
+                <Stethoscope size={32} style={{ margin: '0 auto 8px', opacity: 0.3 }} />
+                <div style={{ fontSize: 13 }}>No hay médicos en junta</div>
+                <div style={{ fontSize: 12, marginTop: 4 }}>
+                  Agrega médicos si el paciente requiere atención multidisciplinaria
+                </div>
+              </div>
+            )}
           </div>
-          <div style={{ marginTop: 28, padding: 20, background: 'linear-gradient(135deg, #f0f7ff, #e0effe)', borderRadius: 12, border: '1.5px solid #b9dffd' }}>
+          <div style={{ marginTop: 24, padding: 20, background: 'linear-gradient(135deg, #f0f7ff, #e0effe)', borderRadius: 12, border: '1.5px solid #b9dffd' }}>
             <div style={{ fontFamily: 'var(--font-syne)', fontWeight: 700, fontSize: 15, marginBottom: 12, color: 'var(--c-primary)' }}>✓ Resumen</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: 13 }}>
               <div><strong>Paciente:</strong> {historia.paciente ? `${historia.paciente.nombres} ${historia.paciente.apellidos}` : historia.pacienteNombre || '—'}</div>
               <div><strong>Documento:</strong> {historia.paciente?.num_identificacion || historia.pacienteNumDoc || '—'}</div>
               <div><strong>Diagnóstico:</strong> {control.codigoDx} {control.descripcionDx}</div>
               <div><strong>Antecedentes:</strong> {historia.antecedentes.length}</div>
+              <div><strong>Médicos en junta:</strong> {control.juntasMedicas.length}</div>
               <div><strong>Medicamentos:</strong> {control.formulasMedicas.length}</div>
-              <div><strong>Médico:</strong> {control.medicoNombre || '—'}</div>
+              <div><strong>Médico firmante:</strong> {medicoProfile ? `${medicoProfile.nombre} ${medicoProfile.apellido}` : '—'}</div>
             </div>
           </div>
         </div>
