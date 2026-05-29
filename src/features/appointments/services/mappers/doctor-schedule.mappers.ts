@@ -80,7 +80,7 @@ export function mapScheduleTemplateContractToModel(
 ): DoctorScheduleTemplate {
   return {
     id: contract.id,
-    doctorId: contract.doctorId,
+    doctorId: contract.medicoId,
     sedeId: contract.sedeId,
     specialty: contract.specialty,
     dayOfWeek: contract.dayOfWeek,
@@ -98,9 +98,9 @@ export function mapDoctorAppointmentContractToModel(
   return {
     id: contract.id,
     patientId: contract.patientId,
-    doctorId: contract.doctorId,
+    doctorId: contract.medicoId,
     sedeId: contract.sedeId,
-    secondaryDoctorId: contract.secondaryDoctorId ?? null,
+    secondaryDoctorId: contract.secondaryMedicoId ?? null,
     scheduleId: contract.scheduleId ?? null,
     appointmentDate: contract.appointmentDate,
     appointmentTime: contract.appointmentTime,
@@ -110,6 +110,9 @@ export function mapDoctorAppointmentContractToModel(
     bookingChannel: contract.bookingChannel,
     reason: contract.reason ?? null,
     notes: contract.notes ?? null,
+    medicoDisplayName: contract.medicoDisplayName ?? null,
+    patientDisplayName: contract.patientDisplayName ?? null,
+    administrative: contract.administrative,
     createdAt: contract.createdAt,
     updatedAt: contract.updatedAt,
   }
@@ -119,7 +122,7 @@ export function mapOwnScheduleContractToModel(
   contract: BackendDoctorOwnScheduleResponseContract,
 ): DoctorOwnSchedule {
   return {
-    doctorId: contract.doctorId,
+    doctorId: contract.medicoId,
     fromDate: contract.fromDate,
     toDate: contract.toDate,
     scheduleTemplates: contract.scheduleTemplates.map(
@@ -143,7 +146,7 @@ export function mapAvailabilityRangeContractToModel(
   contract: BackendDoctorAvailabilityRangeResponseContract,
 ): DoctorAvailabilityRange {
   return {
-    doctorId: contract.doctorId,
+    doctorId: contract.medicoId,
     sedeId: contract.sedeId,
     fromDate: contract.fromDate,
     toDate: contract.toDate,

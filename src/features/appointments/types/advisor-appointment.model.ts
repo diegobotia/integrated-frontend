@@ -12,6 +12,7 @@ export type AdvisorAppointmentType =
   | 'JUNTA_MEDICA'
   | 'TERAPIA_FISICA'
   | 'TERAPIA_OCUPACIONAL'
+  | 'STAFF'
 
 export type AdvisorDoctorScheduleDayOfWeek =
   | 'MONDAY'
@@ -68,7 +69,7 @@ export interface AdvisorCreateManualAppointmentInput {
 
 export interface AdvisorCreatedAppointment {
   id: string
-  patientId: string
+  patientId: string | null
   doctorId: string
   secondaryDoctorId?: string | null
   sedeId: number
@@ -82,8 +83,20 @@ export interface AdvisorCreatedAppointment {
   n8nConversationId?: string | null
   reason?: string | null
   notes?: string | null
+  medicoDisplayName?: string | null
+  patientDisplayName?: string | null
+  administrative: boolean
   createdAt: string
   updatedAt: string | null
+}
+
+export interface AdvisorCreateAdministrativeAppointmentInput {
+  participantDoctorIds: string[]
+  sedeId: number
+  appointmentDate: string
+  appointmentTime: string
+  durationMinutes?: number
+  reason?: string
 }
 
 export type AdvisorPatientSearchInput =

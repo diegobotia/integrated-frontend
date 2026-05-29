@@ -177,6 +177,9 @@ function buildOwnSchedule(query: DoctorOwnScheduleQuery): DoctorOwnSchedule {
       bookingChannel: 'STAFF',
       reason: null,
       notes: null,
+      medicoDisplayName: null,
+      patientDisplayName: null,
+      administrative: false,
       createdAt: '2026-01-01T08:00:00',
       updatedAt: '2026-01-01T08:00:00',
     }))

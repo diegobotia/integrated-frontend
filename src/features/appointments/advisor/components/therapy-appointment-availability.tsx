@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getAdvisorAppointmentService } from '@/features/appointments/services/factories/advisor-appointment-service.factory'
 import { mapVenueLabelToSedeId } from '@/features/appointments/services/mappers/advisor-appointment.mappers'
+import type { AdvisorDoctorAvailabilitySlot } from '@/features/appointments/types/advisor-appointment.model'
 import type {
   TherapyAppointmentAvailabilityContext,
   TherapyAppointmentFormContext,
@@ -17,7 +18,8 @@ interface TherapyAppointmentAvailabilityProps {
 interface CalendarDay {
   key: string
   day: number | null
-  isProgrammed: boolean
+  isoDate: string | null
+  hasAvailability: boolean
 }
 
 function normalizeText(value: string): string {
@@ -50,32 +52,43 @@ function matchesTherapyType(therapyType: string, specialties: string[]): boolean
   })
 }
 
-function buildMonthCalendar(month: string, sessions: TherapyProgrammedSession[]): CalendarDay[] {
+function buildCalendarGrid(
+  month: string,
+  availableDates: Set<string>,
+): CalendarDay[] {
   const [year, monthNumber] = month.split('-').map(Number)
   const daysInMonth = new Date(year, monthNumber, 0).getDate()
   const firstDayDate = new Date(year, monthNumber - 1, 1)
   const firstDayWeekIndex = (firstDayDate.getDay() + 6) % 7
 
-  const scheduledDates = new Set(sessions.map((session) => session.date))
+  const placeholders: CalendarDay[] = Array.from(
+    { length: firstDayWeekIndex },
+    (_, index) => ({
+      key: `placeholder-${month}-${index}`,
+      day: null,
+      isoDate: null,
+      hasAvailability: false,
+    }),
+  )
 
-  const placeholders = Array.from({ length: firstDayWeekIndex }, (_, index) => ({
-    key: `placeholder-${month}-${index}`,
-    day: null,
-    isProgrammed: false,
-  }))
-
-  const days = Array.from({ length: daysInMonth }, (_, index) => {
+  const days: CalendarDay[] = Array.from({ length: daysInMonth }, (_, index) => {
     const day = index + 1
     const dayToken = String(day).padStart(2, '0')
     const isoDate = `${month}-${dayToken}`
     return {
       key: isoDate,
       day,
-      isProgrammed: scheduledDates.has(isoDate),
+      isoDate,
+      hasAvailability: availableDates.has(isoDate),
     }
   })
 
   return [...placeholders, ...days]
+}
+
+function toTodayIso(): string {
+  const today = new Date()
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
 }
 
 export function TherapyAppointmentAvailability({
@@ -92,10 +105,16 @@ export function TherapyAppointmentAvailability({
   const [professionals, setProfessionals] = useState<TherapyProfessionalOption[]>([])
   const [selectedProfessionalId, setSelectedProfessionalId] = useState('')
   const [requestedSessions, setRequestedSessions] = useState('1')
-  const [assignedSessions, setAssignedSessions] = useState<TherapyProgrammedSession[]>([])
   const [isLoadingProfessionals, setIsLoadingProfessionals] = useState(false)
-  const [isAssigning, setIsAssigning] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+
+  const [dateFrom, setDateFrom] = useState(toTodayIso())
+  const [dateTo, setDateTo] = useState('')
+  const [availableSlots, setAvailableSlots] = useState<AdvisorDoctorAvailabilitySlot[]>([])
+  const [selectedSlotKeys, setSelectedSlotKeys] = useState<Set<string>>(new Set())
+  const [isLoadingAvailability, setIsLoadingAvailability] = useState(false)
+  const [hasSearched, setHasSearched] = useState(false)
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
 
   useEffect(() => {
     let mounted = true
@@ -160,79 +179,136 @@ export function TherapyAppointmentAvailability({
   }, [advisorAppointmentService, formContext.therapyType, resolvedSedeId])
 
   const selectedProfessional = useMemo(
-    () => professionals.find((professional) => professional.id === selectedProfessionalId) ?? null,
+    () =>
+      professionals.find(
+        (professional) => professional.id === selectedProfessionalId,
+      ) ?? null,
     [professionals, selectedProfessionalId],
   )
 
-  const assignedMonths = useMemo(
-    () => [...new Set(assignedSessions.map((session) => session.date.slice(0, 7)))],
-    [assignedSessions],
-  )
+  const slotsByDate = useMemo(() => {
+    const map = new Map<string, AdvisorDoctorAvailabilitySlot[]>()
+    for (const slot of availableSlots) {
+      const existing = map.get(slot.date) ?? []
+      existing.push(slot)
+      map.set(slot.date, existing)
+    }
+    return map
+  }, [availableSlots])
 
-  const canContinue = assignedSessions.length > 0 && selectedProfessional !== null
+  const availableDates = useMemo(() => {
+    return new Set(availableSlots.map((s) => s.date))
+  }, [availableSlots])
 
-  const assignTherapies = async () => {
-    setErrorMessage('')
-    setAssignedSessions([])
+  const monthsWithSlots = useMemo(() => {
+    const months = new Set<string>()
+    for (const slot of availableSlots) {
+      months.add(slot.date.slice(0, 7))
+    }
+    return [...months].sort()
+  }, [availableSlots])
 
-    const sessionsCount = Number(requestedSessions)
+  const selectedSlots = useMemo(() => {
+    return availableSlots.filter((s) => selectedSlotKeys.has(`${s.date}-${s.time}`))
+  }, [availableSlots, selectedSlotKeys])
+
+  const canContinue =
+    selectedSlots.length === Number(requestedSessions) &&
+    Number(requestedSessions) > 0
+
+  const sessionsCount = Number(requestedSessions)
+
+  const toggleSlot = (slot: AdvisorDoctorAvailabilitySlot) => {
+    const key = `${slot.date}-${slot.time}`
+    const next = new Set(selectedSlotKeys)
+    if (next.has(key)) {
+      next.delete(key)
+    } else {
+      if (next.size >= sessionsCount) return
+      next.add(key)
+    }
+    setSelectedSlotKeys(next)
+  }
+
+  const loadAvailability = async () => {
     if (!selectedProfessionalId) {
-      setErrorMessage('Selecciona un profesional para programar terapias.')
+      setErrorMessage('Selecciona un profesional primero.')
       return
     }
-    if (!Number.isInteger(sessionsCount) || sessionsCount <= 0) {
-      setErrorMessage('Ingresa una cantidad valida de terapias.')
+    if (!dateFrom) {
+      setErrorMessage('Selecciona una fecha de inicio.')
+      return
+    }
+    if (!dateTo) {
+      setErrorMessage('Selecciona una fecha de fin.')
+      return
+    }
+    if (dateTo < dateFrom) {
+      setErrorMessage('La fecha de fin debe ser posterior a la fecha de inicio.')
+      return
+    }
+    if (!resolvedSedeId) {
+      setErrorMessage('No se pudo resolver la sede.')
       return
     }
 
-    const today = new Date()
-    const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+    setErrorMessage('')
+    setAvailableSlots([])
+    setSelectedSlotKeys(new Set())
+    setSelectedDate(null)
+    setHasSearched(false)
 
     try {
-      setIsAssigning(true)
-      if (resolvedSedeId == null) {
-        setErrorMessage('No se pudo resolver la sede seleccionada.')
-        return
-      }
+      setIsLoadingAvailability(true)
+      const slots = await advisorAppointmentService.getDoctorAvailabilityRange({
+        doctorId: selectedProfessionalId,
+        sedeId: resolvedSedeId,
+        from: dateFrom,
+        to: dateTo,
+      })
+      setAvailableSlots(slots)
+      setHasSearched(true)
 
-      const availableSlots = await advisorAppointmentService.getDoctorAvailabilityRange(
-        {
-          doctorId: selectedProfessionalId,
-          sedeId: resolvedSedeId,
-          startDate: todayIso,
-        },
-      )
-
-      if (availableSlots.length < sessionsCount) {
+      if (slots.length === 0) {
         setErrorMessage(
-          `Solo hay ${availableSlots.length} horarios disponibles para esta selección.`,
+          'No hay horarios disponibles en el rango de fechas seleccionado.',
         )
-        return
+      } else if (slots.length < sessionsCount) {
+        setErrorMessage(
+          `Solo hay ${slots.length} horarios disponibles en el rango seleccionado. Se necesitan ${sessionsCount}.`,
+        )
       }
-
-      if (!selectedProfessional) {
-        setErrorMessage('No se encontró el profesional seleccionado.')
-        return
-      }
-
-      const sessions = availableSlots.slice(0, sessionsCount).map((slot, index) => ({
-        sessionNumber: index + 1,
-        professionalId: selectedProfessional.id,
-        professionalName: selectedProfessional.fullName,
-        date: slot.date,
-        time: slot.time.slice(0, 5),
-      }))
-      setAssignedSessions(sessions)
     } catch (error) {
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'No fue posible asignar terapias en este momento.',
+          : 'No fue posible consultar la disponibilidad.',
       )
     } finally {
-      setIsAssigning(false)
+      setIsLoadingAvailability(false)
     }
   }
+
+  const handleContinue = () => {
+    if (!selectedProfessional) return
+
+    const sessions: TherapyProgrammedSession[] = selectedSlots.map((slot, index) => ({
+      sessionNumber: index + 1,
+      professionalId: selectedProfessional.id,
+      professionalName: selectedProfessional.fullName,
+      date: slot.date,
+      time: slot.time.slice(0, 5),
+    }))
+
+    onContinue({
+      professionalId: selectedProfessional.id,
+      professionalName: selectedProfessional.fullName,
+      requestedSessions: sessionsCount,
+      sessions,
+    })
+  }
+
+  const daySlots = selectedDate ? slotsByDate.get(selectedDate) ?? [] : []
 
   return (
     <section className="mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -250,7 +326,8 @@ export function TherapyAppointmentAvailability({
         Disponibilidad de Terapias
       </h1>
       <p className="mt-2 text-sm text-slate-600">
-        Selecciona profesional y cantidad de terapias para generar la programación.
+        Selecciona profesional, rango de fechas y horarios para programar las
+        terapias.
       </p>
 
       <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 md:grid-cols-3">
@@ -273,10 +350,18 @@ export function TherapyAppointmentAvailability({
           <span className="text-sm font-medium text-slate-700">Profesional *</span>
           <select
             value={selectedProfessionalId}
-            onChange={(event) => setSelectedProfessionalId(event.target.value)}
-          disabled={
-            isLoadingProfessionals || professionals.length === 0 || resolvedSedeId == null
-          }
+            onChange={(event) => {
+              setSelectedProfessionalId(event.target.value)
+              setAvailableSlots([])
+              setSelectedSlotKeys(new Set())
+              setHasSearched(false)
+              setSelectedDate(null)
+            }}
+            disabled={
+              isLoadingProfessionals ||
+              professionals.length === 0 ||
+              resolvedSedeId == null
+            }
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2 disabled:bg-slate-100"
           >
             <option value="">
@@ -301,7 +386,36 @@ export function TherapyAppointmentAvailability({
             min={1}
             max={20}
             value={requestedSessions}
-            onChange={(event) => setRequestedSessions(event.target.value)}
+            onChange={(event) => {
+              setRequestedSessions(event.target.value)
+              setSelectedSlotKeys(new Set())
+            }}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
+          />
+        </label>
+      </div>
+
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <label className="space-y-1">
+          <span className="text-sm font-medium text-slate-700">
+            Fecha desde *
+          </span>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(event) => setDateFrom(event.target.value)}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
+          />
+        </label>
+
+        <label className="space-y-1">
+          <span className="text-sm font-medium text-slate-700">
+            Fecha hasta *
+          </span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(event) => setDateTo(event.target.value)}
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2"
           />
         </label>
@@ -310,11 +424,13 @@ export function TherapyAppointmentAvailability({
       <div className="mt-4">
         <button
           type="button"
-          onClick={() => void assignTherapies()}
-          disabled={isAssigning || isLoadingProfessionals}
+          onClick={() => void loadAvailability()}
+          disabled={isLoadingAvailability || isLoadingProfessionals}
           className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-brand-300"
         >
-          {isAssigning ? 'Asignando terapias...' : 'Asignar terapias'}
+          {isLoadingAvailability
+            ? 'Buscando disponibilidad...'
+            : 'Buscar disponibilidad'}
         </button>
       </div>
 
@@ -324,19 +440,20 @@ export function TherapyAppointmentAvailability({
         </p>
       ) : null}
 
-      {assignedSessions.length > 0 ? (
+      {hasSearched && availableSlots.length > 0 ? (
         <section className="mt-8 space-y-6">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Calendario de terapias programadas
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-slate-900">
+              Calendario de disponibilidad
+            </h2>
+            <span className="text-sm text-slate-600">
+              Seleccionados: {selectedSlots.length} de {sessionsCount}
+            </span>
+          </div>
 
-          <div className="grid gap-4 xl:grid-cols-2">
-            {assignedMonths.map((month) => {
-              const monthSessions = assignedSessions.filter((session) =>
-                session.date.startsWith(month),
-              )
-              const calendarDays = buildMonthCalendar(month, monthSessions)
-
+          <div className="grid gap-6 xl:grid-cols-2">
+            {monthsWithSlots.map((month) => {
+              const calendarDays = buildCalendarGrid(month, availableDates)
               return (
                 <article
                   key={month}
@@ -353,68 +470,128 @@ export function TherapyAppointmentAvailability({
                     <span>Dom</span>
                   </div>
                   <div className="mt-2 grid grid-cols-7 gap-2">
-                    {calendarDays.map((day) => (
-                      <div
-                        key={day.key}
-                        className={`rounded-lg py-2 text-center text-sm ${
-                          day.day === null
-                            ? ''
-                            : day.isProgrammed
-                              ? 'bg-brand-500 font-semibold text-white'
-                              : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {day.day ?? ''}
-                      </div>
-                    ))}
+                    {calendarDays.map((day) => {
+                      const isSelectedDate =
+                        day.isoDate != null && selectedDate === day.isoDate
+                      const hasSelectedSlots =
+                        day.isoDate != null &&
+                        selectedSlots.some((s) => s.date === day.isoDate)
+                      return (
+                        <button
+                          key={day.key}
+                          type="button"
+                          disabled={!day.hasAvailability}
+                          onClick={() =>
+                            setSelectedDate(
+                              selectedDate === day.isoDate ? null : day.isoDate,
+                            )
+                          }
+                          className={`rounded-lg py-2 text-center text-sm transition ${
+                            day.day === null
+                              ? ''
+                              : isSelectedDate
+                                ? 'bg-brand-600 text-white ring-2 ring-brand-300'
+                                : hasSelectedSlots
+                                  ? 'bg-brand-500 font-semibold text-white'
+                                  : day.hasAvailability
+                                    ? 'cursor-pointer bg-sky-50 text-sky-700 hover:bg-sky-100'
+                                    : 'bg-slate-100 text-slate-400'
+                          }`}
+                        >
+                          {day.day ?? ''}
+                        </button>
+                      )
+                    })}
                   </div>
                 </article>
               )
             })}
           </div>
 
-          <div className="rounded-xl border border-slate-200 p-4">
-            <h3 className="text-sm font-semibold text-slate-900">
-              Detalle de sesiones programadas
-            </h3>
-            <ul className="mt-3 space-y-2 text-sm text-slate-700">
-              {assignedSessions.map((session) => (
-                <li
-                  key={`${session.sessionNumber}-${session.date}-${session.time}`}
-                  className="rounded-lg bg-slate-50 px-3 py-2"
-                >
-                  Sesion {session.sessionNumber}: {session.professionalName} -{' '}
-                  {session.date} - {session.time}
-                </li>
-              ))}
-            </ul>
-          </div>
+          {selectedDate && daySlots.length > 0 ? (
+            <div className="rounded-xl border border-slate-200 p-4">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Horarios disponibles - {selectedDate}
+              </h3>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {daySlots.map((slot) => {
+                  const key = `${slot.date}-${slot.time}`
+                  const isSelected = selectedSlotKeys.has(key)
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => toggleSlot(slot)}
+                      disabled={
+                        !isSelected && selectedSlots.length >= sessionsCount
+                      }
+                      className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
+                        isSelected
+                          ? 'border-brand-500 bg-brand-500 text-white'
+                          : 'border-slate-300 bg-white text-slate-700 hover:border-brand-300 hover:bg-brand-50'
+                      } disabled:cursor-not-allowed disabled:opacity-50`}
+                    >
+                      {slot.time.slice(0, 5)}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {selectedDate && daySlots.length === 0 ? (
+            <p className="text-sm text-slate-500">
+              No hay horarios disponibles para {selectedDate}.
+            </p>
+          ) : null}
+
+          {selectedSlots.length > 0 ? (
+            <div className="rounded-xl border border-slate-200 p-4">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Detalle de sesiones programadas
+              </h3>
+              <ul className="mt-3 space-y-2 text-sm text-slate-700">
+                {selectedSlots.map((slot, index) => (
+                  <li
+                    key={`${slot.date}-${slot.time}`}
+                    className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2"
+                  >
+                    <span>
+                      Sesion {index + 1}: {selectedProfessional?.fullName} -{' '}
+                      {slot.date} - {slot.time.slice(0, 5)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleSlot(slot)}
+                      className="ml-2 rounded-md px-2 py-1 text-xs font-medium text-rose-600 transition hover:bg-rose-50"
+                    >
+                      Quitar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </section>
-      ) : (
+      ) : null}
+
+      {hasSearched && availableSlots.length === 0 && !errorMessage ? (
         <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-          Aun no hay terapias programadas. Selecciona profesional y cantidad para
-          generar la agenda.
+          No hay horarios disponibles en el rango seleccionado. Ajusta las fechas e
+          intenta de nuevo.
         </div>
-      )}
+      ) : null}
 
       <div className="mt-8 border-t border-slate-200 pt-6">
         <button
           type="button"
           disabled={!canContinue}
-          onClick={() => {
-            if (!selectedProfessional) {
-              return
-            }
-            onContinue({
-              professionalId: selectedProfessional.id,
-              professionalName: selectedProfessional.fullName,
-              requestedSessions: Number(requestedSessions),
-              sessions: assignedSessions,
-            })
-          }}
+          onClick={handleContinue}
           className="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-brand-300"
         >
-          Continuar a confirmacion
+          {selectedSlots.length === 0
+            ? 'Selecciona horarios para continuar'
+            : `Continuar a confirmacion (${selectedSlots.length} de ${sessionsCount})`}
         </button>
       </div>
     </section>

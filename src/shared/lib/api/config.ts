@@ -26,6 +26,15 @@ export const ENDPOINTS = {
     advisor: {
       createManual: "/api/v1/appointments",
       doctors: "/api/v1/doctors",
+      createAdministrative: "/api/v1/appointments/administrative",
+    },
+    staffPatients: {
+      search: "/api/v1/staff/patients/search",
+      byId: (id: string) => `/api/v1/staff/patients/${id}`,
+    },
+    adminSpecialists: {
+      search: "/api/v1/admin/specialists",
+      byId: (id: string) => `/api/v1/admin/specialists/${id}`,
     },
     adminPqrs: {
       search: "/api/v1/admin/pqrs",

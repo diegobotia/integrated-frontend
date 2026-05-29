@@ -11,6 +11,7 @@ import {
 } from '@/features/appointments/services/mappers/advisor-appointment.mappers'
 import type {
   AdvisorCreatedAppointment,
+  AdvisorCreateAdministrativeAppointmentInput,
   AdvisorCreateManualAppointmentInput,
   AdvisorDoctorAvailabilityByDateSlot,
   AdvisorDoctorAvailabilitySlot,
@@ -253,8 +254,122 @@ export class AdvisorAppointmentMockService implements AdvisorAppointmentService 
       n8nConversationId: null,
       reason: input.reason ?? null,
       notes: null,
+      medicoDisplayName: null,
+      patientDisplayName: null,
+      administrative: false,
       createdAt: new Date().toISOString(),
       updatedAt: null,
+    }
+  }
+
+  async createAdministrativeAppointment(
+    input: AdvisorCreateAdministrativeAppointmentInput,
+  ): Promise<AdvisorCreatedAppointment> {
+    await sleep(MOCK_LATENCY_MS + 120)
+
+    return {
+      id: `admin-appt-${Date.now()}`,
+      patientId: null,
+      doctorId: input.participantDoctorIds[0] ?? '',
+      secondaryDoctorId: input.participantDoctorIds[1] ?? null,
+      sedeId: input.sedeId,
+      scheduleId: '',
+      appointmentDate: input.appointmentDate,
+      appointmentTime: normalizeTimeToHHmmss(input.appointmentTime),
+      durationMinutes: input.durationMinutes ?? 30,
+      appointmentType: 'STAFF',
+      status: 'SCHEDULED',
+      bookingChannel: 'STAFF',
+      n8nConversationId: null,
+      reason: input.reason ?? null,
+      notes: null,
+      medicoDisplayName: null,
+      patientDisplayName: null,
+      administrative: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: null,
+    }
+  }
+
+  async findPatientByDocumentBackend(input: {
+    numIdentificacion: string
+    codTipoIdentificacion?: string
+  }): Promise<{ id: string; fullName: string; numIdentificacion: string; codTipoIdentificacion: string } | null> {
+    await sleep(MOCK_LATENCY_MS)
+    if (!input.numIdentificacion.trim()) return null
+    return {
+      id: 'mock-patient-uuid',
+      fullName: 'Juan Pérez Mock',
+      numIdentificacion: input.numIdentificacion,
+      codTipoIdentificacion: input.codTipoIdentificacion ?? '',
+    }
+  }
+
+  async searchSpecialists(_input: {
+    q?: string
+    numDoc?: string
+    registro?: string
+    specialty?: string
+    active?: boolean
+    page?: number
+    size?: number
+  }): Promise<{
+    content: Array<{
+      id: string
+      firstName: string
+      lastName: string
+      fullName: string
+      numDoc: string
+      registro: string
+      specialty: string
+      active: boolean
+    }>
+    page: number
+    size: number
+    totalElements: number
+    totalPages: number
+  }> {
+    await sleep(MOCK_LATENCY_MS)
+    return {
+      content: [
+        {
+          id: 'mock-specialist-1',
+          firstName: 'Ana',
+          lastName: 'Martínez',
+          fullName: 'Ana Martínez',
+          numDoc: '10002',
+          registro: 'MED002',
+          specialty: 'Dolor',
+          active: true,
+        },
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    }
+  }
+
+  async getSpecialistById(specialistId: string): Promise<{
+    id: string
+    firstName: string
+    lastName: string
+    fullName: string
+    numDoc: string
+    registro: string
+    specialty: string
+    active: boolean
+  }> {
+    await sleep(MOCK_LATENCY_MS)
+    return {
+      id: specialistId,
+      firstName: 'Ana',
+      lastName: 'Martínez',
+      fullName: 'Ana Martínez',
+      numDoc: '10002',
+      registro: 'MED002',
+      specialty: 'Dolor',
+      active: true,
     }
   }
 }

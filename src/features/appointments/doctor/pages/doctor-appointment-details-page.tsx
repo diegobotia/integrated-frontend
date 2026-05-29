@@ -33,6 +33,9 @@ function buildLoadingAppointmentMock(input: {
     status: 'SCHEDULED',
     bookingChannel: 'WEB',
     reason: 'Cargando motivo...',
+    medicoDisplayName: null,
+    patientDisplayName: null,
+    administrative: false,
     notes: 'Cargando notas...',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -143,6 +146,11 @@ export function DoctorAppointmentDetailsPage({
 
         if (!selected) {
           setError('No se encontró la cita para los filtros seleccionados.')
+          return
+        }
+
+        if (!selected.patientId) {
+          setHistoryError('Las citas administrativas no tienen historia clínica.')
           return
         }
 

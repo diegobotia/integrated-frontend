@@ -2,16 +2,21 @@ import { ENDPOINTS } from '@/shared/lib/api/config'
 import { admissionService } from '@/shared/services/admissionService'
 import { apiClient } from '@/shared/services/httpClient'
 import type {
+  BackendAdminSpecialistPageContract,
+  BackendAdminSpecialistSummaryContract,
   BackendAppointmentResponseContract,
+  BackendCreateAdministrativeAppointmentRequestContract,
   BackendCreateManualAppointmentRequestContract,
   BackendDoctorAvailabilityByDateSlotContract,
   BackendDoctorAvailabilityRangeResponseContract,
   BackendDoctorAvailableContract,
+  BackendPatientSummaryContract,
   BackendScheduleTemplateContract,
 } from '@/features/appointments/services/contracts/advisor-appointment.contracts'
 import type { AdvisorAppointmentService } from '@/features/appointments/services/contracts/advisor-appointment.service'
 import {
   mapAppointmentResponseToModel,
+  mapCreateAdministrativeAppointmentInputToRequest,
   mapCreateManualAppointmentInputToRequest,
   mapDoctorAvailabilityByDateQueryToQueryParams,
   mapDoctorAvailabilityRangeQueryToQueryParams,
@@ -20,17 +25,19 @@ import {
   mapAvailabilityRangeContractToModel,
   mapListAvailableDoctorsQueryToQueryParams,
   mapPacienteToCustomAppointmentRecord,
+  mapPatientSummaryToModel,
   mapScheduleByDayQueryToQueryParams,
   mapScheduleContractToModel,
   mapScheduleTemplatesQueryToQueryParams,
 } from '@/features/appointments/services/mappers/advisor-appointment.mappers'
 import type {
   AdvisorCreatedAppointment,
+  AdvisorCreateAdministrativeAppointmentInput,
   AdvisorCreateManualAppointmentInput,
   AdvisorDoctorAvailabilityByDateSlot,
   AdvisorDoctorAvailabilitySlot,
-  AdvisorDoctorScheduleDayOfWeek,
   AdvisorDoctorOption,
+  AdvisorDoctorScheduleDayOfWeek,
   AdvisorPatientRecord,
   AdvisorPatientSearchInput,
   AdvisorScheduleTemplate,
@@ -198,6 +205,94 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
       },
     )
     return mapAppointmentResponseToModel(response.data)
+  }
+
+  async createAdministrativeAppointment(
+    input: AdvisorCreateAdministrativeAppointmentInput,
+  ): Promise<AdvisorCreatedAppointment> {
+    const payload: BackendCreateAdministrativeAppointmentRequestContract =
+      mapCreateAdministrativeAppointmentInputToRequest(input)
+    const response = await apiClient<BackendAppointmentResponseContract>(
+      ENDPOINTS.appointments.advisor.createAdministrative,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    )
+    return mapAppointmentResponseToModel(response.data)
+  }
+
+  async findPatientByDocumentBackend(input: {
+    numIdentificacion: string
+    codTipoIdentificacion?: string
+  }): Promise<{ id: string; fullName: string; numIdentificacion: string; codTipoIdentificacion: string } | null> {
+    const params = new URLSearchParams()
+    params.set('numIdentificacion', input.numIdentificacion)
+    if (input.codTipoIdentificacion?.trim()) {
+      params.set('codTipoIdentificacion', input.codTipoIdentificacion.trim())
+    }
+    try {
+      const response = await apiClient<BackendPatientSummaryContract>(
+        `${ENDPOINTS.appointments.staffPatients.search}?${params.toString()}`,
+      )
+      return mapPatientSummaryToModel(response.data)
+    } catch {
+      return null
+    }
+  }
+
+  async searchSpecialists(input: {
+    q?: string
+    numDoc?: string
+    registro?: string
+    specialty?: string
+    active?: boolean
+    page?: number
+    size?: number
+  }): Promise<{
+    content: Array<{
+      id: string
+      firstName: string
+      lastName: string
+      fullName: string
+      numDoc: string
+      registro: string
+      specialty: string
+      active: boolean
+    }>
+    page: number
+    size: number
+    totalElements: number
+    totalPages: number
+  }> {
+    const params = new URLSearchParams()
+    if (input.q?.trim()) params.set('q', input.q.trim())
+    if (input.numDoc?.trim()) params.set('numDoc', input.numDoc.trim())
+    if (input.registro?.trim()) params.set('registro', input.registro.trim())
+    if (input.specialty?.trim()) params.set('specialty', input.specialty.trim())
+    if (input.active !== undefined) params.set('active', String(input.active))
+    params.set('page', String(input.page ?? 0))
+    params.set('size', String(input.size ?? 20))
+    const response = await apiClient<BackendAdminSpecialistPageContract>(
+      `${ENDPOINTS.appointments.adminSpecialists.search}?${params.toString()}`,
+    )
+    return response.data
+  }
+
+  async getSpecialistById(specialistId: string): Promise<{
+    id: string
+    firstName: string
+    lastName: string
+    fullName: string
+    numDoc: string
+    registro: string
+    specialty: string
+    active: boolean
+  }> {
+    const response = await apiClient<BackendAdminSpecialistSummaryContract>(
+      ENDPOINTS.appointments.adminSpecialists.byId(specialistId),
+    )
+    return response.data
   }
 }
 

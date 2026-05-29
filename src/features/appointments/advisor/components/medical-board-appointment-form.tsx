@@ -87,16 +87,6 @@ export function MedicalBoardAppointmentForm({
     }))
   }
 
-  const updatePatientField = (
-    field: keyof PatientPersonalData,
-    value: string,
-  ) => {
-    setPatientData((previous) => ({
-      ...previous,
-      [field]: value,
-    }))
-  }
-
   const handleSearchPatient = async () => {
     setSearchMessage('')
     const documentType = searchData.documentType.trim()

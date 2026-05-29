@@ -1,13 +1,16 @@
 import type {
   BackendAppointmentResponseContract,
   BackendCreateManualAppointmentRequestContract,
+  BackendCreateAdministrativeAppointmentRequestContract,
   BackendDoctorAvailabilityByDateSlotContract,
   BackendDoctorAvailabilityRangeResponseContract,
   BackendDoctorAvailableContract,
+  BackendPatientSummaryContract,
   BackendScheduleTemplateContract,
 } from '@/features/appointments/services/contracts/advisor-appointment.contracts'
 import type {
   AdvisorCreatedAppointment,
+  AdvisorCreateAdministrativeAppointmentInput,
   AdvisorCreateManualAppointmentInput,
   AdvisorDoctorAvailabilityByDateSlot,
   AdvisorDoctorAvailabilitySlot,
@@ -248,7 +251,7 @@ export function mapScheduleContractToModel(
 ): AdvisorScheduleTemplate {
   return {
     id: contract.id,
-    doctorId: contract.doctorId,
+    doctorId: contract.medicoId,
     sedeId: contract.sedeId,
     specialty: contract.specialty,
     dayOfWeek: contract.dayOfWeek,
@@ -273,6 +276,20 @@ export function mapCreateManualAppointmentInputToRequest(
     appointmentTime: mapTimeToBackendFormat(input.appointmentTime),
     appointmentType: input.appointmentType,
     reason: input.reason?.trim() || undefined,
+    bookingChannel: 'STAFF',
+  }
+}
+
+export function mapCreateAdministrativeAppointmentInputToRequest(
+  input: AdvisorCreateAdministrativeAppointmentInput,
+): BackendCreateAdministrativeAppointmentRequestContract {
+  return {
+    participantDoctorIds: input.participantDoctorIds,
+    sedeId: input.sedeId,
+    appointmentDate: input.appointmentDate,
+    appointmentTime: mapTimeToBackendFormat(input.appointmentTime),
+    durationMinutes: input.durationMinutes,
+    reason: input.reason?.trim() || undefined,
   }
 }
 
@@ -282,8 +299,8 @@ export function mapAppointmentResponseToModel(
   return {
     id: contract.id,
     patientId: contract.patientId,
-    doctorId: contract.doctorId,
-    secondaryDoctorId: contract.secondaryDoctorId ?? null,
+    doctorId: contract.medicoId,
+    secondaryDoctorId: contract.secondaryMedicoId ?? null,
     sedeId: contract.sedeId,
     scheduleId: contract.scheduleId,
     appointmentDate: contract.appointmentDate,
@@ -295,8 +312,22 @@ export function mapAppointmentResponseToModel(
     n8nConversationId: contract.n8nConversationId ?? null,
     reason: contract.reason ?? null,
     notes: contract.notes ?? null,
+    medicoDisplayName: contract.medicoDisplayName ?? null,
+    patientDisplayName: contract.patientDisplayName ?? null,
+    administrative: contract.administrative,
     createdAt: contract.createdAt,
     updatedAt: contract.updatedAt ?? null,
+  }
+}
+
+export function mapPatientSummaryToModel(
+  contract: BackendPatientSummaryContract,
+): { id: string; fullName: string; numIdentificacion: string; codTipoIdentificacion: string } {
+  return {
+    id: contract.id,
+    fullName: contract.fullName,
+    numIdentificacion: contract.numIdentificacion,
+    codTipoIdentificacion: contract.codTipoIdentificacion,
   }
 }
 

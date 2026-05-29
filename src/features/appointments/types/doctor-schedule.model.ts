@@ -22,7 +22,7 @@ export interface DoctorScheduleTemplate {
 
 export interface DoctorScheduleAppointment {
   id: string
-  patientId: string
+  patientId: string | null
   doctorId: string
   sedeId: number
   secondaryDoctorId?: string | null
@@ -35,6 +35,9 @@ export interface DoctorScheduleAppointment {
   bookingChannel: string
   reason?: string | null
   notes?: string | null
+  medicoDisplayName?: string | null
+  patientDisplayName?: string | null
+  administrative: boolean
   createdAt: string
   updatedAt: string
 }

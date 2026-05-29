@@ -1,5 +1,6 @@
 import type {
   AdvisorCreatedAppointment,
+  AdvisorCreateAdministrativeAppointmentInput,
   AdvisorCreateManualAppointmentInput,
   AdvisorDoctorAvailabilityByDateSlot,
   AdvisorDoctorAvailabilitySlot,
@@ -49,4 +50,49 @@ export interface AdvisorAppointmentService {
   createManualAppointment(
     input: AdvisorCreateManualAppointmentInput,
   ): Promise<AdvisorCreatedAppointment>
+
+  createAdministrativeAppointment(
+    input: AdvisorCreateAdministrativeAppointmentInput,
+  ): Promise<AdvisorCreatedAppointment>
+
+  findPatientByDocumentBackend(input: {
+    numIdentificacion: string
+    codTipoIdentificacion?: string
+  }): Promise<{ id: string; fullName: string; numIdentificacion: string; codTipoIdentificacion: string } | null>
+
+  searchSpecialists(input: {
+    q?: string
+    numDoc?: string
+    registro?: string
+    specialty?: string
+    active?: boolean
+    page?: number
+    size?: number
+  }): Promise<{
+    content: Array<{
+      id: string
+      firstName: string
+      lastName: string
+      fullName: string
+      numDoc: string
+      registro: string
+      specialty: string
+      active: boolean
+    }>
+    page: number
+    size: number
+    totalElements: number
+    totalPages: number
+  }>
+
+  getSpecialistById(specialistId: string): Promise<{
+    id: string
+    firstName: string
+    lastName: string
+    fullName: string
+    numDoc: string
+    registro: string
+    specialty: string
+    active: boolean
+  }>
 }

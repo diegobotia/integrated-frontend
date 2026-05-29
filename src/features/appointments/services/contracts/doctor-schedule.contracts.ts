@@ -9,7 +9,7 @@ export type BackendDoctorScheduleDayOfWeek =
 
 export interface BackendDoctorScheduleTemplateContract {
   id: string
-  doctorId: string
+  medicoId: string
   sedeId: number
   specialty: string
   dayOfWeek: BackendDoctorScheduleDayOfWeek
@@ -22,10 +22,10 @@ export interface BackendDoctorScheduleTemplateContract {
 
 export interface BackendDoctorAppointmentContract {
   id: string
-  patientId: string
-  doctorId: string
+  patientId: string | null
+  medicoId: string
   sedeId: number
-  secondaryDoctorId?: string | null
+  secondaryMedicoId?: string | null
   scheduleId?: string | null
   appointmentDate: string
   appointmentTime: string
@@ -35,12 +35,15 @@ export interface BackendDoctorAppointmentContract {
   bookingChannel: string
   reason?: string | null
   notes?: string | null
+  medicoDisplayName?: string | null
+  patientDisplayName?: string | null
+  administrative: boolean
   createdAt: string
   updatedAt: string
 }
 
 export interface BackendDoctorOwnScheduleResponseContract {
-  doctorId: string
+  medicoId: string
   fromDate: string
   toDate: string
   scheduleTemplates: BackendDoctorScheduleTemplateContract[]
@@ -65,7 +68,7 @@ export interface BackendDoctorDayAvailabilityContract {
 }
 
 export interface BackendDoctorAvailabilityRangeResponseContract {
-  doctorId: string
+  medicoId: string
   sedeId: number
   fromDate: string
   toDate: string

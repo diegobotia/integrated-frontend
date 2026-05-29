@@ -3,6 +3,7 @@ export type BackendAdvisorAppointmentType =
   | 'JUNTA_MEDICA'
   | 'TERAPIA_FISICA'
   | 'TERAPIA_OCUPACIONAL'
+  | 'STAFF'
 
 export type BackendAdvisorDoctorScheduleDayOfWeek =
   | 'MONDAY'
@@ -32,7 +33,7 @@ export interface BackendDoctorDayAvailabilityContract {
 }
 
 export interface BackendDoctorAvailabilityRangeResponseContract {
-  doctorId: string
+  medicoId: string
   sedeId: number
   fromDate: string
   toDate: string
@@ -48,7 +49,7 @@ export interface BackendDoctorAvailabilityByDateSlotContract {
 
 export interface BackendScheduleTemplateContract {
   id: string
-  doctorId: string
+  medicoId: string
   sedeId: number
   specialty: string
   dayOfWeek: BackendAdvisorDoctorScheduleDayOfWeek
@@ -73,12 +74,50 @@ export interface BackendCreateManualAppointmentRequestContract {
   n8nConversationId?: string | null
 }
 
+export interface BackendCreateAdministrativeAppointmentRequestContract {
+  participantDoctorIds: string[]
+  sedeId: number
+  appointmentDate: string
+  appointmentTime: string
+  durationMinutes?: number
+  reason?: string
+}
+
+export interface BackendPatientSummaryContract {
+  id: string
+  nombres: string
+  apellidos: string
+  fullName: string
+  codTipoIdentificacion: string
+  tipoIdentificacionDescripcion: string
+  numIdentificacion: string
+}
+
+export interface BackendAdminSpecialistSummaryContract {
+  id: string
+  firstName: string
+  lastName: string
+  fullName: string
+  numDoc: string
+  registro: string
+  specialty: string
+  active: boolean
+}
+
+export interface BackendAdminSpecialistPageContract {
+  content: BackendAdminSpecialistSummaryContract[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
 export interface BackendAppointmentResponseContract {
   id: string
-  patientId: string
-  doctorId: string
+  patientId: string | null
+  medicoId: string
   sedeId: number
-  secondaryDoctorId?: string | null
+  secondaryMedicoId?: string | null
   scheduleId: string
   appointmentDate: string
   appointmentTime: string
@@ -89,6 +128,9 @@ export interface BackendAppointmentResponseContract {
   n8nConversationId?: string | null
   reason?: string | null
   notes?: string | null
+  medicoDisplayName?: string | null
+  patientDisplayName?: string | null
+  administrative: boolean
   createdAt: string
   updatedAt: string | null
 }

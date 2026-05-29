@@ -20,7 +20,7 @@ function toIsoDate(date: Date): string {
 function toAgendaAppointment(input: {
   id: string
   doctorId: string
-  patientId: string
+  patientId: string | null
   appointmentDate: string
   appointmentTime: string
   durationMinutes: number
@@ -31,14 +31,15 @@ function toAgendaAppointment(input: {
   const start = new Date(2000, 0, 1, hour, minute, 0)
   const end = new Date(start)
   end.setMinutes(end.getMinutes() + input.durationMinutes)
+  const patientId = input.patientId ?? ''
 
   return {
     id: input.id,
     doctorId: input.doctorId,
     patient: {
-      id: input.patientId,
-      fullName: `Paciente ${input.patientId.slice(0, 8)}`,
-      document: input.patientId,
+      id: patientId,
+      fullName: patientId ? `Paciente ${patientId.slice(0, 8)}` : 'Cita administrativa',
+      document: patientId,
     },
     date: input.appointmentDate,
     startTime: `${String(start.getHours()).padStart(2, '0')}:${String(
