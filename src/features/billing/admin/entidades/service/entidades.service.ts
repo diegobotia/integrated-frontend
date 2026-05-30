@@ -114,6 +114,7 @@ export const entidadesService = {
           razon_social,
           id_tipo_usuario,
           cod_responsabilidad_tributaria,
+          tipo_facturacion,
           esta_activo,
           id_direccion,
           id_contacto,
@@ -123,6 +124,7 @@ export const entidadesService = {
         `,
         { count: "exact" },
       )
+      .neq("razon_social", "PARTICULAR")
       .order("razon_social", { ascending: true })
       .range(pageStart, pageEnd);
 
@@ -138,6 +140,7 @@ export const entidadesService = {
       razon_social: item.razon_social,
       id_tipo_usuario: item.id_tipo_usuario,
       cod_responsabilidad_tributaria: item.cod_responsabilidad_tributaria,
+      tipo_facturacion: item.tipo_facturacion,
       esta_activo: item.esta_activo,
       id_direccion: item.id_direccion,
       id_contacto: item.id_contacto,
@@ -164,6 +167,7 @@ export const entidadesService = {
           razon_social,
           id_tipo_usuario,
           cod_responsabilidad_tributaria,
+          tipo_facturacion,
           esta_activo,
           id_direccion,
           id_contacto,
@@ -187,6 +191,7 @@ export const entidadesService = {
       razon_social: data.razon_social,
       id_tipo_usuario: data.id_tipo_usuario,
       cod_responsabilidad_tributaria: data.cod_responsabilidad_tributaria,
+      tipo_facturacion: data.tipo_facturacion,
       esta_activo: data.esta_activo,
       id_direccion: data.id_direccion,
       id_contacto: data.id_contacto,
@@ -278,6 +283,7 @@ export const entidadesService = {
     razon_social: string;
     id_tipo_usuario?: string | null;
     cod_responsabilidad_tributaria?: string | null;
+    tipo_facturacion: "POR_SESION" | "ACUMULADO";
     id_direccion?: string | null;
     id_contacto?: string | null;
   }): Promise<string> {
@@ -287,6 +293,7 @@ export const entidadesService = {
       razon_social: values.razon_social.trim(),
       id_tipo_usuario: values.id_tipo_usuario || null,
       cod_responsabilidad_tributaria: values.cod_responsabilidad_tributaria || null,
+      tipo_facturacion: values.tipo_facturacion,
       id_direccion: values.id_direccion || null,
       id_contacto: values.id_contacto || null,
     };
@@ -316,6 +323,7 @@ export const entidadesService = {
       razon_social?: string;
       id_tipo_usuario?: string | null;
       cod_responsabilidad_tributaria?: string | null;
+      tipo_facturacion?: "POR_SESION" | "ACUMULADO";
       id_direccion?: string | null;
       id_contacto?: string | null;
     },
@@ -336,6 +344,9 @@ export const entidadesService = {
     }
     if (updates.cod_responsabilidad_tributaria !== undefined) {
       payload.cod_responsabilidad_tributaria = updates.cod_responsabilidad_tributaria || null;
+    }
+    if (updates.tipo_facturacion !== undefined) {
+      payload.tipo_facturacion = updates.tipo_facturacion;
     }
     if (updates.id_direccion !== undefined) {
       payload.id_direccion = updates.id_direccion || null;

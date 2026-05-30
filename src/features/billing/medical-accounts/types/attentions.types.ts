@@ -21,6 +21,11 @@ export interface MedicalAttention {
   diagnosis?: string;
   totalAmount: number;
   status?: string;
+  codMedioPago?: number | null;
+  idBanco?: string | null;
+  referencia?: string | null;
+  urlComprobante?: string | null;
+  nota?: string | null;
   [key: string]: any;
 }
 

@@ -104,4 +104,5 @@ export const emptyRecaudoMap: FormularioRecaudoData = {
   descBancoNombre: "",
   codigoTransferencia: "",
   tieneComprobante: false,
+  urlComprobante: "",
 };

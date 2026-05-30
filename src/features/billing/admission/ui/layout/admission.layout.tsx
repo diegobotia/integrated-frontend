@@ -57,6 +57,7 @@ export function AdmissionConceptLayout() {
 
   const [maxReachedStep, setMaxReachedStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittedAdmissionId, setSubmittedAdmissionId] = useState<string | null>(null);
   const [touchedValidationSteps, setTouchedValidationSteps] = useState<
     Set<number>
   >(new Set());
@@ -83,6 +84,7 @@ export function AdmissionConceptLayout() {
 
   const handleResetAdmission = () => {
     resetForm();
+    setSubmittedAdmissionId(null);
     goToStep(0);
     setMaxReachedStep(0);
     setTouchedValidationSteps(new Set());
@@ -131,7 +133,7 @@ export function AdmissionConceptLayout() {
       setIsSubmitting(true);
 
       try {
-        await admissionService.submitAdmission({
+        const result = await admissionService.submitAdmission({
           formData,
           selectedMedicalAccountId,
           accountDecision,
@@ -140,7 +142,12 @@ export function AdmissionConceptLayout() {
         toast.success("Admisión guardada", {
           description: "La admisión se registró correctamente.",
         });
-        handleResetAdmission();
+        if (result.invoiceError) {
+          toast.warning("La factura no se pudo emitir", {
+            description: "Avisar al área de facturación.",
+          });
+        }
+        setSubmittedAdmissionId(result.admissionId);
       } catch {
         toast.error("Error al guardar");
       } finally {
@@ -191,6 +198,35 @@ export function AdmissionConceptLayout() {
       case 3:
         return <StepRecaudo validationErrors={validationErrors} />;
       case 4:
+        if (submittedAdmissionId) {
+          return (
+            <div className="flex h-full w-full min-h-0 items-center justify-center">
+              <div className="flex flex-col items-center gap-4 text-center max-w-md">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100">
+                  <svg className="h-7 w-7 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-900">Admisión registrada</h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    La admisión se creó correctamente.
+                  </p>
+                  <p className="mt-3 text-xs font-mono text-slate-400 bg-slate-100 rounded px-3 py-1.5 inline-block">
+                    ID: {submittedAdmissionId}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResetAdmission}
+                  className="mt-2 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                >
+                  Nueva admisión
+                </button>
+              </div>
+            </div>
+          );
+        }
         return <StepResumen shouldSkipRecaudo={shouldSkipRecaudo} />;
       default:
         return null;
@@ -213,7 +249,7 @@ export function AdmissionConceptLayout() {
           {renderStepContent(currentStep)}
         </div>
 
-        {currentStep > 0 ? (
+        {currentStep > 0 && !submittedAdmissionId ? (
           <AdmissionBottomBar
             activeStep={currentStep}
             isFinalStep={currentStep === TOTAL_STEPS - 1}

@@ -159,6 +159,28 @@ export function EntidadForm({
               </FormItem>
             )}
           />
+
+          <FormField
+            control={form.control}
+            name="tipo_facturacion"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Tipo Facturación *</FormLabel>
+                <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="ACUMULADO">Acumulado</SelectItem>
+                    <SelectItem value="POR_SESION">Por Sesión</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
       </div>
 

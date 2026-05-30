@@ -51,12 +51,9 @@ export function StepDatosPersonales({ validationErrors = [] }: StepDatosPersonal
           <div className="flex items-center gap-2 px-1 pt-1">
             <span className="text-xs text-slate-500">Cita seleccionada:</span>
             <Badge className="rounded-md !font-mono text-[0.7rem]" variant="outline">
-              {selectedAppointment.appointment_type}
+              {selectedAppointment.doctor_name}
               {selectedAppointment.specialty ? ` · ${selectedAppointment.specialty}` : ""}
             </Badge>
-            <span className="text-xs text-slate-400">
-              {selectedAppointment.appointment_date} · {selectedAppointment.appointment_time}
-            </span>
           </div>
         ) : null}
         <PersonalDataSection

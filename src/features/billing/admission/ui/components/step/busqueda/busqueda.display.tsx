@@ -65,38 +65,49 @@ export function StepBusqueda({ onSearchResolved }: StepBusquedaProps) {
               </Badge>
             </div>
 
-            <div className="grid gap-2 overflow-y-auto">
-              {logica.appointments.map((appointment) => {
-                const isSelected = logica.selectedAppointmentId === appointment.id;
-                return (
-                  <button
-                    key={appointment.id}
-                    type="button"
-                    className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left transition-all ${
-                      isSelected
-                        ? "border-sky-400 bg-sky-50"
-                        : "border-slate-200 bg-white hover:border-slate-300"
-                    }`}
-                    onClick={() => {
-                      logica.setSelectedAppointmentId(appointment.id);
-                      logica.setAppointmentDecision("use");
-                    }}
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">
-                        {appointment.appointment_type}
-                        {appointment.specialty ? ` · ${appointment.specialty}` : ""}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Fecha: {appointment.appointment_date} · Hora: {appointment.appointment_time}
-                      </p>
-                    </div>
-                    <span className="text-xs text-slate-500">
-                      Sede: {appointment.sede_id}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-xs uppercase tracking-wider text-slate-500">
+                    <th className="w-8 px-2 py-1.5 text-center"></th>
+                    <th className="px-2 py-1.5 text-left font-medium">Tipo</th>
+                    <th className="px-2 py-1.5 text-left font-medium">Especialidad</th>
+                    <th className="px-2 py-1.5 text-left font-medium">Fecha</th>
+                    <th className="px-2 py-1.5 text-left font-medium">Hora</th>
+                    <th className="px-2 py-1.5 text-left font-medium">Doctor</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {logica.appointments.map((appointment) => {
+                    const isSelected = logica.selectedAppointmentId === appointment.id;
+                    return (
+                      <tr
+                        key={appointment.id}
+                        onClick={() => {
+                          logica.setSelectedAppointmentId(appointment.id);
+                          logica.setAppointmentDecision("use");
+                        }}
+                        className={`cursor-pointer transition-colors ${
+                          isSelected
+                            ? "bg-sky-50"
+                            : "hover:bg-slate-50"
+                        }`}
+                      >
+                        <td className="px-2 py-2 text-center">
+                          <span className={`text-sm ${isSelected ? "text-sky-600" : "text-slate-300"}`}>
+                            {isSelected ? "●" : "○"}
+                          </span>
+                        </td>
+                        <td className="px-2 py-2 text-slate-800">{appointment.appointment_type}</td>
+                        <td className="px-2 py-2 text-slate-800">{appointment.specialty || "—"}</td>
+                        <td className="px-2 py-2 text-slate-800">{appointment.appointment_date}</td>
+                        <td className="px-2 py-2 text-slate-800">{appointment.appointment_time}</td>
+                        <td className="px-2 py-2 text-slate-800">{appointment.doctor_name}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
 
             <div className="flex w-full justify-end gap-2 shrink-0">

@@ -57,7 +57,11 @@ export const optionsService = {
       return [];
     }
 
-    return data;
+    const PRIORITY = ["13", "22", "12", "11", "41", "48"];
+
+    return (data ?? [])
+      .filter((t) => PRIORITY.includes(t.codigo))
+      .sort((a, b) => PRIORITY.indexOf(a.codigo) - PRIORITY.indexOf(b.codigo));
   },
 
   async getGeneros(): Promise<Genero[]> {
@@ -176,7 +180,7 @@ export const optionsService = {
     const { data, error } = await supabase
       .schema("core")
       .from("entidades")
-      .select(`id, razon_social`);
+      .select(`id, razon_social, cobertura:cod_cobertura_salud(descripcion)`);
 
     if (error) {
       console.error("Error fetching entidades:", {
@@ -224,7 +228,7 @@ export const optionsService = {
 
   async getTiposRecaudo(): Promise<TipoRecaudo[]> {
     const { data, error } = await supabase
-      .schema("facturacion")
+      .schema("core")
       .from("tipo_recaudo")
       .select("codigo, descripcion")
       .order("descripcion", { ascending: true });

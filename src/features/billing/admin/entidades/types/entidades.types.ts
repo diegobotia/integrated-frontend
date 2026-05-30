@@ -50,6 +50,7 @@ export type Entidad = {
   razon_social: string;
   id_tipo_usuario: string | null;
   cod_responsabilidad_tributaria: string | null;
+  tipo_facturacion: "POR_SESION" | "ACUMULADO";
   esta_activo: boolean;
   id_direccion: string | null;
   id_contacto: string | null;
@@ -67,6 +68,7 @@ export type EntidadFormValues = {
   razon_social: string;
   id_tipo_usuario?: string;
   cod_responsabilidad_tributaria?: string;
+  tipo_facturacion?: "POR_SESION" | "ACUMULADO";
 
   // Dirección
   cod_departamento?: string;

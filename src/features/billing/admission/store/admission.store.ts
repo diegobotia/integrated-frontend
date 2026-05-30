@@ -367,6 +367,9 @@ export const useAdmissionStore = create<AdmissionStore>()(
 
         return {
           formData: state.formData,
+          selectedAppointmentId: state.selectedAppointmentId,
+          accountDecision: state.accountDecision,
+          selectedMedicalAccountId: state.selectedMedicalAccountId,
         };
       },
 

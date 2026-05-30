@@ -46,6 +46,7 @@ export type AppointmentSummary = {
   appointment_type: string;
   specialty: string | null;
   doctor_id: string;
+  doctor_name: string;
   sede_id: number;
   status: string;
 };

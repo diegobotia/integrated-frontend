@@ -16,7 +16,8 @@ export const ENDPOINTS = {
     eventosByEjecucionId: (id: string) => `/api/v1/rpa/ejecuciones/${id}/eventos`,
   },
   invoices: {
-    emitir: "/api/v1/facturas",
+    emitir: "/api/v1/facturas/emitir",
+    recaudo: "/api/v1/facturas/emitir/recaudo",
     pdf: (numeroFactura: string) => `/api/v1/facturas/${numeroFactura}/pdf`,
   },
   admissions: {

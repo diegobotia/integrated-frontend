@@ -4,12 +4,15 @@ import type {
   MedicalAccount,
 } from "@/features/billing/admission/types/admission-context.types";
 import { supabase } from "@/shared/lib/supabase/client";
+import { apiClient } from "@/shared/services/httpClient";
+import { ENDPOINTS } from "@/shared/lib/api/config";
 import { PacienteFull } from "@/shared/types/medicalAttention";
 
 export interface AdmissionSubmitResponse {
   admissionId: string;
   status: string;
   createdAt: string;
+  invoiceError?: string;
 }
 
 export type AdmissionSubmitRequest = {
@@ -62,7 +65,7 @@ export type ContactoPacienteOption = {
 const MEDICAL_ACCOUNT_STATUS_OPEN = "abierta" as const;
 const MEDICAL_ACCOUNT_STATUS_CLOSED = "cerrada" as const;
 
-async function getEntityTipoFacturacion(entityId: string): Promise<"por_sesion" | "acumulado"> {
+async function getEntityTipoFacturacion(entityId: string): Promise<"POR_SESION" | "ACUMULADO"> {
   const { data, error } = await supabase
     .schema("core")
     .from("entidades")
@@ -71,10 +74,48 @@ async function getEntityTipoFacturacion(entityId: string): Promise<"por_sesion" 
     .single();
 
   if (error || !data) {
-    return "acumulado";
+    return "ACUMULADO";
   }
 
-  return data.tipo_facturacion as "por_sesion" | "acumulado";
+  return data.tipo_facturacion as "POR_SESION" | "ACUMULADO";
+}
+
+async function emitirFactura(params: {
+  cuentaMedicaId: string;
+  codMedioPago: number;
+  idBanco: string | null;
+  referencia: string | null;
+  valor: number | null;
+  urlComprobante: string | null;
+  nota: string;
+  esRecaudo: boolean;
+}): Promise<string | null> {
+  const endpoint = params.esRecaudo
+    ? ENDPOINTS.invoices.recaudo
+    : ENDPOINTS.invoices.emitir;
+
+  const payload = {
+    cuentaMedicaId: params.cuentaMedicaId,
+    pago: {
+      cod_medio_pago: params.codMedioPago,
+      id_banco: params.idBanco,
+      referencia: params.referencia,
+      valor: params.valor,
+      url_comprobante: params.urlComprobante,
+    },
+    nota: params.nota,
+  };
+
+  try {
+    await apiClient(endpoint, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return null;
+  } catch (err: any) {
+    const message = err?.message || "Error desconocido";
+    return message;
+  }
 }
 
 const createUuid = (): string => {
@@ -106,7 +147,6 @@ async function getPatientReferences(patientId: string): Promise<PatientRefRecord
     .maybeSingle();
 
   if (error) {
-    console.error("Error fetching patient references:", error);
     return null;
   }
 
@@ -377,7 +417,7 @@ async function createMedicalAccount(
   sedeId: string | null,
 ): Promise<string> {
   const { data, error } = await supabase
-    .schema("facturacion")
+    .schema("core")
     .from("cuentas_medicas")
     .insert({
       id_paciente: patientId,
@@ -402,14 +442,24 @@ async function createMedicalAccount(
 async function createConceptoRecaudo(
   tipoRecaudo: string,
   valor: number | null,
+  codMedioPago?: number | null,
+  idBanco?: string | null,
+  referencia?: string | null,
+  urlComprobante?: string | null,
+  nota?: string | null,
 ): Promise<string> {
   const { data, error } = await supabase
-    .schema("facturacion")
+    .schema("core")
     .from("conceptos_recaudo")
     .insert({
       id: createUuid(),
       cod_tipo_recaudo: tipoRecaudo,
       valor: valor ?? null,
+      cod_medio_pago: codMedioPago ?? null,
+      id_banco: idBanco ?? null,
+      referencia: referencia ?? null,
+      url_comprobante: urlComprobante ?? null,
+      nota: nota ?? null,
     })
     .select("id")
     .single();
@@ -486,7 +536,7 @@ async function createAccountItem(
   valorUnitario: number | null,
 ) {
   const { error } = await supabase
-    .schema("facturacion")
+    .schema("core")
     .from("item_cuenta_medica")
     .insert({
       id_procedimiento: idProcedimiento,
@@ -527,7 +577,7 @@ async function updateAuthorizationUsage(
 
 async function closeMedicalAccount(accountId: string) {
   const { error } = await supabase
-    .schema("facturacion")
+    .schema("core")
     .from("cuentas_medicas")
     .update({ estado: MEDICAL_ACCOUNT_STATUS_CLOSED })
     .eq("id", accountId);
@@ -582,16 +632,14 @@ export const admissionService = {
       .eq("cod_tipo_identificacion", tipo_identificacion);
 
     if (error) {
-      console.error(
-        "Error fetching patient by document and tipo_identificacion:",
-        {
-          admisionError: error,
-        },
-      );
       return [];
     }
 
     return data;
+  },
+
+  async getEntityTipoFacturacion(entityId: string): Promise<"POR_SESION" | "ACUMULADO"> {
+    return getEntityTipoFacturacion(entityId);
   },
 
   async getConfirmedAppointmentsByPatientId(params: {
@@ -601,25 +649,14 @@ export const admissionService = {
     const { patientId, sedeId } = params;
     const sedeFilter = sedeId ? Number(sedeId) : null;
 
-    let query = supabase
+    const { data, error } = await supabase
       .schema("appointments")
-      .from("appointments")
-      .select(
-        "id, patient_id, appointment_date, appointment_time, appointment_type, specialty, doctor_id, sede_id, status",
-      )
-      .eq("patient_id", patientId)
-      .eq("status", "CONFIRMED")
-      .order("appointment_date", { ascending: true })
-      .order("appointment_time", { ascending: true });
-
-    if (sedeFilter) {
-      query = query.eq("sede_id", sedeFilter);
-    }
-
-    const { data, error } = await query;
+      .rpc("get_confirmed_appointments_by_patient", {
+        p_patient_id: patientId,
+        p_sede_id: sedeFilter ?? null,
+      });
 
     if (error) {
-      console.error("Error fetching confirmed appointments:", error);
       return [];
     }
 
@@ -631,6 +668,7 @@ export const admissionService = {
       appointment_type: row.appointment_type,
       specialty: row.specialty ?? null,
       doctor_id: row.doctor_id,
+      doctor_name: row.doctor_name ?? row.doctor_id,
       sede_id: row.sede_id,
       status: row.status,
     }));
@@ -652,7 +690,6 @@ export const admissionService = {
     });
 
     if (error) {
-      console.error("Error fetching open medical accounts:", error);
       return [];
     }
 
@@ -706,7 +743,6 @@ export const admissionService = {
       .eq("entidad", entidadId);
 
     if (error) {
-      console.error("Error fetching tarifas por entidad:", error);
       return [];
     }
 
@@ -725,11 +761,39 @@ export const admissionService = {
       });
 
     if (error) {
-      console.error("Error fetching medical account for reuse:", error);
-      return null;
+      throw new Error("No se pudo cargar la cuenta médica.");
     }
 
-    return data as MedicalAccountForReuse;
+    const result = Array.isArray(data) ? data[0] : data;
+    return (result as MedicalAccountForReuse) ?? null;
+  },
+
+  async getBancos(): Promise<{ id: string; nombre: string }[]> {
+    const { data, error } = await supabase
+      .schema("facturacion")
+      .from("bancos")
+      .select("id, nombre")
+      .order("nombre", { ascending: true });
+
+    if (error) {
+      return [];
+    }
+
+    return (data ?? []) as { id: string; nombre: string }[];
+  },
+
+  async getMediosPago(): Promise<{ cod: number; medio: string }[]> {
+    const { data, error } = await supabase
+      .schema("facturacion")
+      .from("medios_pago")
+      .select("cod, medio")
+      .order("cod", { ascending: true });
+
+    if (error) {
+      return [];
+    }
+
+    return (data ?? []) as { cod: number; medio: string }[];
   },
 
   async getCategoriasRips(): Promise<any[]> {
@@ -739,9 +803,6 @@ export const admissionService = {
       .select("*");
 
     if (error) {
-      console.error("Error fetching categorias rips:", {
-        admisionError: error,
-      });
       return [];
     }
 
@@ -771,7 +832,6 @@ export const admissionService = {
       .eq("id_paciente", patientId);
 
     if (error) {
-      console.error("Error fetching contactos de paciente:", error);
       return [];
     }
 
@@ -834,8 +894,25 @@ export const admissionService = {
       ? null
       : requisitos.valorCopago;
 
+    const pagoForm = formData.formularioRecaudoData;
+    const isParticular = requisitos.esParticular;
+    const tieneCopago = requisitos.tipoRecaudo && requisitos.tipoRecaudo !== "05";
+    const codMedioPago = pagoForm.metodoPago ? Number(pagoForm.metodoPago) : null;
+    const idBanco = pagoForm.bancoNombre || null;
+    const referencia = pagoForm.codigoTransferencia || null;
+    const urlComprobante = pagoForm.urlComprobante || null;
+    const nota = isParticular ? "Admisión particular" : "Recaudo copago";
+
     const recaudoId = !shouldReuseAccount
-      ? await createConceptoRecaudo(requisitos.tipoRecaudo, recaudoValor)
+      ? await createConceptoRecaudo(
+          requisitos.tipoRecaudo,
+          recaudoValor,
+          codMedioPago,
+          idBanco,
+          referencia,
+          urlComprobante,
+          nota,
+        )
       : null;
 
     const medicalAccountId = shouldReuseAccount
@@ -846,7 +923,7 @@ export const admissionService = {
           authorizationId,
           recaudoId,
           openedBy,
-          await getEntityTipoFacturacion(entidadId) === "acumulado"
+          await getEntityTipoFacturacion(entidadId) === "ACUMULADO" && requisitos.tieneSesiones
             ? MEDICAL_ACCOUNT_STATUS_OPEN
             : MEDICAL_ACCOUNT_STATUS_CLOSED,
           sedeId,
@@ -915,10 +992,34 @@ export const admissionService = {
       }
     }
 
+    let invoiceError: string | undefined;
+
+    if ((isParticular || tieneCopago) && codMedioPago) {
+      const monto = isParticular
+        ? requisitos.valorUnitarioProcedimiento * (requisitos.sesionesAUtilizar || 1)
+        : requisitos.valorCopago;
+
+      const err = await emitirFactura({
+        cuentaMedicaId: medicalAccountId,
+        codMedioPago,
+        idBanco,
+        referencia,
+        valor: monto,
+        urlComprobante,
+        nota,
+        esRecaudo: !isParticular,
+      });
+
+      if (err) {
+        invoiceError = err;
+      }
+    }
+
     return {
       admissionId,
       status: "ok",
       createdAt: new Date().toISOString(),
+      ...(invoiceError && { invoiceError }),
     };
   },
 };
