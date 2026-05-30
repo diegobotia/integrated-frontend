@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Default Next.js server output (allows dynamic routes during build)
+  output: 'standalone',
 };
 
 export default nextConfig;
