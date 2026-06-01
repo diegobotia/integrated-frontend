@@ -1,47 +1,57 @@
 "use client";
 
-import { useMemo } from "react";
-import { erps, getFacturasByERP } from "@/features/billing/radication/service/radicationMockData";
+import { useEffect, useMemo, useState } from "react";
+import type { ERP, FacturaRadicacion, ERPStat, LoteHistorial } from "@/features/billing/radication/types/radication.types";
+import { getErpsForRadicacion, getFacturasForEntidad } from "@/features/billing/radication/service/radicationSupabaseService";
 import { RadicacionClassic } from "@/features/billing/radication/components";
-import { mockHistorial } from "@/features/billing/radication/service/mockHistorial";
 
 export default function RadicacionInner() {
+    const [erps, setErps] = useState<ERP[]>([]);
+    const [facturasByErp, setFacturasByErp] = useState<Record<string, FacturaRadicacion[]>>({});
+    const [loadingErps, setLoadingErps] = useState(true);
 
-    const billableFacturasByErp = useMemo(
-        () => Object.fromEntries(
-            erps.map((erp) => [
-                erp.id,
-                getFacturasByERP(erp.id).filter(
-                    (f) =>
-                        f.estadoRadicacion === "pendiente" &&
-                        f.estadoCufe === "validado" &&
-                        f.estadoCuv === "validado",
-                ),
-            ]),
-        ),
-        [],
-    );
+    useEffect(() => {
+        getErpsForRadicacion().then((data) => {
+            setErps(data);
+            setLoadingErps(false);
+        });
+    }, []);
 
-    const erpStats = useMemo(
+    useEffect(() => {
+        if (erps.length === 0) return;
+        erps.forEach((erp) => {
+            getFacturasForEntidad(erp.id).then((facturas) => {
+                setFacturasByErp((prev) => ({ ...prev, [erp.id]: facturas }));
+            });
+        });
+    }, [erps]);
+
+    const billableFacturasByErp = useMemo(() => {
+        const result: Record<string, FacturaRadicacion[]> = {};
+        for (const erpId of Object.keys(facturasByErp)) {
+            result[erpId] = facturasByErp[erpId].filter(
+                (f) => f.estadoRadicacion === "pendiente",
+            );
+        }
+        return result;
+    }, [facturasByErp]);
+
+    const erpStats: ERPStat[] = useMemo(
         () => erps.map((erp) => {
             const facturas = billableFacturasByErp[erp.id] ?? [];
             return { erp, count: facturas.length, total: facturas.reduce((s, f) => s + f.monto, 0) };
         }),
-        [billableFacturasByErp],
+        [erps, billableFacturasByErp],
     );
 
-    const allFacturasByErp = billableFacturasByErp;
-
-    const allLotesByErp = useMemo(
-        () => Object.fromEntries(erps.map((erp) => [erp.id, mockHistorial[erp.id] ?? []])),
-        [],
-    );
+    const allLotesByErp: Record<string, LoteHistorial[]> = {};
 
     return (
         <RadicacionClassic
             erpStats={erpStats}
-            allFacturasByErp={allFacturasByErp}
+            allFacturasByErp={billableFacturasByErp}
             allLotesByErp={allLotesByErp}
+            isLoading={loadingErps}
         />
     );
 }

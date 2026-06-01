@@ -37,12 +37,14 @@ interface RadicacionProps {
   erpStats: ERPStat[];
   allFacturasByErp: Record<string, FacturaRadicacion[]>;
   allLotesByErp: Record<string, LoteHistorial[]>;
+  isLoading?: boolean;
 }
 
 export function Radicacion({
   erpStats,
   allFacturasByErp,
   allLotesByErp,
+  isLoading = false,
 }: RadicacionProps) {
   const [selectedERP, setSelectedERP] = useState<ERP | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("facturas");
@@ -380,7 +382,11 @@ export function Radicacion({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      {!selectedERP ? (
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
+          Cargando entidades...
+        </div>
+      ) : !selectedERP ? (
         <ERPGrid erpStats={erpStats} onSelect={handleSelectERP} />
       ) : (
         <>

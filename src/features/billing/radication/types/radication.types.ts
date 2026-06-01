@@ -147,6 +147,7 @@ export interface FacturaRadicacion {
   fecha: string;
   cufe: string;
   cuv: string;
+  numFacturaDisplay: string;
   estadoCufe: "validado" | "pendiente" | "error";
   estadoCuv: "validado" | "pendiente" | "error";
   estadoRadicacion: "pendiente" | "radicada";
@@ -164,15 +165,14 @@ export type BotEjecucionEstado =
   | "FAILED";
 
 export interface BotEjecucionRequest {
-  entidadCodigo: string;
-  facturas: string[];
+  nitEntidad: string;
+  cufes: string[];
 }
 
 export interface BotEjecucionResponse {
   id: string;
   estado: BotEjecucionEstado;
-  bucket: string;
-  prefix: string;
+  nitEntidad: string;
   fechaInicio: string;
   fechaFin: string | null;
   actaRadicacion: string | null;

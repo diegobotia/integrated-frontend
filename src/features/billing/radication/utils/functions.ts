@@ -5,7 +5,6 @@ import {
     Servicio,
     BotEjecucionEstado,
 } from "@/features/billing/radication/types/radication.types";
-import { diagnosticosH } from "@/features/billing/radication/service/mockConstants";
 import { AlertCircle, CheckCircle2, Clock3, Bot } from "lucide-react";
 import { EstadoBadgeCfg } from "@/features/billing/radication/types/radication.types";
 
@@ -52,7 +51,7 @@ export function toFacturaLoteFromRadicacion(
         cufe: f.cufe,
         cuv: f.cuv,
         codigoIPS: `IPS-${erpId.toUpperCase().slice(0, 4)}-${String((key % 999) + 1).padStart(3, "0")}`,
-        diagnostico: diagnosticosH[key % diagnosticosH.length],
+        diagnostico: "Diagnóstico no disponible",
         servicios: generateServicios(key, numeroCups, f.monto),
     };
 }
