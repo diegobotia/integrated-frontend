@@ -7,6 +7,7 @@ import { invoiceService } from "@/shared/services/invoiceService";
 import { useRpaExecution } from "@/features/billing/radication/hooks/useRpaExecution";
 import { WaitingCaptchaAlert } from "@/features/billing/radication/components/WaitingCaptchaAlert";
 import { Badge } from "@/components/ui";
+import { rpaEstadoBadge } from "@/features/billing/radication/utils";
 import {
   FacturasFiltersBar,
   FacturasTable,
@@ -328,21 +329,21 @@ export function Radicacion({
     }
 
     if (execution.estado === "WAITING_CAPTCHA") {
-      toast.warning("Bot esperando CAPTCHA", {
-        description: "Abre localhost:7900 para continuar la radicación.",
+      toast.warning("Esperando verificaci\u00f3n", {
+        description: "Abre la ventana de asistencia remota para continuar.",
       });
       return;
     }
 
     if (execution.estado === "CAPTCHA_SOLVED") {
-      toast.success("CAPTCHA resuelto", {
+      toast.success("Verificaci\u00f3n completada", {
         description: "Continuamos con la automatización del bot.",
       });
       return;
     }
 
     if (execution.estado === "COMPLETED_WITH_STOP_FLAG") {
-      toast.warning("Radicación finalizada con stop flag", {
+      toast.warning("Radicaci\u00f3n en pausa", {
         description: execution.detalleError ?? `La ejecución ${executionId} terminó con bandera de parada.`,
       });
       return;
@@ -450,7 +451,7 @@ export function Radicacion({
                     }
                     className="text-[0.625rem]"
                   >
-                    Bot: {execution.estado}
+                    Bot: {rpaEstadoBadge(execution.estado).label}
                   </Badge>
                 )}
 

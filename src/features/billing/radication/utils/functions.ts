@@ -77,7 +77,7 @@ export function rpaEstadoBadge(estado: BotEjecucionEstado): EstadoBadgeCfg {
         return {
             variant: "pending",
             icon: React.createElement(Clock3, { className: "h-3 w-3" }),
-            label: "Completado c/stop",
+            label: "Pendiente de finalizar",
         };
     }
 
@@ -101,7 +101,7 @@ export function rpaEstadoBadge(estado: BotEjecucionEstado): EstadoBadgeCfg {
         return {
             variant: "success",
             icon: React.createElement(CheckCircle2, { className: "h-3 w-3" }),
-            label: "Captcha OK",
+            label: "Verificaci\u00f3n completada",
         };
     }
 
@@ -117,13 +117,13 @@ export function rpaEstadoBadge(estado: BotEjecucionEstado): EstadoBadgeCfg {
         return {
             variant: "pending",
             icon: React.createElement(Clock3, { className: "h-3 w-3" }),
-            label: "Captcha",
+            label: "Esperando verificaci\u00f3n",
         };
     }
 
     return {
         variant: "pending",
         icon: React.createElement(Bot, { className: "h-3 w-3" }),
-        label: "En curso",
+        label: "En ejecuci\u00f3n",
     };
 }

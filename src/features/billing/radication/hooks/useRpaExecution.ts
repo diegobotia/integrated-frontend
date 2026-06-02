@@ -112,16 +112,34 @@ export function useRpaExecution(pollingIntervalMs = 4000): UseRpaExecutionResult
       stopPolling();
       setIsPolling(true);
 
+      let consecutiveFailures = 0;
+      const MAX_POLL_FAILURES = 5;
+
       const poll = async () => {
         try {
           const next = await radicationService.getExecution(executionId);
           updateExecution(next);
+          consecutiveFailures = 0;
 
           if (isTerminalState(next.estado)) {
             stopPolling();
           }
         } catch (error) {
+          consecutiveFailures++;
           setErrorMessage(normalizeErrorMessage(error));
+
+          if (consecutiveFailures >= MAX_POLL_FAILURES) {
+            stopPolling();
+            const current = latestExecutionRef.current;
+            if (current) {
+              updateExecution({
+                ...current,
+                estado: "FAILED",
+                detalleError: "El backend no responde.",
+                fechaFin: new Date().toISOString(),
+              });
+            }
+          }
         }
       };
 

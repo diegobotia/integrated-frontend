@@ -5,7 +5,7 @@ import { Card, Badge, Button, Checkbox } from "@/components/ui";
 import { Clock, Eye, Download, Loader2 } from "lucide-react";
 import { DataTable, DataTableColumn, TableSkeleton } from "@/components/shared";
 import { HideableKeyFacturas, SortColFacturas, FacturasTableProps, FacturaRadicacion } from "@/features/billing/radication/types/radication.types"
-import { estadoBadge, rpaEstadoBadge, toFacturaLoteFromRadicacion } from "@/features/billing/radication/utils";
+import { estadoBadge, toFacturaLoteFromRadicacion } from "@/features/billing/radication/utils";
 import { formatFecha } from "@/shared/lib/utils";
 import { SortDir } from "@/shared/types/global.types"
 import { SortIcon } from "@/shared/lib/utils/functions";
