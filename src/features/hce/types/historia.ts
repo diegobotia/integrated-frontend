@@ -40,12 +40,16 @@ export interface Solicitud {
 
 export interface FormulaMedica {
   id?: string
-  codigo: string
-  descripcion: string
-  dosis: string
-  fechaHora: string
-  cantidad: string
+  codigo: string            // registro_invima — se autocompleta al seleccionar
+  descripcion: string       // nombre del medicamento
+  viaAdministracion: string // Oral | Ótica | Nasal | Oftálmica | Oral/Aerosol | Tópica | Intramuscular
+  unidades: string
+  frecuencia: string        // horas entre dosis
+  dias: string
+  dosis: string             // calculado automáticamente
+  cantidad: string          // calculado automáticamente
   observacion: string
+  fechaHora: string
   medicamentoId?: string
 }
 
