@@ -4,8 +4,10 @@ import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   HistoriaClinica, ControlConsulta, Antecedente,
-  Solicitud, FormulaMedica, Indicacion, MedicoOpcion, JuntaMedica,
+  Solicitud, FormulaMedica, Indicacion, MedicoOpcion, JuntaMedica, Constancia,
 } from '@/features/hce/types/historia'
+import axios from 'axios'
+import { tokenStorage } from '@/shared/services/httpClient'
 import { historiaApi, controlApi, medicoApi } from '@/features/hce/lib/api'
 import { Field } from '@/features/hce/components/Field'
 import toast from 'react-hot-toast'
@@ -17,6 +19,7 @@ import {
 import { BuscadorMedicamento } from '@/features/hce/components/BuscadorMedicamento'
 import { BuscadorCIE10 } from '@/features/hce/components/BuscadorCIE10'
 import { BuscadorAlergiaMedicamento } from '@/features/hce/components/BuscadorAlergiaMedicamento'
+import { SectionConstancias } from '@/features/hce/components/SectionConstancias'
 import { useMedicamentosAlergia } from '@/features/hce/lib/UseMedicamentosAlergia'
 
 const SECCIONES = [
@@ -31,6 +34,7 @@ const SECCIONES = [
   { id: 8,  label: 'Formulas Medicas',      icon: Pill },
   { id: 9,  label: 'Indicaciones',          icon: FileText },
   { id: 10, label: 'Juntas Medicas',        icon: Stethoscope },
+  { id: 11, label: 'Constancias',           icon: FileText },
 ]
 
 function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }) {
@@ -182,6 +186,25 @@ export default function EditarHistoriaPage() {
           c.formulasMedicas = c.formulasMedicas ?? []
           c.indicaciones = c.indicaciones ?? []
           c.juntasMedicas = c.juntasMedicas ?? []
+          c.constancias = c.constancias ?? []
+          // Cargar constancias desde el backend
+          try {
+            const tkn = tokenStorage.get()
+            const resConst = await axios.get(
+              `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/api/constancias/control/${c.id}`,
+              { headers: { Authorization: `Bearer ${tkn}` } }
+            )
+            c.constancias = resConst.data.map((x: any) => ({
+              id: x.id,
+              controlId: c.id,
+              tipo: x.tipo || '',
+              fecha: x.fecha || '',
+              hora: x.hora ? x.hora.slice(0,5) : '',
+              dias: x.dias ? String(x.dias) : '',
+              prorroga: x.prorroga || false,
+              detalle: x.detalle || '',
+            }))
+          } catch { c.constancias = [] }
           setControl(c)
         } else {
           setControl({
@@ -774,6 +797,46 @@ export default function EditarHistoriaPage() {
               <div><strong>Medicamentos:</strong> {control.formulasMedicas?.length ?? 0}</div>
             </div>
           </div>
+        </div>
+      )
+      case 11: return (
+        <div>
+          <SectionHeader icon={<FileText size={18} />} title="Constancias" />
+          <SectionConstancias
+            controlId={control.id || ''}
+            constancias={control.constancias || []}
+            onChange={lista => setControl(prev => prev ? ({ ...prev, constancias: lista }) : prev)}
+            paciente={{
+              numeroHC: historia.pacienteNumDoc || '',
+              nombre: historia.pacienteNombre || '',
+              tipoDoc: historia.pacienteTipoDoc || '',
+              numDoc: historia.pacienteNumDoc || '',
+              fechaNacimiento: historia.pacienteFechaNacimiento || '',
+              edad: historia.pacienteEdad || '',
+              sexo: historia.pacienteSexo || '',
+              ciudad: historia.pacienteCiudad || '',
+              barrio: historia.pacienteBarrio || '',
+              direccion: historia.pacienteDireccion || '',
+              telefono: historia.pacienteTelefono || '',
+              ocupacion: historia.pacienteOcupacion || '',
+              estadoCivil: historia.pacienteEstadoCivil || '',
+              estrato: historia.pacienteEstrato || '',
+              empresa: historia.pacienteEmpresa || '',
+            }}
+            medico={{
+              nombre: control.medicoNombre || '',
+              registro: control.medicoRegistro || '',
+              especialidad: control.medicoEspecialidad || '',
+              tipoDoc: control.medicoTipoDoc || '',
+              numDoc: control.medicoNumDoc || '',
+            }}
+            control={{
+              codigoDx: control.codigoDx || '',
+              descripcionDx: control.descripcionDx || '',
+              causaExterna: control.causaExterna || '',
+              admisionId: control.admisionId || '',
+            }}
+          />
         </div>
       )
       default: return null

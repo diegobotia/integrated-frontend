@@ -80,6 +80,18 @@ export interface MedicoOpcion {
   especialidades: { id: string; especialidad: string }[]
 }
 
+// ── CONSTANCIA ───────────────────────────────────────────────────────────────
+export interface Constancia {
+  id?: string
+  controlId: string
+  tipo: string
+  fecha: string
+  hora: string
+  dias: string
+  prorroga: boolean
+  detalle: string
+}
+
 // ── CONTROL DE CONSULTA ───────────────────────────────────────────────────────
 export interface ControlConsulta {
   id?: string
@@ -151,6 +163,7 @@ export interface ControlConsulta {
   formulasMedicas: FormulaMedica[]
   indicaciones: Indicacion[]
   juntasMedicas: JuntaMedica[]
+  constancias: Constancia[]
 }
 
 // ── HISTORIA CLÍNICA ──────────────────────────────────────────────────────────
@@ -211,6 +224,7 @@ export const controlVacio: ControlConsulta = {
   medicoRegistro: '', medicoEspecialidad: '',
   solicitudes: [], formulasMedicas: [], indicaciones: [],
   juntasMedicas: [],
+  constancias: [],
 }
 
 export const historiaVacia: HistoriaClinica = {

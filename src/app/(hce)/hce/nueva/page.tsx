@@ -5,21 +5,24 @@ import Link from 'next/link'
 import {
   HistoriaClinica, ControlConsulta, Antecedente,
   Solicitud, FormulaMedica, Indicacion, JuntaMedica, MedicoOpcion,
-  historiaVacia, controlVacio
+  historiaVacia, controlVacio, Constancia
 } from '@/features/hce/types/historia'
 import { historiaApi, controlApi, admisionApi, medicoApi } from '@/features/hce/lib/api'
 import { Field } from '@/features/hce/components/Field'
 import { useAuth } from '@/features/login/context/AuthContext'
 import { getMedicoProfile } from '@/features/hce/lib/medicoProfile'
+import { tokenStorage } from '@/shared/services/httpClient'
 import toast from 'react-hot-toast'
 import {
   User, Activity, ClipboardList, Stethoscope, FlaskConical,
   Pill, FileText, ChevronLeft, ChevronRight, Save, Plus, Trash2,
   ArrowLeft, CheckCircle, Eye, Loader, AlertTriangle
 } from 'lucide-react'
+import axios from 'axios'
 import { BuscadorMedicamento } from '@/features/hce/components/BuscadorMedicamento'
 import { BuscadorCIE10 } from '@/features/hce/components/BuscadorCIE10'
 import { BuscadorAlergiaMedicamento } from '@/features/hce/components/BuscadorAlergiaMedicamento'
+import { SectionConstancias } from '@/features/hce/components/SectionConstancias'
 import { useMedicamentosAlergia } from '@/features/hce/lib/UseMedicamentosAlergia'
 
 const SECCIONES = [
@@ -34,6 +37,7 @@ const SECCIONES = [
   { id: 8,  label: 'Fórmulas Médicas',      icon: Pill },
   { id: 9,  label: 'Indicaciones',          icon: FileText },
   { id: 10, label: 'Junta Médica',          icon: Stethoscope },
+  { id: 11, label: 'Constancias',           icon: FileText },
 ]
 
 function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }) {
@@ -323,7 +327,7 @@ function NuevaHistoriaContent() {
       const juntasParaGuardar = control.juntasMedicas
         .filter(j => j.medicoId)
         .map(({ medicoNombre, especialidadNombre, ...j }) => j)
-      await controlApi.create(historiaId, {
+      const resControl = await controlApi.create(historiaId, {
         ...control,
         estado: cerrar ? 'CERRADA' : 'GRABADA',
         admisionId: control.admisionId || null,
@@ -336,6 +340,24 @@ function NuevaHistoriaContent() {
         medicoEspecialidad: medico?.especialidades?.[0] || '',
         juntasMedicas: juntasParaGuardar,
       } as any)
+
+      // Guardar constancias vinculadas al control recién creado
+      const savedControlId = resControl.data?.id
+      if (savedControlId) {
+        const tkn = tokenStorage.get()
+        for (const constancia of (control.constancias || []).filter(c => c.tipo && c.detalle)) {
+          try {
+            await axios.post(
+              `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/api/constancias`,
+              { controlId: savedControlId, tipo: constancia.tipo, fecha: constancia.fecha,
+                hora: constancia.hora, dias: constancia.dias || null,
+                prorroga: constancia.prorroga, detalle: constancia.detalle },
+              { headers: { Authorization: `Bearer ${tkn}` } }
+            )
+          } catch { /* continuar aunque falle una */ }
+        }
+      }
+
       if (cerrar) await historiaApi.cerrar(historiaId)
       toast.success(cerrar ? 'Historia cerrada correctamente' : 'Historia grabada correctamente')
       router.push('/hce')
@@ -853,6 +875,48 @@ function NuevaHistoriaContent() {
               <div><strong>Medicamentos:</strong> {control.formulasMedicas.length}</div>
             </div>
           </div>
+        </div>
+      )
+      case 11: return (
+        <div>
+          <SectionHeader icon={<FileText size={18} />} title="Constancias" />
+          <SectionConstancias
+            controlId={control.id || ''}
+            constancias={control.constancias || []}
+            onChange={lista => setControl(prev => ({ ...prev, constancias: lista }))}
+            paciente={{
+              numeroHC: historia.paciente?.num_identificacion || historia.pacienteNumDoc || '',
+              nombre: historia.paciente
+                ? `${historia.paciente.nombres} ${historia.paciente.apellidos}`
+                : historia.pacienteNombre || '',
+              tipoDoc: historia.paciente?.cod_tipo_identificacion || historia.pacienteTipoDoc || '',
+              numDoc: historia.paciente?.num_identificacion || historia.pacienteNumDoc || '',
+              fechaNacimiento: historia.paciente?.fecha_nacimiento || historia.pacienteFechaNacimiento || '',
+              edad: historia.pacienteEdad || '',
+              sexo: historia.pacienteSexo || '',
+              ciudad: historia.pacienteCiudad || '',
+              barrio: historia.pacienteBarrio || '',
+              direccion: historia.pacienteDireccion || '',
+              telefono: historia.pacienteTelefono || '',
+              ocupacion: historia.pacienteOcupacion || '',
+              estadoCivil: historia.pacienteEstadoCivil || '',
+              estrato: historia.pacienteEstrato || '',
+              empresa: historia.pacienteEmpresa || '',
+            }}
+            medico={{
+              nombre: medicoProfile ? `${medicoProfile.nombre} ${medicoProfile.apellido}` : '',
+              registro: medicoProfile?.registroHash || '',
+              especialidad: medicoProfile?.especialidad || '',
+              tipoDoc: medicoProfile?.tipoDoc || '',
+              numDoc: medicoProfile?.numDoc || '',
+            }}
+            control={{
+              codigoDx: control.codigoDx || '',
+              descripcionDx: control.descripcionDx || '',
+              causaExterna: control.causaExterna || '',
+              admisionId: control.admisionId || '',
+            }}
+          />
         </div>
       )
       default: return null
