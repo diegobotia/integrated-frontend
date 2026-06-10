@@ -1,0 +1,1 @@
+export { WacomSignatureModal } from './WacomSignatureModal'
