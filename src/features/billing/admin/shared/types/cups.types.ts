@@ -10,3 +10,9 @@ export interface CupsResult {
 }
 
 export type CupsSearchResult = CupsResult[];
+
+export interface BackendCupsResult {
+  cups: string;
+  descripcion: string;
+  categoriaRips: { codigo: string; descripcion: string } | null;
+}

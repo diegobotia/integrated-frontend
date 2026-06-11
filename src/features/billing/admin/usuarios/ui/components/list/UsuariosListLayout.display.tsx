@@ -4,7 +4,6 @@ import { useState } from "react";
 import { toast } from "@/components/ui/sonner";
 import { useUsuariosList } from "../../../hooks/useUsuariosList";
 import { usuariosService } from "../../../service/usuarios.service";
-import { createUsuarioAction } from "../../../actions/usuarios.actions";
 import { UsuariosListLayoutSection } from "./UsuariosListLayout.section";
 import { UsuariosTable } from "../usuarios-table";
 import { UsuarioFormDialog } from "../usuario-form-dialog";
@@ -56,9 +55,9 @@ export function UsuariosListLayoutDisplay() {
     }
   };
 
-  const handleToggleActivo = async (usuarioId: string, activo: boolean) => {
+  const handleToggleActivo = async (usuarioId: string, _activo: boolean) => {
     try {
-      await usuariosService.toggleUsuarioActivo(usuarioId, activo);
+      await usuariosService.toggleUsuarioActivo(usuarioId);
       listLogic.refetch();
     } catch (error) {
       console.error("Error toggling usuario activo:", error);
@@ -70,12 +69,11 @@ export function UsuariosListLayoutDisplay() {
     usuarioId?: string,
   ) => {
     if (dialogMode === "edit" && usuarioId) {
-      // Update existing profile (email not editable here)
       const values = _values as UsuarioEditFormValues;
       try {
         await usuariosService.saveUsuarioProfile(
           {
-            email: "", // email not changed on edit via this dialog
+            email: "",
             name: values.name,
             role_id: values.role_id,
           },
@@ -87,14 +85,13 @@ export function UsuariosListLayoutDisplay() {
         throw error;
       }
     } else {
-      // Create user via server action to avoid switching the current session
       const values = _values as UsuarioFormValues;
       try {
-        await createUsuarioAction({
+        await usuariosService.saveUsuarioProfile({
           email: values.email,
           password: values.password,
           name: values.name,
-          roleId: values.role_id,
+          role_id: values.role_id,
           nombre: values.nombre,
           apellido: values.apellido,
           numDoc: values.numDoc,

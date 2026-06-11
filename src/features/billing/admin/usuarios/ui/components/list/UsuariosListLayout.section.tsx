@@ -120,7 +120,6 @@ export function UsuariosListLayoutSection({
         ) : TableComponent ? (
           <TableComponent
             rows={usuarios}
-            roles={roles}
             onEdit={onEdit}
             onResetPassword={onResetPassword}
             onToggleActivo={onToggleActivo}

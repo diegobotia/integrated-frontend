@@ -31,9 +31,7 @@ import type {
   ServicioHabilitado,
   TarifaDraft,
 } from "../types/procedimientos.types";
-import {
-  procedimientoFormSchema,
-} from "../utils/validations/validations.schemas";
+import { procedimientoFormSchema } from "../utils/validations/validations.schemas";
 
 // Schema simplificado solo para los campos editables en el modal
 const modalEditSchema = z.object({
@@ -57,18 +55,20 @@ function buildInitialValues(
   entidades: EntidadOption[],
 ): ProcedimientoFormValues {
   return {
-    codigo_interno: procedimiento?.codigo_interno ?? "",
-    nombre_interno: procedimiento?.nombre_interno ?? "",
+    codigo_interno: procedimiento?.codigoInterno ?? "",
+    nombre_interno: procedimiento?.nombreInterno ?? "",
     detalle: procedimiento?.detalle ?? "",
-    cod_servicio: procedimiento?.servicio_data?.codigo ?? "",
-    cups: procedimiento?.cups_data?.cups ? String(procedimiento.cups_data.cups) : "",
+    cod_servicio: procedimiento?.servicioHabilitado?.codigo ?? "",
+    cups: procedimiento?.cups?.cups ? String(procedimiento.cups.cups) : "",
     tarifas: (procedimiento?.tarifas ?? []).map((tarifa) => {
-      const entidad = entidades.find((item) => item.id === tarifa.entidad);
+      const entidad = entidades.find((item) => item.id === tarifa.entidadId);
 
       return {
         tempId: tarifa.id,
-        entidadId: tarifa.entidad,
-        entidadSigla: entidad?.sigla || getSiglaFromEntidad(entidad?.razon_social ?? "Entidad"),
+        entidadId: tarifa.entidadId,
+        entidadSigla:
+          entidad?.sigla ||
+          getSiglaFromEntidad(entidad?.razon_social ?? "Entidad"),
         entidadNombre: entidad?.razon_social ?? "Entidad",
         precio: tarifa.precio,
         nota: tarifa.nota ?? "",
@@ -100,13 +100,14 @@ export function ProcedimientoFormDialog({
 
   const procedimientoQuery = useQuery({
     queryKey: ["procedimientos", "detalle", procedimiento?.id],
-    queryFn: () => procedimientosService.getProcedimientoById(procedimiento?.id ?? ""),
+    queryFn: () =>
+      procedimientosService.getProcedimientoById(procedimiento?.id ?? ""),
     enabled: open && Boolean(procedimiento?.id) && !hasTarifasFromList,
   });
 
   const procedimientoActivo = hasTarifasFromList
     ? procedimiento
-    : procedimientoQuery.data ?? procedimiento;
+    : (procedimientoQuery.data ?? procedimiento);
 
   // Usar schema simplificado para edit/detail, schema completo para create
   const schema = mode === "create" ? procedimientoFormSchema : modalEditSchema;
@@ -116,7 +117,9 @@ export function ProcedimientoFormDialog({
     defaultValues: buildInitialValues(procedimientoActivo, entidades),
   });
 
-  const tarifaForm = useForm<Pick<TarifaDraft, "entidadId" | "precio" | "nota">>({
+  const tarifaForm = useForm<
+    Pick<TarifaDraft, "entidadId" | "precio" | "nota">
+  >({
     defaultValues: {
       entidadId: "",
       precio: 0,
@@ -144,7 +147,9 @@ export function ProcedimientoFormDialog({
 
   const handleAddTarifa = () => {
     const tarifaValues = tarifaForm.getValues();
-    const entidad = entidades.find((item) => item.id === tarifaValues.entidadId);
+    const entidad = entidades.find(
+      (item) => item.id === tarifaValues.entidadId,
+    );
 
     if (!entidad) {
       toast.error("Selecciona una entidad válida");
@@ -181,32 +186,6 @@ export function ProcedimientoFormDialog({
   const handleSubmit = form.handleSubmit(async (values) => {
     setIsSaving(true);
     try {
-      const conflicts = await procedimientosService.checkUniqueFields(
-        values.codigo_interno,
-        values.nombre_interno,
-        procedimiento?.id,
-      );
-
-      if (conflicts.codigoDuplicado) {
-        form.setError("codigo_interno", {
-          type: "manual",
-          message: "El código interno ya existe",
-        });
-      }
-
-      if (conflicts.nombreDuplicado) {
-        form.setError("nombre_interno", {
-          type: "manual",
-          message: "El nombre interno ya existe",
-        });
-      }
-
-      if (conflicts.codigoDuplicado || conflicts.nombreDuplicado) {
-        toast.error("Hay campos duplicados, revisa el formulario");
-        return;
-      }
-
-      // Construir `ProcedimientoFormValues` consistente para la API
       let dataToSave: ProcedimientoFormValues;
 
       if (mode === "edit" && procedimientoActivo) {
@@ -214,14 +193,16 @@ export function ProcedimientoFormDialog({
           codigo_interno: values.codigo_interno,
           nombre_interno: values.nombre_interno,
           detalle: values.detalle ?? "",
-          cod_servicio: procedimientoActivo.servicio_data?.codigo ?? values.cod_servicio ?? "",
-          cups: procedimientoActivo.cups_data?.cups
-            ? String(procedimientoActivo.cups_data.cups)
-            : values.cups ?? "",
+          cod_servicio:
+            procedimientoActivo.servicioHabilitado?.codigo ??
+            values.cod_servicio ??
+            "",
+          cups: procedimientoActivo.cups?.cups
+            ? String(procedimientoActivo.cups.cups)
+            : (values.cups ?? ""),
           tarifas: values.tarifas ?? [],
         };
       } else {
-        // create mode: valores ya cumplen con ProcedimientoFormValues
         dataToSave = {
           codigo_interno: values.codigo_interno,
           nombre_interno: values.nombre_interno,
@@ -232,7 +213,10 @@ export function ProcedimientoFormDialog({
         };
       }
 
-      const result = await procedimientosService.saveProcedimiento(dataToSave, procedimiento?.id);
+      await procedimientosService.saveProcedimiento(
+        dataToSave,
+        procedimiento?.id,
+      );
 
       toast.success(
         mode === "create"
@@ -241,7 +225,6 @@ export function ProcedimientoFormDialog({
       );
       onSaved?.();
       onOpenChange(false);
-      return result;
     } catch (error) {
       console.error("Error saving procedimiento:", error);
       toast.error("No se pudo guardar el procedimiento");
@@ -272,38 +255,52 @@ export function ProcedimientoFormDialog({
 
         <form className="space-y-6" onSubmit={handleSubmit}>
           <section className="space-y-4 rounded-md">
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="codigo_interno">Código interno</Label>
-                <Input
-                  id="codigo_interno"
-                  {...form.register("codigo_interno")}
-                  disabled={readOnly}
-                  aria-invalid={Boolean(codigoInternoError)}
-                  className={codigoInternoError ? "border-yellow-500 bg-yellow-50/30" : undefined}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="nombre_interno">Nombre interno</Label>
-                <Input
-                  id="nombre_interno"
-                  {...form.register("nombre_interno")}
-                  disabled={readOnly}
-                  aria-invalid={Boolean(nombreInternoError)}
-                  className={nombreInternoError ? "border-yellow-500 bg-yellow-50/30" : undefined}
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="codigo_interno">Código interno</Label>
+              <Input
+                id="codigo_interno"
+                {...form.register("codigo_interno")}
+                disabled={readOnly}
+                aria-invalid={Boolean(codigoInternoError)}
+                className={
+                  codigoInternoError
+                    ? "border-yellow-500 bg-yellow-50/30"
+                    : undefined
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="nombre_interno">Nombre interno</Label>
+              <Input
+                id="nombre_interno"
+                {...form.register("nombre_interno")}
+                disabled={readOnly}
+                aria-invalid={Boolean(nombreInternoError)}
+                className={
+                  nombreInternoError
+                    ? "border-yellow-500 bg-yellow-50/30"
+                    : undefined
+                }
+              />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="detalle">Descripción</Label>
-              <Textarea id="detalle" rows={3} {...form.register("detalle")} disabled={readOnly} />
+              <Textarea
+                id="detalle"
+                rows={3}
+                {...form.register("detalle")}
+                disabled={readOnly}
+              />
             </div>
           </section>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               {readOnly ? "Cerrar" : "Cancelar"}
             </Button>
             {!readOnly ? (
@@ -318,13 +315,20 @@ export function ProcedimientoFormDialog({
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Agregar tarifa</DialogTitle>
-              <DialogDescription>Valida la entidad y el valor antes de agregarla a la lista.</DialogDescription>
+              <DialogDescription>
+                Valida la entidad y el valor antes de agregarla a la lista.
+              </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <Label>Entidad</Label>
-                <Select value={tarifaForm.watch("entidadId")} onValueChange={(value) => tarifaForm.setValue("entidadId", value)}>
+                <Select
+                  value={tarifaForm.watch("entidadId")}
+                  onValueChange={(value) =>
+                    tarifaForm.setValue("entidadId", value)
+                  }
+                >
                   <SelectTrigger className="border border-slate-200">
                     <SelectValue placeholder="Seleccionar entidad" />
                   </SelectTrigger>
@@ -340,7 +344,13 @@ export function ProcedimientoFormDialog({
 
               <div className="space-y-1.5">
                 <Label htmlFor="precio">Precio</Label>
-                <Input id="precio" type="number" min={0} step={1} {...tarifaForm.register("precio", { valueAsNumber: true })} />
+                <Input
+                  id="precio"
+                  type="number"
+                  min={0}
+                  step={1}
+                  {...tarifaForm.register("precio", { valueAsNumber: true })}
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -350,7 +360,11 @@ export function ProcedimientoFormDialog({
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setTarifaDialogOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setTarifaDialogOpen(false)}
+              >
                 Cancelar
               </Button>
               <Button type="button" onClick={handleAddTarifa}>

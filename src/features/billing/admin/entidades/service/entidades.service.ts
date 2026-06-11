@@ -1,441 +1,159 @@
-import { supabase } from "@/shared/lib/supabase/client";
+import { axiosClient, ApiError } from "@/shared/services/httpClient";
+import { ENDPOINTS } from "@/shared/lib/api/config";
 import type {
   Entidad,
   EntidadListResponse,
-  TipoUsuario,
   ResponsabilidadTributaria,
-  Municipio,
-  ZonaTerritorial,
-  Departamento,
 } from "../types/entidades.types";
 
+interface SpringPage<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+}
+
 export const entidadesService = {
-  // ─── Obtener datos para formularios ─────────────────────────────────────
-  
-  async getTiposUsuario(): Promise<TipoUsuario[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("tipo_usuario")
-      .select("cod, descripcion")
-      .order("descripcion", { ascending: true });
-
-    if (error) {
-      console.error("Error fetching tipos de usuario:", error);
-      return [];
-    }
-
-    return (data ?? []) as TipoUsuario[];
-  },
-
-  async getDepartamentos(): Promise<Departamento[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("departamento")
-      .select(
-        `
-        codigo,
-        nombre,
-        municipio(cod, nombre, cod_departamento)
-        `
-      )
-      .order("nombre", { ascending: true });
-
-    if (error) {
-      console.error("Error fetching departamentos:", error);
-      return [];
-    }
-
-    return (data ?? []).map((dept: any) => ({
-      codigo: dept.codigo,
-      nombre: dept.nombre,
-      municipios: Array.isArray(dept.municipio) ? dept.municipio : [dept.municipio],
-    })) as Departamento[];
-  },
-
-  async getMunicipios(): Promise<Municipio[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("municipio")
-      .select("cod, nombre, cod_departamento")
-      .order("nombre", { ascending: true });
-
-    if (error) {
-      console.error("Error fetching municipios:", error);
-      return [];
-    }
-
-    return (data ?? []) as Municipio[];
-  },
-
-  async getZonasTerritoriales(): Promise<ZonaTerritorial[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("zonas_territoriales")
-      .select("cod, descripcion")
-      .order("descripcion", { ascending: true });
-
-    if (error) {
-      console.error("Error fetching zonas territoriales:", error);
-      return [];
-    }
-
-    return (data ?? []) as ZonaTerritorial[];
-  },
 
   async getResponsabilidadesTributarias(): Promise<ResponsabilidadTributaria[]> {
-    const { data, error } = await supabase
-      .schema("facturacion")
-      .from("tipo_responsabilidad_tributaria")
-      .select("codigo, descripcion")
-      .order("descripcion", { ascending: true });
-
-    if (error) {
+    try {
+      const { data } = await axiosClient.get<ResponsabilidadTributaria[]>(
+        ENDPOINTS.catalogos.responsabilidadesTributarias,
+      );
+      return data ?? [];
+    } catch (error) {
       console.error("Error fetching responsabilidades tributarias:", error);
       return [];
     }
-
-    return (data ?? []) as ResponsabilidadTributaria[];
   },
 
-  // ─── CRUD de Entidades ─────────────────────────────────────────────────
-
   async getEntidades(page: number, pageSize: number): Promise<EntidadListResponse> {
-    const pageStart = page * pageSize;
-    const pageEnd = pageStart + pageSize - 1;
-
-    const { data, error, count } = await supabase
-      .schema("core")
-      .from("entidades")
-      .select(
-        `
-          id,
-          num_identificacion,
-          digito_verificacion,
-          razon_social,
-          id_tipo_usuario,
-          cod_responsabilidad_tributaria,
-          tipo_facturacion,
-          esta_activo,
-          id_direccion,
-          id_contacto,
-          tipo_usuario:id_tipo_usuario(cod, descripcion),
-          direccion:id_direccion(cod_municipio, cod_zona_territorial, detalle, barrio),
-          contacto:id_contacto(email, telefono)
-        `,
-        { count: "exact" },
-      )
-      .neq("razon_social", "PARTICULAR")
-      .order("razon_social", { ascending: true })
-      .range(pageStart, pageEnd);
-
-    if (error) {
+    try {
+      const { data } = await axiosClient.get<SpringPage<Entidad>>(
+        ENDPOINTS.entidades.list,
+        { params: { page, size: pageSize } },
+      );
+      return {
+        content: data.content ?? [],
+        totalElements: data.totalElements ?? 0,
+      };
+    } catch (error) {
       console.error("Error fetching entidades:", error);
-      return { items: [], total: 0 };
+      return { content: [], totalElements: 0 };
     }
-
-    const entidades: Entidad[] = (data ?? []).map((item: any) => ({
-      id: item.id,
-      num_identificacion: item.num_identificacion,
-      digito_verificacion: item.digito_verificacion,
-      razon_social: item.razon_social,
-      id_tipo_usuario: item.id_tipo_usuario,
-      cod_responsabilidad_tributaria: item.cod_responsabilidad_tributaria,
-      tipo_facturacion: item.tipo_facturacion,
-      esta_activo: item.esta_activo,
-      id_direccion: item.id_direccion,
-      id_contacto: item.id_contacto,
-      tipo_usuario: Array.isArray(item.tipo_usuario) ? item.tipo_usuario[0] : item.tipo_usuario,
-      direccion: Array.isArray(item.direccion) ? item.direccion[0] : item.direccion,
-      contacto: Array.isArray(item.contacto) ? item.contacto[0] : item.contacto,
-    }));
-
-    return {
-      items: entidades,
-      total: count ?? 0,
-    };
   },
 
   async getEntidadById(entidadId: string): Promise<Entidad | null> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("entidades")
-      .select(
-        `
-          id,
-          num_identificacion,
-          digito_verificacion,
-          razon_social,
-          id_tipo_usuario,
-          cod_responsabilidad_tributaria,
-          tipo_facturacion,
-          esta_activo,
-          id_direccion,
-          id_contacto,
-          tipo_usuario:id_tipo_usuario(cod, descripcion),
-          direccion:id_direccion(cod_municipio, cod_zona_territorial, detalle, barrio),
-          contacto:id_contacto(email, telefono)
-        `,
-      )
-      .eq("id", entidadId)
-      .single();
-
-    if (error) {
+    try {
+      const { data } = await axiosClient.get<Entidad>(ENDPOINTS.entidades.get(entidadId));
+      return data;
+    } catch (error) {
       console.error("Error fetching entidad by id:", error);
       return null;
     }
-
-    return {
-      id: data.id,
-      num_identificacion: data.num_identificacion,
-      digito_verificacion: data.digito_verificacion,
-      razon_social: data.razon_social,
-      id_tipo_usuario: data.id_tipo_usuario,
-      cod_responsabilidad_tributaria: data.cod_responsabilidad_tributaria,
-      tipo_facturacion: data.tipo_facturacion,
-      esta_activo: data.esta_activo,
-      id_direccion: data.id_direccion,
-      id_contacto: data.id_contacto,
-      tipo_usuario: Array.isArray(data.tipo_usuario) ? data.tipo_usuario[0] : data.tipo_usuario,
-      direccion: Array.isArray(data.direccion) ? data.direccion[0] : data.direccion,
-      contacto: Array.isArray(data.contacto) ? data.contacto[0] : data.contacto,
-    };
   },
-
-  // ─── Crear datos relacionados ───────────────────────────────────────────
-
-  async createContacto(contacto: {
-    email?: string;
-    telefono?: string;
-  }): Promise<string | null> {
-    // Trimear valores primero
-    const trimmedContacto = {
-      email: contacto.email?.trim(),
-      telefono: contacto.telefono?.trim(),
-    };
-
-    // Filtrar vacíos
-    const payload = Object.fromEntries(
-      Object.entries(trimmedContacto).filter(([, value]) => value !== undefined && value !== ""),
-    );
-
-    if (Object.keys(payload).length === 0) {
-      return null;
-    }
-
-    const { data, error } = await supabase
-      .schema("core")
-      .from("contacto")
-      .insert(payload)
-      .select("id")
-      .single();
-
-    if (error) {
-      console.error("Error creating contacto:", error);
-      throw error;
-    }
-
-    return data?.id ?? null;
-  },
-
-  async createDireccion(direccion: {
-    cod_municipio?: string;
-    cod_zona_territorial?: string;
-    detalle?: string;
-    barrio?: string;
-  }): Promise<string | null> {
-    // Trimear valores primero
-    const trimmedDireccion = {
-      cod_municipio: direccion.cod_municipio?.trim(),
-      cod_zona_territorial: direccion.cod_zona_territorial?.trim(),
-      detalle: direccion.detalle?.trim(),
-      barrio: direccion.barrio?.trim(),
-    };
-
-    // Filtrar vacíos
-    const payload = Object.fromEntries(
-      Object.entries(trimmedDireccion).filter(([, value]) => value !== undefined && value !== ""),
-    );
-
-    if (!payload.cod_municipio) {
-      return null;
-    }
-
-    const { data, error } = await supabase
-      .schema("core")
-      .from("direccion")
-      .insert(payload)
-      .select("id")
-      .single();
-
-    if (error) {
-      console.error("Error creating direccion:", error);
-      throw error;
-    }
-
-    return data?.id ?? null;
-  },
-
-  // ─── Crear entidad ─────────────────────────────────────────────────────
 
   async createEntidad(values: {
     num_identificacion: string;
     digito_verificacion?: string;
     razon_social: string;
-    id_tipo_usuario?: string | null;
-    cod_responsabilidad_tributaria?: string | null;
+    id_tipo_usuario?: string;
+    cod_responsabilidad_tributaria?: string;
     tipo_facturacion: "POR_SESION" | "ACUMULADO";
-    id_direccion?: string | null;
-    id_contacto?: string | null;
+    cod_municipio?: string;
+    cod_zona_territorial?: string;
+    detalle?: string;
+    barrio?: string;
+    email?: string;
+    telefono?: string;
   }): Promise<string> {
-    const payload = {
-      num_identificacion: values.num_identificacion.trim(),
-      digito_verificacion: values.digito_verificacion?.trim() ?? null,
-      razon_social: values.razon_social.trim(),
-      id_tipo_usuario: values.id_tipo_usuario || null,
-      cod_responsabilidad_tributaria: values.cod_responsabilidad_tributaria || null,
-      tipo_facturacion: values.tipo_facturacion,
-      id_direccion: values.id_direccion || null,
-      id_contacto: values.id_contacto || null,
-    };
+    try {
+      const payload: Record<string, unknown> = {
+        numIdentificacion: values.num_identificacion.trim(),
+        razonSocial: values.razon_social.trim(),
+        tipoFacturacion: values.tipo_facturacion,
+      };
 
-    const { data, error } = await supabase
-      .schema("core")
-      .from("entidades")
-      .insert(payload)
-      .select("id")
-      .single();
+      if (values.digito_verificacion?.trim()) payload.digitoVerificacion = values.digito_verificacion.trim();
+      if (values.id_tipo_usuario) payload.idTipoUsuario = values.id_tipo_usuario;
+      if (values.cod_responsabilidad_tributaria) payload.codResponsabilidadTributaria = values.cod_responsabilidad_tributaria;
+      if (values.cod_municipio) payload.codMunicipio = values.cod_municipio;
+      if (values.cod_zona_territorial) payload.codZonaTerritorial = values.cod_zona_territorial;
+      if (values.detalle?.trim()) payload.direccionDetalle = values.detalle.trim();
+      if (values.barrio?.trim()) payload.barrio = values.barrio.trim();
+      if (values.email?.trim()) payload.email = values.email.trim();
+      if (values.telefono?.trim()) payload.telefono = values.telefono.trim();
 
-    if (error) {
-      console.error("Error creating entidad:", error);
-      throw error;
+      const { data } = await axiosClient.post<Entidad>(ENDPOINTS.entidades.create, payload);
+      return data.id;
+    } catch (error: any) {
+      if (error instanceof ApiError && error.validationErrors?.length) {
+        const fields = error.validationErrors.map((e) => e.field).join(", ");
+        throw new ApiError(error.status, `Campos requeridos faltantes: ${fields}`);
+      }
+      const message = error?.message ?? "Error al crear entidad";
+      const status = error instanceof ApiError ? error.status : (error?.response?.status ?? 500);
+      throw new ApiError(status, message);
     }
-
-    return data?.id ?? "";
   },
-
-  // ─── Actualizar entidad ────────────────────────────────────────────────
 
   async updateEntidad(
     entidadId: string,
-    updates: {
+    values: {
       num_identificacion?: string;
       digito_verificacion?: string;
       razon_social?: string;
-      id_tipo_usuario?: string | null;
-      cod_responsabilidad_tributaria?: string | null;
+      id_tipo_usuario?: string;
+      cod_responsabilidad_tributaria?: string;
       tipo_facturacion?: "POR_SESION" | "ACUMULADO";
-      id_direccion?: string | null;
-      id_contacto?: string | null;
-    },
-  ): Promise<void> {
-    const payload: any = {};
-
-    if (updates.num_identificacion !== undefined) {
-      payload.num_identificacion = updates.num_identificacion.trim();
-    }
-    if (updates.digito_verificacion !== undefined) {
-      payload.digito_verificacion = updates.digito_verificacion?.trim() ?? null;
-    }
-    if (updates.razon_social !== undefined) {
-      payload.razon_social = updates.razon_social.trim();
-    }
-    if (updates.id_tipo_usuario !== undefined) {
-      payload.id_tipo_usuario = updates.id_tipo_usuario || null;
-    }
-    if (updates.cod_responsabilidad_tributaria !== undefined) {
-      payload.cod_responsabilidad_tributaria = updates.cod_responsabilidad_tributaria || null;
-    }
-    if (updates.tipo_facturacion !== undefined) {
-      payload.tipo_facturacion = updates.tipo_facturacion;
-    }
-    if (updates.id_direccion !== undefined) {
-      payload.id_direccion = updates.id_direccion || null;
-    }
-    if (updates.id_contacto !== undefined) {
-      payload.id_contacto = updates.id_contacto || null;
-    }
-
-    const { error } = await supabase
-      .schema("core")
-      .from("entidades")
-      .update(payload)
-      .eq("id", entidadId);
-
-    if (error) {
-      console.error("Error updating entidad:", error);
-      throw error;
-    }
-  },
-
-  // ─── Activar / desactivar entidad ──────────────────────────────────────
-
-  async toggleEntidadActivo(entidadId: string, activo: boolean): Promise<void> {
-    const { error } = await supabase
-      .schema("core")
-      .from("entidades")
-      .update({ esta_activo: activo })
-      .eq("id", entidadId);
-
-    if (error) {
-      console.error("Error toggling entidad activo:", error);
-      throw error;
-    }
-  },
-
-  async updateContacto(
-    contactoId: string,
-    values: { email?: string; telefono?: string },
-  ): Promise<void> {
-    const trimmedValues = {
-      email: values.email?.trim(),
-      telefono: values.telefono?.trim(),
-    };
-    const payload = Object.fromEntries(
-      Object.entries(trimmedValues).filter(([, value]) => value !== undefined && value !== ""),
-    );
-    if (Object.keys(payload).length === 0) return;
-
-    const { error } = await supabase
-      .schema("core")
-      .from("contacto")
-      .update(payload)
-      .eq("id", contactoId);
-
-    if (error) {
-      console.error("Error updating contacto:", error);
-      throw error;
-    }
-  },
-
-  async updateDireccion(
-    direccionId: string,
-    values: {
       cod_municipio?: string;
       cod_zona_territorial?: string;
       detalle?: string;
       barrio?: string;
+      email?: string;
+      telefono?: string;
     },
   ): Promise<void> {
-    const trimmedValues = {
-      cod_municipio: values.cod_municipio?.trim(),
-      cod_zona_territorial: values.cod_zona_territorial?.trim(),
-      detalle: values.detalle?.trim(),
-      barrio: values.barrio?.trim(),
-    };
-    const payload = Object.fromEntries(
-      Object.entries(trimmedValues).filter(([, value]) => value !== undefined && value !== ""),
-    );
-    if (Object.keys(payload).length === 0) return;
+    try {
+      const setIf = (key: string, value: string | undefined, transform?: (v: string) => string) => {
+        const v = (value ?? "").trim();
+        if (v) payload[key] = transform ? transform(v) : v;
+      };
 
-    const { error } = await supabase
-      .schema("core")
-      .from("direccion")
-      .update(payload)
-      .eq("id", direccionId);
+      const payload: Record<string, unknown> = {};
 
-    if (error) {
-      console.error("Error updating direccion:", error);
-      throw error;
+      setIf("numIdentificacion", values.num_identificacion);
+      setIf("digitoVerificacion", values.digito_verificacion);
+      setIf("razonSocial", values.razon_social);
+      setIf("tipoFacturacion", values.tipo_facturacion);
+      setIf("idTipoUsuario", values.id_tipo_usuario);
+      setIf("codResponsabilidadTributaria", values.cod_responsabilidad_tributaria);
+      setIf("codMunicipio", values.cod_municipio);
+      setIf("codZonaTerritorial", values.cod_zona_territorial);
+      setIf("direccionDetalle", values.detalle);
+      setIf("barrio", values.barrio);
+      setIf("email", values.email);
+      setIf("telefono", values.telefono);
+
+      await axiosClient.put(ENDPOINTS.entidades.update(entidadId), payload);
+    } catch (error: any) {
+      if (error instanceof ApiError && error.validationErrors?.length) {
+        const fields = error.validationErrors.map((e) => e.field).join(", ");
+        throw new ApiError(error.status, `Campos requeridos faltantes: ${fields}`);
+      }
+      const message = error?.message ?? "Error al actualizar entidad";
+      const status = error instanceof ApiError ? error.status : (error?.response?.status ?? 500);
+      throw new ApiError(status, message);
+    }
+  },
+
+  async toggleEntidadActivo(entidadId: string): Promise<void> {
+    try {
+      await axiosClient.put(ENDPOINTS.entidades.toggleActivo(entidadId));
+    } catch (error: any) {
+      const message = error?.response?.data?.message ?? error?.message ?? "Error al cambiar estado de la entidad";
+      throw new ApiError(error?.response?.status ?? 500, message);
     }
   },
 };

@@ -12,8 +12,6 @@ import {
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
-  FormMessage,
   Label,
   Button,
   Popover,
@@ -45,6 +43,11 @@ type EntidadFormProps = {
   zonasTerritoriales: ZonaTerritorial[];
 };
 
+function fieldError(form: UseFormReturn<any>, name: string): string {
+  if (!form.formState.isSubmitted) return "";
+  return form.formState.errors[name] ? "border-yellow-500 bg-yellow-50/30" : "";
+}
+
 export function EntidadForm({
   form,
   mode,
@@ -69,15 +72,15 @@ export function EntidadForm({
             name="num_identificacion"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>NIT *</FormLabel>
+                <Label>NIT *</Label>
                 <FormControl>
                   <Input
                     placeholder="Ej: 1234567890"
                     disabled={mode === "edit"}
+                    className={cn(fieldError(form, "num_identificacion"))}
                     {...field}
                   />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -87,11 +90,14 @@ export function EntidadForm({
             name="digito_verificacion"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Dígito de Verificación</FormLabel>
+                <Label>Dígito de Verificación</Label>
                 <FormControl>
-                  <Input placeholder="Ej: 5" {...field} />
+                  <Input
+                    placeholder="Ej: 5"
+                    className={cn(fieldError(form, "digito_verificacion"))}
+                    {...field}
+                  />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -101,10 +107,10 @@ export function EntidadForm({
             name="id_tipo_usuario"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Tipo de afiliados</FormLabel>
+                <Label>Tipo de afiliados</Label>
                 <Select value={field.value ?? ""} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger>
+                    <SelectTrigger className={cn(fieldError(form, "id_tipo_usuario"))}>
                       <SelectValue placeholder="Selecciona un tipo" />
                     </SelectTrigger>
                   </FormControl>
@@ -116,7 +122,6 @@ export function EntidadForm({
                     ))}
                   </SelectContent>
                 </Select>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -126,11 +131,14 @@ export function EntidadForm({
             name="razon_social"
             render={({ field }) => (
               <FormItem className="col-span-2">
-                <FormLabel>Razón Social *</FormLabel>
+                <Label>Razón Social *</Label>
                 <FormControl>
-                  <Input placeholder="Nombre de la entidad" {...field} />
+                  <Input
+                    placeholder="Nombre de la entidad"
+                    className={cn(fieldError(form, "razon_social"))}
+                    {...field}
+                  />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -140,10 +148,10 @@ export function EntidadForm({
             name="cod_responsabilidad_tributaria"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Resp. Tributaria</FormLabel>
+                <Label>Resp. Tributaria</Label>
                 <Select value={field.value ?? ""} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger>
+                    <SelectTrigger className={cn(fieldError(form, "cod_responsabilidad_tributaria"))}>
                       <SelectValue placeholder="Selecciona" />
                     </SelectTrigger>
                   </FormControl>
@@ -155,7 +163,6 @@ export function EntidadForm({
                     ))}
                   </SelectContent>
                 </Select>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -165,10 +172,10 @@ export function EntidadForm({
             name="tipo_facturacion"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Tipo Facturación *</FormLabel>
+                <Label>Tipo Facturación *</Label>
                 <Select value={field.value ?? ""} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger>
+                    <SelectTrigger className={cn(fieldError(form, "tipo_facturacion"))}>
                       <SelectValue placeholder="Selecciona" />
                     </SelectTrigger>
                   </FormControl>
@@ -177,7 +184,6 @@ export function EntidadForm({
                     <SelectItem value="POR_SESION">Por Sesión</SelectItem>
                   </SelectContent>
                 </Select>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -198,14 +204,14 @@ export function EntidadForm({
               const selectedDept = departamentos.find((d) => d.codigo === field.value);
               return (
                 <FormItem>
-                  <FormLabel>Departamento</FormLabel>
+                  <Label>Departamento</Label>
                   <Popover open={departamentoPickerOpen} onOpenChange={setDepartamentoPickerOpen}>
                     <PopoverTrigger asChild>
                       <Button
                         variant="outline"
                         role="combobox"
                         aria-expanded={departamentoPickerOpen}
-                        className="w-full justify-between"
+                        className={cn("w-full justify-between", fieldError(form, "cod_departamento"))}
                       >
                         <span className="truncate">
                           {selectedDept?.nombre || "Seleccionar"}
@@ -249,7 +255,6 @@ export function EntidadForm({
                       </Command>
                     </PopoverContent>
                   </Popover>
-                  <FormMessage />
                 </FormItem>
               );
             }}
@@ -267,7 +272,7 @@ export function EntidadForm({
 
               return (
                 <FormItem>
-                  <FormLabel>Municipio</FormLabel>
+                  <Label>Municipio</Label>
                   <Popover open={municipioPickerOpen} onOpenChange={setMunicipioPickerOpen}>
                     <PopoverTrigger asChild>
                       <Button
@@ -275,7 +280,7 @@ export function EntidadForm({
                         role="combobox"
                         aria-expanded={municipioPickerOpen}
                         disabled={!selectedDeptCode}
-                        className="w-full justify-between"
+                        className={cn("w-full justify-between", fieldError(form, "cod_municipio"))}
                       >
                         <span className="truncate">
                           {selectedMun?.nombre ||
@@ -321,7 +326,6 @@ export function EntidadForm({
                       </Command>
                     </PopoverContent>
                   </Popover>
-                  <FormMessage />
                 </FormItem>
               );
             }}
@@ -332,10 +336,10 @@ export function EntidadForm({
             name="cod_zona_territorial"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Zona Territorial</FormLabel>
+                <Label>Zona Territorial</Label>
                 <Select value={field.value ?? ""} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger>
+                    <SelectTrigger className={cn(fieldError(form, "cod_zona_territorial"))}>
                       <SelectValue placeholder="Selecciona zona" />
                     </SelectTrigger>
                   </FormControl>
@@ -347,7 +351,6 @@ export function EntidadForm({
                     ))}
                   </SelectContent>
                 </Select>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -357,14 +360,14 @@ export function EntidadForm({
             name="detalle"
             render={({ field }) => (
               <FormItem className="col-span-2">
-                <FormLabel>Dirección</FormLabel>
+                <Label>Dirección</Label>
                 <FormControl>
                   <Input
                     placeholder="Calle, número, apto"
+                    className={cn(fieldError(form, "detalle"))}
                     {...field}
                   />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -374,14 +377,14 @@ export function EntidadForm({
             name="barrio"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Barrio</FormLabel>
+                <Label>Barrio</Label>
                 <FormControl>
                   <Input
                     placeholder="Nombre del barrio"
+                    className={cn(fieldError(form, "barrio"))}
                     {...field}
                   />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -399,15 +402,15 @@ export function EntidadForm({
             name="email"
             render={({ field }) => (
               <FormItem className="col-span-2">
-                <FormLabel>Email</FormLabel>
+                <Label>Email</Label>
                 <FormControl>
                   <Input
                     type="email"
                     placeholder="contacto@entidad.com"
+                    className={cn(fieldError(form, "email"))}
                     {...field}
                   />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -417,14 +420,14 @@ export function EntidadForm({
             name="telefono"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Teléfono</FormLabel>
+                <Label>Teléfono</Label>
                 <FormControl>
                   <Input
                     placeholder="Número de teléfono"
+                    className={cn(fieldError(form, "telefono"))}
                     {...field}
                   />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />

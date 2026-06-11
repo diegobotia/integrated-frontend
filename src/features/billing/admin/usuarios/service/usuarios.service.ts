@@ -1,103 +1,50 @@
-import { supabase } from "@/shared/lib/supabase/client";
-import { resetPasswordAction } from "../actions/usuarios.actions";
+import { axiosClient, ApiError } from "@/shared/services/httpClient";
+import { ENDPOINTS } from "@/shared/lib/api/config";
 import type { Usuario, UsuarioListResponse, Rol } from "../types/usuarios.types";
+
+interface SpringPage<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+}
 
 export const usuariosService = {
   async getRoles(): Promise<Rol[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("roles")
-      .select("id, nombre, descripcion")
-      .order("nombre", { ascending: true });
-
-    if (error) {
+    try {
+      const { data } = await axiosClient.get<Rol[]>(ENDPOINTS.catalogos.roles);
+      return data ?? [];
+    } catch (error) {
       console.error("Error fetching roles:", error);
       return [];
     }
-
-    return (data ?? []) as Rol[];
   },
 
   async getUsuarios(page: number, pageSize: number): Promise<UsuarioListResponse> {
-    const pageStart = page * pageSize;
-    const pageEnd = pageStart + pageSize - 1;
-
-    const { data, error, count } = await supabase
-      .schema("core")
-      .from("profiles")
-      .select(
-        `
-          id,
-          name,
-          email,
-          role_id,
-          rol:role_id(id, nombre, descripcion),
-          password_change_required,
-          esta_activo,
-          created_at
-        `,
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range(pageStart, pageEnd);
-
-    if (error) {
+    try {
+      const { data } = await axiosClient.get<SpringPage<Usuario>>(
+        ENDPOINTS.usuarios.list,
+        { params: { page, size: pageSize } },
+      );
+      return {
+        content: data.content ?? [],
+        totalElements: data.totalElements ?? 0,
+      };
+    } catch (error) {
       console.error("Error fetching usuarios:", error);
-      return { items: [], total: 0 };
+      return { content: [], totalElements: 0 };
     }
-
-    // Normalizar los datos
-    const usuarios: Usuario[] = (data ?? []).map((profile: any) => ({
-      id: profile.id,
-      email: profile.email ?? "",
-      name: profile.name,
-      role_id: profile.role_id,
-      rol: Array.isArray(profile.rol) ? profile.rol[0] : profile.rol,
-      password_change_required: profile.password_change_required ?? false,
-      esta_activo: profile.esta_activo ?? true,
-      created_at: profile.created_at,
-    }));
-
-    return {
-      items: usuarios,
-      total: count ?? 0,
-    };
   },
 
   async getUsuarioById(userId: string): Promise<Usuario | null> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("profiles")
-      .select(
-        `
-          id,
-          email,
-          name,
-          role_id,
-          rol:role_id(id, nombre, descripcion),
-          password_change_required,
-          esta_activo,
-          created_at
-        `,
-      )
-      .eq("id", userId)
-      .single();
-
-    if (error) {
+    try {
+      const { data } = await axiosClient.get<Usuario>(ENDPOINTS.usuarios.get(userId));
+      return data;
+    } catch (error) {
       console.error("Error fetching usuario by id:", error);
       return null;
     }
-
-    return {
-      id: data.id,
-      email: data.email ?? "",
-      name: data.name,
-      role_id: data.role_id,
-      rol: Array.isArray(data.rol) ? data.rol[0] : data.rol,
-      password_change_required: data.password_change_required ?? false,
-      esta_activo: data.esta_activo ?? true,
-      created_at: data.created_at,
-    };
   },
 
   async saveUsuarioProfile(
@@ -105,58 +52,52 @@ export const usuariosService = {
       email: string;
       name: string;
       role_id: string;
+      password?: string;
       password_change_required?: boolean;
+      nombre?: string;
+      apellido?: string;
+      numDoc?: string;
+      tipoDoc?: string;
+      registro?: string;
+      especialidad?: string;
     },
     userId?: string,
   ): Promise<string> {
-    const payload = {
-      email: values.email.trim(),
-      name: values.name.trim(),
-      role_id: values.role_id,
-      password_change_required: values.password_change_required ?? false,
-    } as any;
+    try {
+      if (userId) {
+        const payload: Record<string, unknown> = {};
+        if (values.name) payload.name = values.name.trim();
+        if (values.role_id) payload.roleId = values.role_id;
 
-    // When updating an existing profile, avoid overwriting the email
-    // with an empty string. If caller provided an empty email, remove
-    // the key so the upsert keeps the existing value.
-    if (userId && (!payload.email || payload.email === "")) {
-      delete payload.email;
-    }
-
-    // If a userId is provided, upsert the profile using that id so it links to auth.users
-    if (userId) {
-      const upsertPayload = { id: userId, ...payload };
-      const { error } = await supabase
-        .schema("core")
-        .from("profiles")
-        .upsert(upsertPayload);
-
-      if (error) {
-        console.error("Error upserting usuario profile:", error);
-        throw error;
+        const { data } = await axiosClient.put<Usuario>(
+          ENDPOINTS.usuarios.update(userId),
+          payload,
+        );
+        return data.id;
       }
 
-      return userId;
+      const payload: Record<string, unknown> = {
+        email: values.email.trim(),
+        name: values.name.trim(),
+        roleId: values.role_id,
+        password: (values.password ?? "").trim(),
+      };
+
+      if (values.nombre?.trim()) payload.medicoNombre = values.nombre.trim();
+      if (values.apellido?.trim()) payload.medicoApellido = values.apellido.trim();
+      if (values.tipoDoc?.trim()) payload.tipoDoc = values.tipoDoc.trim();
+      if (values.numDoc?.trim()) payload.numDoc = values.numDoc.trim();
+      if (values.registro?.trim()) payload.registro = values.registro.trim();
+
+      const { data } = await axiosClient.post<Usuario>(
+        ENDPOINTS.usuarios.create,
+        payload,
+      );
+      return data.id;
+    } catch (error: any) {
+      const message = error?.response?.data?.message ?? error?.message ?? "Error al guardar usuario";
+      throw new ApiError(error?.response?.status ?? 500, message);
     }
-
-    // Insert new profile (id generated by DB)
-    const { data, error } = await supabase
-      .schema("core")
-      .from("profiles")
-      .insert(payload)
-      .select("id")
-      .single();
-
-    if (error) {
-      console.error("Error inserting usuario profile:", error);
-      throw error;
-    }
-
-    if (!data?.id) {
-      throw new Error("No se pudo obtener el ID del perfil insertado");
-    }
-
-    return data.id;
   },
 
   async updateUsuario(
@@ -167,32 +108,38 @@ export const usuariosService = {
       password_change_required?: boolean;
     },
   ): Promise<void> {
-    const { error } = await supabase
-      .schema("core")
-      .from("profiles")
-      .update(updates)
-      .eq("id", userId);
+    try {
+      const payload: Record<string, unknown> = {};
+      if (updates.name !== undefined) payload.name = updates.name;
+      if (updates.role_id !== undefined) payload.roleId = updates.role_id;
+      if (updates.password_change_required !== undefined) {
+        payload.passwordChangeRequired = updates.password_change_required;
+      }
 
-    if (error) {
-      console.error("Error updating usuario:", error);
-      throw error;
+      await axiosClient.put(ENDPOINTS.usuarios.update(userId), payload);
+    } catch (error: any) {
+      const message = error?.response?.data?.message ?? error?.message ?? "Error al actualizar usuario";
+      throw new ApiError(error?.response?.status ?? 500, message);
     }
   },
 
   async resetPasswordForUsuario(userId: string, tempPassword: string): Promise<void> {
-    await resetPasswordAction(userId, tempPassword);
+    try {
+      await axiosClient.put(ENDPOINTS.usuarios.resetPassword(userId), {
+        newPassword: tempPassword.trim(),
+      });
+    } catch (error: any) {
+      const message = error?.response?.data?.message ?? error?.message ?? "Error al resetear contraseña";
+      throw new ApiError(error?.response?.status ?? 500, message);
+    }
   },
 
-  async toggleUsuarioActivo(userId: string, activo: boolean): Promise<void> {
-    const { error } = await supabase
-      .schema("core")
-      .from("profiles")
-      .update({ esta_activo: activo })
-      .eq("id", userId);
-
-    if (error) {
-      console.error("Error toggling usuario activo:", error);
-      throw error;
+  async toggleUsuarioActivo(userId: string): Promise<void> {
+    try {
+      await axiosClient.put(ENDPOINTS.usuarios.toggleActivo(userId));
+    } catch (error: any) {
+      const message = error?.response?.data?.message ?? error?.message ?? "Error al cambiar estado del usuario";
+      throw new ApiError(error?.response?.status ?? 500, message);
     }
   },
 };

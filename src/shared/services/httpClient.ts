@@ -9,12 +9,16 @@ export interface ApiResponse<T> {
 }
 
 export class ApiError extends Error {
+  public readonly validationErrors?: Array<{ field: string; defaultMessage: string }>;
+
   constructor(
     public readonly status: number,
     message: string,
+    validationErrors?: Array<{ field: string; defaultMessage: string }>,
   ) {
     super(message);
     this.name = "ApiError";
+    this.validationErrors = validationErrors;
   }
 }
 
@@ -139,7 +143,7 @@ axiosClient.interceptors.response.use(
     // Extract default error message from Spring Boot backend
     const data = error.response?.data as any;
     const message = data?.message || data?.error || error.message || "Request failed";
-    const apiError = new ApiError(status || 500, message);
+    const apiError = new ApiError(status || 500, message, data?.errors);
     return Promise.reject(apiError);
   },
 );

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { entidadesService } from "../service/entidades.service";
+import { optionsService } from "@/shared/services/optionsService";
 
 export function useEntidadesList(page: number) {
   const entidadesQuery = useQuery({
@@ -9,17 +10,23 @@ export function useEntidadesList(page: number) {
 
   const tiposUsuarioQuery = useQuery({
     queryKey: ["tiposUsuario"],
-    queryFn: () => entidadesService.getTiposUsuario(),
+    queryFn: () => optionsService.getTiposUsuario(),
+    staleTime: Infinity,
+    gcTime: Infinity,
   });
 
   const departamentosQuery = useQuery({
-    queryKey: ["departamentos"],
-    queryFn: () => entidadesService.getDepartamentos(),
+    queryKey: ["departamentos-con-municipios"],
+    queryFn: () => optionsService.getDepartamentosConMunicipios(),
+    staleTime: Infinity,
+    gcTime: Infinity,
   });
 
-  const zonasTerritoralesQuery = useQuery({
-    queryKey: ["zonasTerritoriales"],
-    queryFn: () => entidadesService.getZonasTerritoriales(),
+  const zonasTerritorialesQuery = useQuery({
+    queryKey: ["zonas-territoriales"],
+    queryFn: () => optionsService.getZonasTerritoriales(),
+    staleTime: Infinity,
+    gcTime: Infinity,
   });
 
   const responsabilidadesQuery = useQuery({
@@ -27,33 +34,43 @@ export function useEntidadesList(page: number) {
     queryFn: () => entidadesService.getResponsabilidadesTributarias(),
   });
 
-  const visibleEntidades = entidadesQuery.data?.items ?? [];
-  const totalEntidades = entidadesQuery.data?.total ?? 0;
-  const pageCount = Math.ceil(totalEntidades / 10);
+  const visibleEntidades = entidadesQuery.data?.content ?? [];
+  const totalEntidades = entidadesQuery.data?.totalElements ?? 0;
+  const pageCount = Math.max(1, Math.ceil(totalEntidades / 10));
+
+  const departamentos = (departamentosQuery.data ?? []).map((dep) => ({
+    codigo: dep.codigo,
+    nombre: dep.nombre,
+    municipios: (dep.municipio ?? []).map((m) => ({
+      cod: m.cod,
+      nombre: m.nombre,
+      cod_departamento: dep.codigo,
+    })),
+  }));
 
   return {
     entidades: visibleEntidades,
     tiposUsuario: tiposUsuarioQuery.data ?? [],
-    departamentos: departamentosQuery.data ?? [],
-    zonasTerritoriales: zonasTerritoralesQuery.data ?? [],
+    departamentos,
+    zonasTerritoriales: zonasTerritorialesQuery.data ?? [],
     responsabilidadesTributarias: responsabilidadesQuery.data ?? [],
     isLoading:
       entidadesQuery.isLoading ||
       tiposUsuarioQuery.isLoading ||
       departamentosQuery.isLoading ||
-      zonasTerritoralesQuery.isLoading ||
+      zonasTerritorialesQuery.isLoading ||
       responsabilidadesQuery.isLoading,
     isError:
       entidadesQuery.isError ||
       tiposUsuarioQuery.isError ||
       departamentosQuery.isError ||
-      zonasTerritoralesQuery.isError ||
+      zonasTerritorialesQuery.isError ||
       responsabilidadesQuery.isError,
     isFetching:
       entidadesQuery.isFetching ||
       tiposUsuarioQuery.isFetching ||
       departamentosQuery.isFetching ||
-      zonasTerritoralesQuery.isFetching ||
+      zonasTerritorialesQuery.isFetching ||
       responsabilidadesQuery.isFetching,
     total: totalEntidades,
     page,
@@ -62,7 +79,7 @@ export function useEntidadesList(page: number) {
       entidadesQuery.refetch();
       tiposUsuarioQuery.refetch();
       departamentosQuery.refetch();
-      zonasTerritoralesQuery.refetch();
+      zonasTerritorialesQuery.refetch();
       responsabilidadesQuery.refetch();
     },
   };

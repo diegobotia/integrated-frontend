@@ -9,7 +9,7 @@ import { Button, Form } from "@/components/ui";
 import { Loader2 } from "lucide-react";
 import { entidadFormSchema } from "../../utils/validations/entidades.schemas";
 import { EntidadForm } from "../components/entidad-form";
-import { createEntidadAction } from "../../actions/entidades.actions";
+import { entidadesService } from "../../service/entidades.service";
 import { useEntidadesList } from "../../hooks/useEntidadesList";
 import type { EntidadFormValues } from "../../types/entidades.types";
 
@@ -33,7 +33,7 @@ export function EntidadCreatePage() {
       razon_social: "",
       id_tipo_usuario: "",
       cod_responsabilidad_tributaria: "",
-      tipo_facturacion: "ACUMULADO" as "POR_SESION" | "ACUMULADO",
+        tipo_facturacion: "" as string,
       cod_departamento: "",
       cod_municipio: "",
       cod_zona_territorial: "",
@@ -48,21 +48,21 @@ export function EntidadCreatePage() {
     setIsSaving(true);
     try {
       const cleanedValues: EntidadFormValues = {
-        num_identificacion: values.num_identificacion || "",
+        num_identificacion: values.num_identificacion,
         digito_verificacion: values.digito_verificacion || undefined,
-        razon_social: values.razon_social || "",
-        id_tipo_usuario: values.id_tipo_usuario || undefined,
-        cod_responsabilidad_tributaria: values.cod_responsabilidad_tributaria || undefined,
+        razon_social: values.razon_social,
+        id_tipo_usuario: values.id_tipo_usuario,
+        cod_responsabilidad_tributaria: values.cod_responsabilidad_tributaria,
         tipo_facturacion: values.tipo_facturacion as "POR_SESION" | "ACUMULADO",
-        cod_municipio: values.cod_municipio || undefined,
-        cod_zona_territorial: values.cod_zona_territorial || undefined,
-        detalle: values.detalle || undefined,
-        barrio: values.barrio || undefined,
-        email: values.email || undefined,
-        telefono: values.telefono || undefined,
+        cod_municipio: values.cod_municipio,
+        cod_zona_territorial: values.cod_zona_territorial,
+        detalle: values.detalle,
+        barrio: values.barrio,
+        email: values.email,
+        telefono: values.telefono,
       };
 
-      await createEntidadAction({
+      await entidadesService.createEntidad({
         num_identificacion: cleanedValues.num_identificacion,
         digito_verificacion: cleanedValues.digito_verificacion,
         razon_social: cleanedValues.razon_social,
@@ -81,7 +81,7 @@ export function EntidadCreatePage() {
       router.push("/admin/entidades");
     } catch (error: any) {
       console.error("Error creating entidad:", error);
-      toast.error("No se pudo crear la entidad");
+      toast.error(error?.message ?? "No se pudo crear la entidad");
     } finally {
       setIsSaving(false);
     }

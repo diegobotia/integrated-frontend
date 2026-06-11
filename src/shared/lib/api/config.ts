@@ -32,9 +32,42 @@ export const ENDPOINTS = {
     parentescos: "/api/v1/catalogos/parentescos",
     tiposRecaudo: "/api/v1/catalogos/tipos-recaudo",
     coberturasSalud: "/api/v1/catalogos/coberturas-salud",
+    roles: "/api/v1/catalogos/roles",
+    responsabilidadesTributarias: "/api/v1/catalogos/responsabilidades-tributarias",
+  },
+  usuarios: {
+    list: "/api/v1/usuarios",
+    get: (id: string) => `/api/v1/usuarios/${id}`,
+    create: "/api/v1/usuarios",
+    update: (id: string) => `/api/v1/usuarios/${id}`,
+    resetPassword: (id: string) => `/api/v1/usuarios/${id}/reset-password`,
+    toggleActivo: (id: string) => `/api/v1/usuarios/${id}/toggle-activo`,
   },
   entidades: {
     list: "/api/v1/entidades",
+    get: (id: string) => `/api/v1/entidades/${id}`,
+    create: "/api/v1/entidades",
+    update: (id: string) => `/api/v1/entidades/${id}`,
+    toggleActivo: (id: string) => `/api/v1/entidades/${id}/toggle-activo`,
+  },
+  serviciosSalud: {
+    procedimientos: {
+      list: "/api/v1/servicios-salud/procedimientos",
+      get: (id: string) => `/api/v1/servicios-salud/procedimientos/${id}`,
+      create: "/api/v1/servicios-salud/procedimientos",
+      update: (id: string) => `/api/v1/servicios-salud/procedimientos/${id}`,
+      toggleActivo: (id: string) => `/api/v1/servicios-salud/procedimientos/${id}/toggle-activo`,
+      delete: (id: string) => `/api/v1/servicios-salud/procedimientos/${id}`,
+    },
+    catalogos: {
+      cups: "/api/v1/servicios-salud/catalogos/cups",
+      serviciosHabilitados: "/api/v1/servicios-salud/catalogos/servicios-habilitados",
+      categoriasRips: "/api/v1/servicios-salud/catalogos/categorias-rips",
+      gruposServicio: "/api/v1/servicios-salud/catalogos/grupos-servicio",
+    },
+    tarifas: {
+      list: "/api/v1/servicios-salud/tarifas",
+    },
   },
   rpa: {
     ejecuciones: "/api/v1/rpa/ejecuciones",
