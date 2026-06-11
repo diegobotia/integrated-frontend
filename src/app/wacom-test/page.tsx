@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { WacomSignatureModal } from '@/components/shared'
 import { SignaturePoint } from '@/shared/hooks/useWacomTablet'
 import { Button } from '@/components/ui/button'
@@ -14,7 +14,6 @@ import {
   Download, 
   Trash2, 
   Activity, 
-  ChevronRight,
   ShieldCheck
 } from 'lucide-react'
 
