@@ -129,7 +129,7 @@ export const admissionService = {
           cod_tipo_identificacion: raw.codTipoIdentificacion,
           tipo_identificacion: {
             codigo: raw.codTipoIdentificacion,
-            descripcion: raw.tipoIdentificacionDescripcion ?? raw.codTipoIdentificacion,
+            descripcion: raw.tipoIdentificacion ?? raw.codTipoIdentificacion,
           },
           fecha_nacimiento: raw.fechaNacimiento,
           estrato: raw.estrato,
@@ -160,6 +160,8 @@ export const admissionService = {
             email: raw.email ?? "",
             telefono: raw.telefono ?? "",
           },
+          idEntidad: raw.idEntidad,
+          nombreEntidad: raw.nombreEntidad,
         } as any;
         return [normalized];
       }

@@ -48,6 +48,7 @@ export const ENDPOINTS = {
   entidades: {
     list: "/api/v1/entidades",
     get: (id: string) => `/api/v1/entidades/${id}`,
+    particular: "/api/v1/entidades/particular",
     create: "/api/v1/entidades",
     update: (id: string) => `/api/v1/entidades/${id}`,
     toggleActivo: (id: string) => `/api/v1/entidades/${id}/toggle-activo`,

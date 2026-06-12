@@ -65,7 +65,7 @@ export const emptyPatientMap: FormularioPacienteData = {
   descOcupacion: "",
   paisOrigen: "",
   descPaisOrigen: "",
-  tieneAcompañante: false,
+  tieneAcompañante: true,
   acompañanteId: "",
   acompañante: {
     nombres: "",
@@ -73,6 +73,8 @@ export const emptyPatientMap: FormularioPacienteData = {
     parentesco: "",
     id_parentesco: "",
   },
+  idEntidad: null,
+  nombreEntidad: null,
 };
 
 export const emptyRequisitosMedicosMap: FormularioPacienteRequisitosMedicosData = {

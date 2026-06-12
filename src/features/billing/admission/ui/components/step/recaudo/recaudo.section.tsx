@@ -73,7 +73,7 @@ export function RecaudoSection({
   const valorCopago = pagoData?.valorCopago;
   const esParticular = Boolean(pagoData?.esParticular);
   const tieneCopago = Boolean(pagoData?.tipoRecaudo && pagoData?.tipoRecaudo !== "05");
-  const sesiones = pagoData?.sesionesAUtilizar || 1;
+  const sesiones = 1;
 
   const montoCobro = valorUnitario * sesiones;
   const montoRecaudo = valorCopago;

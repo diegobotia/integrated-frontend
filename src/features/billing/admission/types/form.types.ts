@@ -46,6 +46,8 @@ export type FormularioPacienteData = {
     parentesco: string;
     id_parentesco: string;
   };
+  idEntidad?: string | null;
+  nombreEntidad?: string | null;
 };
 
 export type FormularioPacienteRequisitosMedicosData = {

@@ -228,6 +228,22 @@ export const optionsService = {
     }
   },
 
+  async getEntidadParticular(): Promise<{ id: string; razon_social: string } | null> {
+    try {
+      const { data } = await axiosClient.get<any>(ENDPOINTS.entidades.particular);
+      if (data) {
+        return {
+          id: data.id,
+          razon_social: data.razonSocial || data.razon_social || "Particular",
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error("Error fetching particular entidad:", error);
+      return null;
+    }
+  },
+
   /** UC-OPT-11: GET /api/v1/catalogos/zonas-territoriales */
   async getZonasTerritoriales(): Promise<ZonaTerritorial[]> {
     try {

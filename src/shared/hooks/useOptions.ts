@@ -102,6 +102,13 @@ export function useOptions() {
     gcTime: Infinity,
   });
 
+  const { data: entidadParticular = null, isLoading: loadingEntidadParticular } = useQuery({
+    queryKey: ["entidad-particular"],
+    queryFn: () => optionsService.getEntidadParticular(),
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+
   const { data: tiposRecaudo = [], isLoading: loadingTiposRecaudo } = useQuery({
     queryKey: ["tipos-recaudo"],
     queryFn: () => optionsService.getTiposRecaudo(),
@@ -160,6 +167,8 @@ export function useOptions() {
     loadingParentescos,
     entidades,
     loadingEntidades,
+    entidadParticular,
+    loadingEntidadParticular,
     zonasTerritoriales,
     loadingZonasTerritoriales,
     loadingTiposRecaudo,

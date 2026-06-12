@@ -200,7 +200,18 @@ export function PacienteForm({
         }
       }
     }
-  }, [initialData, options.loadingDepartamentos]);
+  }, [
+    initialData,
+    options.tiposIdentificacion,
+    options.generos,
+    options.estadosCivil,
+    options.ocupaciones,
+    options.gruposSanguineos,
+    options.escolaridades,
+    options.paises,
+    options.departamentosConMunicipios,
+    options.zonasTerritoriales
+  ]);
 
   // Sync date input when date state changes externally
   useEffect(() => {

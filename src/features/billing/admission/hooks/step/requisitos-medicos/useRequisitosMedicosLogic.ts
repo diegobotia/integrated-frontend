@@ -40,10 +40,10 @@ export function useRequisitosMedicosLogic() {
   });
 
   const tarifasPorEntidad = useQuery({
-    queryKey: ["tarifas-por-entidad", requisitosMedicosData.entidad],
+    queryKey: ["tarifas-por-entidad", requisitosMedicosData.entidad, requisitosMedicosData.esParticular],
     queryFn: () =>
       admissionService.getTarifasPorEntidad(requisitosMedicosData.entidad),
-    enabled: Boolean(requisitosMedicosData.entidad),
+    enabled: Boolean(requisitosMedicosData.entidad) || requisitosMedicosData.esParticular,
     staleTime: Infinity,
     gcTime: Infinity,
   });
@@ -97,7 +97,6 @@ export function useRequisitosMedicosLogic() {
     requisitosMedicosData.entidad,
     setFormularioPacienteRequisitosMedicosData,
   ]);
-
   useEffect(() => {
     const entidadId = requisitosMedicosData.entidad;
 

@@ -19,7 +19,7 @@ export const pacienteFormSchema = z.object({
   numIdentificacion: z
     .string()
     .trim()
-    .min(5, "Mínimo 5 caracteres")
+    .min(1, "Mínimo 1 caracteres")
     .max(20, "Máximo 20 caracteres")
     .regex(/^[0-9a-zA-Z]+$/, "Solo se permiten números y letras"),
   codTipoIdentificacion: z.string().min(1, "Requerido"),

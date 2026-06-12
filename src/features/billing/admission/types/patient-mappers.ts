@@ -92,7 +92,7 @@ export function mapPacienteToPersonalData(paciente: Partial<PacienteFull> & Reco
     descOcupacion: String(descOcupacion ?? ""),
     paisOrigen: paisOrigen as any,
     descPaisOrigen: String(descPaisOrigen ?? ""),
-    tieneAcompañante: false,
+    tieneAcompañante: true,
     acompañanteId: "",
     acompañante: {
       nombres: "",
@@ -100,5 +100,7 @@ export function mapPacienteToPersonalData(paciente: Partial<PacienteFull> & Reco
       parentesco: "",
       id_parentesco: "",
     },
+    idEntidad: paciente.idEntidad ?? paciente.id_entidad ?? null,
+    nombreEntidad: paciente.nombreEntidad ?? paciente.nombre_entidad ?? null,
   };
 }
