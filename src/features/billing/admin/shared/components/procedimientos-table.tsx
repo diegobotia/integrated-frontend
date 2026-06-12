@@ -18,6 +18,10 @@ import {
   AlertDialogDescription,
   AlertDialogHeader,
   AlertDialogTitle,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
 } from "@/components/ui";
 import type { EntidadOption, ProcedimientoRecord, ServicioHabilitado } from "../types/procedimientos.types";
 
@@ -65,7 +69,7 @@ export function ProcedimientosTable({
   };
 
   return (
-    <>
+    <TooltipProvider>
       <div className="overflow-hidden rounded-md bg-white">
         <Table>
           <TableHeader>
@@ -85,16 +89,34 @@ export function ProcedimientosTable({
                   <TableCell className="font-medium text-slate-950">
                     {procedimiento.codigoInterno}
                   </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col gap-1">
-                      <span className="font-medium text-slate-950">{procedimiento.nombreInterno}</span>
-                    </div>
+                  <TableCell className="max-w-[200px]">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="block truncate font-medium text-slate-950 cursor-help">
+                          {procedimiento.nombreInterno}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-[300px] break-words">
+                        {procedimiento.nombreInterno}
+                      </TooltipContent>
+                    </Tooltip>
                   </TableCell>
                   <TableCell>{procedimiento.cups?.cups ?? "-"}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1.5">
-                      {procedimiento.cups?.descripcion ?? "-"}
-                    </div>
+                  <TableCell className="max-w-[250px]">
+                    {procedimiento.cups?.descripcion ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="block truncate cursor-help">
+                            {procedimiento.cups.descripcion}
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-[300px] break-words">
+                          {procedimiento.cups.descripcion}
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      "-"
+                    )}
                   </TableCell>
                   <TableCell>
                     <Switch
@@ -145,6 +167,6 @@ export function ProcedimientosTable({
           </div>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </TooltipProvider>
   );
 }

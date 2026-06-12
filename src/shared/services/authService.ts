@@ -134,6 +134,9 @@ export const authService = {
             const { accessToken, refreshToken: newRefresh } = response.data;
             tokenStorage.set(accessToken);
             if (newRefresh) tokenStorage.setRefreshToken(newRefresh);
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(new CustomEvent("auth-token-changed", { detail: accessToken }));
+            }
             return accessToken;
           } catch {
             tokenStorage.remove();
@@ -149,19 +152,55 @@ export const authService = {
     }
   },
 
+  /** Proactively refreshes the session using the stored refresh token. */
+  async refreshSession(): Promise<string | null> {
+    const refreshToken = tokenStorage.getRefreshToken();
+    if (!refreshToken) {
+      tokenStorage.remove();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("auth-logout"));
+      }
+      return null;
+    }
+    try {
+      const response = await axiosClient.post<{
+        accessToken: string;
+        refreshToken: string;
+        expiresIn: number;
+      }>(ENDPOINTS.auth.refresh, { refreshToken });
+      const { accessToken, refreshToken: newRefresh } = response.data;
+      tokenStorage.set(accessToken);
+      if (newRefresh) tokenStorage.setRefreshToken(newRefresh);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("auth-token-changed", { detail: accessToken }));
+      }
+      return accessToken;
+    } catch {
+      tokenStorage.remove();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("auth-logout"));
+      }
+      return null;
+    }
+  },
+
   /**
    * Subscribes to auth state changes.
-   * In the new architecture this only listens for the custom 'auth-logout' DOM
-   * event dispatched by the Axios interceptor when a refresh fails.
+   * Listens for 'auth-logout' (refresh failed) and 'auth-token-changed' (refresh succeeded).
    */
   onAuthStateChange(onTokenChange: (token: string | null) => void): () => void {
-    const handler = () => onTokenChange(null);
+    const logoutHandler = () => onTokenChange(null);
+    const tokenChangedHandler = (e: Event) => {
+      onTokenChange((e as CustomEvent).detail);
+    };
     if (typeof window !== "undefined") {
-      window.addEventListener("auth-logout", handler);
+      window.addEventListener("auth-logout", logoutHandler);
+      window.addEventListener("auth-token-changed", tokenChangedHandler);
     }
     return () => {
       if (typeof window !== "undefined") {
-        window.removeEventListener("auth-logout", handler);
+        window.removeEventListener("auth-logout", logoutHandler);
+        window.removeEventListener("auth-token-changed", tokenChangedHandler);
       }
     };
   },

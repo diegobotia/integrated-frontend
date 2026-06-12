@@ -100,11 +100,10 @@ axiosClient.interceptors.response.use(
           .catch((err) => Promise.reject(err));
       }
 
-      // @ts-ignore
-      originalRequest._retry = true;
-      isRefreshing = true;
-
       if (refreshToken) {
+        // @ts-ignore
+        originalRequest._retry = true;
+        isRefreshing = true;
         try {
           const response = await axios.post(`${API_BASE_URL}/api/v1/auth/refresh`, {
             refreshToken,
@@ -114,6 +113,9 @@ axiosClient.interceptors.response.use(
           tokenStorage.set(accessToken);
           if (newRefreshToken) {
             tokenStorage.setRefreshToken(newRefreshToken);
+          }
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("auth-token-changed", { detail: accessToken }));
           }
           
           processQueue(null, accessToken);
@@ -136,7 +138,9 @@ axiosClient.interceptors.response.use(
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("auth-logout"));
         }
-        return Promise.reject(new ApiError(401, "No hay token de refresco disponible."));
+        const data = error.response?.data as Record<string, unknown> | undefined;
+        const message = (data?.message as string) || (data?.error as string) || "No autorizado";
+        return Promise.reject(new ApiError(401, message));
       }
     }
 
