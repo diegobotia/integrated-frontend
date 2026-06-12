@@ -59,6 +59,9 @@ const NAV_GROUPS: Record<string, NavTab[]> = {
   admisiones: [
     { title: "Admisiones", url: "/admission-concept", icon: Rows3 },
   ],
+  pacientes: [
+    { title: "Pacientes", url: "/pacientes", icon: Users },
+  ],
   admin: [
     { title: "Procedimientos", url: "/admin/procedimientos", icon: FileText },
     { title: "Usuarios", url: "/admin/usuarios", icon: Users },
@@ -81,6 +84,7 @@ const NAV_GROUPS: Record<string, NavTab[]> = {
 const GROUP_LABELS: Record<string, string> = {
   facturacion: "Facturación",
   admisiones: "Admisiones",
+  pacientes: "Pacientes",
   admin: "Administración",
   hce: "Historia Clínica",
   citas: "Citas",

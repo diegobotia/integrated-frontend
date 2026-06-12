@@ -32,6 +32,8 @@ export const ENDPOINTS = {
     parentescos: "/api/v1/catalogos/parentescos",
     tiposRecaudo: "/api/v1/catalogos/tipos-recaudo",
     coberturasSalud: "/api/v1/catalogos/coberturas-salud",
+    bancos: "/api/v1/catalogos/bancos",
+    mediosPago: "/api/v1/catalogos/medios-pago",
     roles: "/api/v1/catalogos/roles",
     responsabilidadesTributarias: "/api/v1/catalogos/responsabilidades-tributarias",
   },
@@ -79,8 +81,25 @@ export const ENDPOINTS = {
     recaudo: "/api/v1/facturas/emitir/recaudo",
     pdf: (numeroFactura: string) => `/api/v1/facturas/${numeroFactura}/pdf`,
   },
+  pacientes: {
+    list: "/api/v1/pacientes",
+    buscar: "/api/v1/pacientes/buscar",
+    get: (id: string) => `/api/v1/pacientes/${id}`,
+    create: "/api/v1/pacientes",
+    update: (id: string) => `/api/v1/pacientes/${id}`,
+    contactos: (id: string) => `/api/v1/pacientes/${id}/contactos`,
+  },
+  cuentasMedicas: {
+    abiertas: "/api/v1/cuentas-medicas/abiertas",
+    reutilizar: (id: string) => `/api/v1/cuentas-medicas/${id}/reutilizar`,
+  },
   admissions: {
     create: "/api/v1/admisiones",
+    citasPaciente: (pacienteId: string) => `/api/v1/admisiones/citas-paciente/${pacienteId}`,
+    firmaAsistencia: (id: string) => `/api/v1/admisiones/${id}/firma-asistencia`,
+  },
+  archivos: {
+    upload: "/api/v1/archivos/upload",
   },
 } as const;
 

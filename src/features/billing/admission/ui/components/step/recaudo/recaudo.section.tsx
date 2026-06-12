@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
-import { supabase } from "@/shared/lib/supabase/client";
+import { admissionService } from "@/shared/services/admissionService";
 import {
   Button,
   Card,
@@ -268,17 +268,15 @@ export function RecaudoSection({
                   setComprobanteFile(file);
                   onChange("tieneComprobante", Boolean(file));
                   if (file) {
-                    const path = `comprobantes/${Date.now()}-${file.name}`;
-                    const { data: uploadData } = await supabase.storage
-                      .from("comprobantes")
-                      .upload(path, file, { upsert: true });
-                    if (uploadData) {
-                      const { data: urlData } = supabase.storage
-                        .from("comprobantes")
-                        .getPublicUrl(uploadData.path);
-                      onChange("urlComprobante", urlData.publicUrl);
+                    try {
+                      const fileId = await admissionService.uploadFile("comprobantes", file);
+                      onChange("comprobanteArchivoId", fileId);
+                      onChange("urlComprobante", fileId);
+                    } catch (error) {
+                      console.error("Error uploading payment file:", error);
                     }
                   } else {
+                    onChange("comprobanteArchivoId", null);
                     onChange("urlComprobante", "");
                   }
                 }}

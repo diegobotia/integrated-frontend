@@ -3,10 +3,10 @@ import type {
   AppointmentSummary,
   MedicalAccount,
 } from "@/features/billing/admission/types/admission-context.types";
-import { supabase } from "@/shared/lib/supabase/client";
 import { apiClient } from "@/shared/services/httpClient";
 import { ENDPOINTS } from "@/shared/lib/api/config";
 import { PacienteFull } from "@/shared/types/medicalAttention";
+import { authService } from "@/shared/services/authService";
 
 export interface AdmissionSubmitResponse {
   admissionId: string;
@@ -21,19 +21,6 @@ export type AdmissionSubmitRequest = {
   accountDecision?: "reuse" | "new" | null;
   selectedAppointmentId?: string | null;
 };
-
-type AuthorizationRecord = {
-  id: string;
-  num_autorizacion: string;
-};
-
-type PatientRefRecord = {
-  id: string;
-  id_contacto: string | null;
-  id_direccion: string | null;
-};
-
-
 
 export type MedicalAccountForReuse = {
   entidad: { id: string; razon_social: string } | null;
@@ -62,616 +49,146 @@ export type ContactoPacienteOption = {
   id_parentesco: string;
 };
 
-const MEDICAL_ACCOUNT_STATUS_OPEN = "abierta" as const;
-const MEDICAL_ACCOUNT_STATUS_CLOSED = "cerrada" as const;
-
-async function getEntityTipoFacturacion(entityId: string): Promise<"POR_SESION" | "ACUMULADO"> {
-  const { data, error } = await supabase
-    .schema("core")
-    .from("entidades")
-    .select("tipo_facturacion")
-    .eq("id", entityId)
-    .single();
-
-  if (error || !data) {
-    return "ACUMULADO";
-  }
-
-  return data.tipo_facturacion as "POR_SESION" | "ACUMULADO";
-}
-
-async function emitirFactura(params: {
-  cuentaMedicaId: string;
-  codMedioPago: number;
-  idBanco: string | null;
-  referencia: string | null;
-  valor: number | null;
-  urlComprobante: string | null;
-  nota: string;
-  esRecaudo: boolean;
-}): Promise<string | null> {
-  const endpoint = params.esRecaudo
-    ? ENDPOINTS.invoices.recaudo
-    : ENDPOINTS.invoices.emitir;
-
-  const payload = {
-    cuentaMedicaId: params.cuentaMedicaId,
-    pago: {
-      cod_medio_pago: params.codMedioPago,
-      id_banco: params.idBanco,
-      referencia: params.referencia,
-      valor: params.valor,
-      url_comprobante: params.urlComprobante,
-    },
-    nota: params.nota,
-  };
-
-  try {
-    await apiClient(endpoint, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-    return null;
-  } catch (err: any) {
-    const message = err?.message || "Error desconocido";
-    return message;
-  }
-}
-
-const createUuid = (): string => {
-  if (globalThis.crypto?.randomUUID) {
-    return globalThis.crypto.randomUUID();
-  }
-
-  throw new Error("No se pudo generar un UUID.");
-};
-
-const getTodayDate = () => new Date().toISOString().slice(0, 10);
-
-async function getCurrentUserId(): Promise<string> {
-  const { data, error } = await supabase.auth.getUser();
-
-  if (error || !data?.user?.id) {
-    throw new Error("No se pudo obtener el usuario autenticado.");
-  }
-
-  return data.user.id;
-}
-
-async function getPatientReferences(patientId: string): Promise<PatientRefRecord | null> {
-  const { data, error } = await supabase
-    .schema("core")
-    .from("pacientes")
-    .select("id, id_contacto, id_direccion")
-    .eq("id", patientId)
-    .maybeSingle();
-
-  if (error) {
-    return null;
-  }
-
-  return data as PatientRefRecord | null;
-}
-
-async function linkAppointmentToAdmission(params: {
-  appointmentId: string;
-  admissionId: string;
-  linkedBy: string;
-  notes?: string | null;
-}) {
-  const { error } = await supabase
-    .schema("core")
-    .from("appointment_admissions")
-    .insert({
-      appointment_id: params.appointmentId,
-      admission_id: params.admissionId,
-      linked_by: params.linkedBy,
-      notes: params.notes ?? null,
-    });
-
-  if (error) {
-    throw new Error("No se pudo vincular la cita con la admisión.");
-  }
-}
-
-async function createContacto(email: string, telefono: string): Promise<string> {
-  const { data, error } = await supabase
-    .schema("core")
-    .from("contacto")
-    .insert({
-      email: email || null,
-      telefono: telefono || null,
-    })
-    .select("id")
-    .single();
-
-  if (error) {
-    throw new Error("No se pudo crear el contacto.");
-  }
-
-  return data.id as string;
-}
-
-async function updateContacto(contactoId: string, email: string, telefono: string) {
-  const { error } = await supabase
-    .schema("core")
-    .from("contacto")
-    .update({
-      email: email || null,
-      telefono: telefono || null,
-    })
-    .eq("id", contactoId);
-
-  if (error) {
-    throw new Error("No se pudo actualizar el contacto.");
-  }
-}
-
-async function createDireccion(
-  codMunicipio: string,
-  codZonaTerritorial: string,
-  detalle: string,
-  barrio: string,
-): Promise<string> {
-  const { data, error } = await supabase
-    .schema("core")
-    .from("direccion")
-    .insert({
-      cod_municipio: codMunicipio,
-      cod_zona_territorial: codZonaTerritorial,
-      detalle,
-      barrio,
-    })
-    .select("id")
-    .single();
-
-  if (error) {
-    throw new Error("No se pudo crear la dirección.");
-  }
-
-  return data.id as string;
-}
-
-async function updateDireccion(
-  direccionId: string,
-  codMunicipio: string,
-  codZonaTerritorial: string,
-  detalle: string,
-  barrio: string,
-) {
-  const { error } = await supabase
-    .schema("core")
-    .from("direccion")
-    .update({
-      cod_municipio: codMunicipio,
-      cod_zona_territorial: codZonaTerritorial,
-      detalle,
-      barrio,
-    })
-    .eq("id", direccionId);
-
-  if (error) {
-    throw new Error("No se pudo actualizar la dirección.");
-  }
-}
-
-async function createPaciente(formData: AdmissionFormData, contactoId: string, direccionId: string): Promise<string> {
-  const personal = formData.formularioPacienteData;
-  const { data, error } = await supabase
-    .schema("core")
-    .from("pacientes")
-    .insert({
-      nombres: personal.nombres,
-      apellidos: personal.apellidos,
-      num_identificacion: personal.documento,
-      cod_tipo_identificacion: personal.tipoIdentificacion,
-      fecha_nacimiento: personal.fechaNacimiento || null,
-      id_genero: personal.genero,
-      id_estado_civil: personal.estadoCivil,
-      id_ocupacion: personal.ocupacion,
-      id_direccion: direccionId,
-      id_contacto: contactoId,
-      id_grupo_sanguineo: personal.grupoSanguineo,
-      id_escolaridad: personal.escolaridad,
-      estrato: personal.estrato,
-      id_pais_origen: personal.paisOrigen,
-    })
-    .select("id")
-    .single();
-
-  if (error) {
-    throw new Error("No se pudo crear el paciente.");
-  }
-
-  return data.id as string;
-}
-
-async function updatePaciente(
-  patientId: string,
-  formData: AdmissionFormData,
-  contactoId: string,
-  direccionId: string,
-) {
-  const personal = formData.formularioPacienteData;
-  const { error } = await supabase
-    .schema("core")
-    .from("pacientes")
-    .update({
-      nombres: personal.nombres,
-      apellidos: personal.apellidos,
-      num_identificacion: personal.documento,
-      cod_tipo_identificacion: personal.tipoIdentificacion,
-      fecha_nacimiento: personal.fechaNacimiento || null,
-      id_genero: personal.genero,
-      id_estado_civil: personal.estadoCivil,
-      id_ocupacion: personal.ocupacion,
-      id_direccion: direccionId,
-      id_contacto: contactoId,
-      id_grupo_sanguineo: personal.grupoSanguineo,
-      id_escolaridad: personal.escolaridad,
-      estrato: personal.estrato,
-      id_pais_origen: personal.paisOrigen,
-    })
-    .eq("id", patientId);
-
-  if (error) {
-    throw new Error("No se pudo actualizar el paciente.");
-  }
-}
-
-async function resolvePacienteId(formData: AdmissionFormData): Promise<string> {
-  const personal = formData.formularioPacienteData;
-  const existingId = formData.pacienteId;
-
-  if (!existingId) {
-    const contactoId = await createContacto(personal.correo, personal.telefono);
-    const direccionId = await createDireccion(
-      personal.municipio,
-      personal.codZonaTerritorial,
-      personal.detalles,
-      personal.barrio,
-    );
-    return await createPaciente(formData, contactoId, direccionId);
-  }
-
-  const refs = await getPatientReferences(existingId);
-  const contactoId = refs?.id_contacto || (await createContacto(personal.correo, personal.telefono));
-  const direccionId = refs?.id_direccion || (await createDireccion(
-    personal.municipio,
-    personal.codZonaTerritorial,
-    personal.detalles,
-    personal.barrio,
-  ));
-
-  if (refs?.id_contacto) {
-    await updateContacto(contactoId, personal.correo, personal.telefono);
-  }
-
-  if (refs?.id_direccion) {
-    await updateDireccion(
-      direccionId,
-      personal.municipio,
-      personal.codZonaTerritorial,
-      personal.detalles,
-      personal.barrio,
-    );
-  }
-
-  await updatePaciente(existingId, formData, contactoId, direccionId);
-  return existingId;
-}
-
-async function resolveAuthorizationId(
-  formData: AdmissionFormData,
-): Promise<string | null> {
-  const requisitos = formData.formularioPacienteRequisitosMedicosData;
-  const numAutorizacion = requisitos.numAutorizacion.trim();
-
-  if (!numAutorizacion) return null;
-
-  const { data, error } = await supabase
-    .schema("core")
-    .from("autorizaciones")
-    .select("id, num_autorizacion")
-    .eq("num_autorizacion", numAutorizacion)
-    .eq("id_entidad", requisitos.entidad)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error("No se pudo consultar la autorización.");
-  }
-
-  if (data?.id) return (data as AuthorizationRecord).id;
-
-  const cantidad = requisitos.tieneSesiones
-    ? requisitos.cantidadSesiones || 1
-    : 1;
-
-  const { data: created, error: createError } = await supabase
-    .schema("core")
-    .from("autorizaciones")
-    .insert({
-      num_autorizacion: numAutorizacion,
-      servicio_autorizado: requisitos.codigo_cups,
-      cantidad_autorizada: cantidad,
-      cantidad_utilizada: 0,
-      id_entidad: requisitos.entidad,
-    })
-    .select("id")
-    .single();
-
-  if (createError) {
-    throw new Error("No se pudo crear la autorización.");
-  }
-
-  return created.id as string;
-}
-
-async function createMedicalAccount(
-  patientId: string,
-  entidadId: string,
-  authorizationId: string | null,
-  recaudoId: string | null,
-  openedBy: string,
-  estado: string,
-  sedeId: string | null,
-): Promise<string> {
-  const { data, error } = await supabase
-    .schema("core")
-    .from("cuentas_medicas")
-    .insert({
-      id_paciente: patientId,
-      id_entidad: entidadId,
-      id_autorizacion: authorizationId,
-      id_recaudo: recaudoId,
-      fecha_apertura: getTodayDate(),
-      abierta_por: openedBy,
-      estado,
-      id_sede: sedeId ? Number(sedeId) : null,
-    })
-    .select("id")
-    .single();
-
-  if (error) {
-    throw new Error("No se pudo crear la cuenta médica.");
-  }
-
-  return data.id as string;
-}
-
-async function createConceptoRecaudo(
-  tipoRecaudo: string,
-  valor: number | null,
-  codMedioPago?: number | null,
-  idBanco?: string | null,
-  referencia?: string | null,
-  urlComprobante?: string | null,
-  nota?: string | null,
-): Promise<string> {
-  const { data, error } = await supabase
-    .schema("core")
-    .from("conceptos_recaudo")
-    .insert({
-      id: createUuid(),
-      cod_tipo_recaudo: tipoRecaudo,
-      valor: valor ?? null,
-      cod_medio_pago: codMedioPago ?? null,
-      id_banco: idBanco ?? null,
-      referencia: referencia ?? null,
-      url_comprobante: urlComprobante ?? null,
-      nota: nota ?? null,
-    })
-    .select("id")
-    .single();
-
-  if (error) {
-    throw new Error("No se pudo crear el concepto de recaudo.");
-  }
-
-  return data.id as string;
-}
-
-async function createAdmissionRecord(
-  formData: AdmissionFormData,
-  patientId: string,
-  entidadId: string,
-  authorizationId: string | null,
-  admittedBy: string,
-  idContactoPaciente: string | null,
-): Promise<string> {
-  const requisitos = formData.formularioPacienteRequisitosMedicosData;
-
-  const { data, error } = await supabase
-    .schema("core")
-    .from("admisiones")
-    .insert({
-      id_paciente: patientId,
-      id_entidad: entidadId || null,
-      fecha_admision: getTodayDate(),
-      autorizacion: authorizationId,
-      tiene_consentimiento: requisitos.tieneConsentimiento,
-      admitido_por: admittedBy,
-      id_contacto_paciente: idContactoPaciente,
-    })
-    .select("id")
-    .single();
-
-  if (error) {
-    throw new Error("No se pudo crear la admisión.");
-  }
-
-  return data.id as string;
-}
-
-async function createContactoPacienteRecord(params: {
-  patientId: string;
-  id_parentesco: string;
-  nombre: string;
-  telefono: string;
-}): Promise<string> {
-  const { data, error } = await supabase
-    .schema("core")
-    .from("contactos_paciente")
-    .insert({
-      id_paciente: params.patientId,
-      id_parentesco: params.id_parentesco,
-      nombre: params.nombre,
-      telefono: params.telefono || null,
-    })
-    .select("id")
-    .single();
-
-  if (error) {
-    throw new Error("No se pudo crear el contacto del paciente.");
-  }
-
-  return data.id as string;
-}
-
-async function createAccountItem(
-  accountId: string,
-  admissionId: string,
-  idProcedimiento: string | null,
-  cantidad: number,
-  valorUnitario: number | null,
-) {
-  const { error } = await supabase
-    .schema("core")
-    .from("item_cuenta_medica")
-    .insert({
-      id_procedimiento: idProcedimiento,
-      id_cuenta_medica: accountId,
-      id_admision: admissionId,
-      cantidad,
-      valor_unitario: valorUnitario,
-    });
-
-  if (error) {
-    throw new Error("No se pudo crear el item de cuenta médica.");
-  }
-}
-
-async function updateAuthorizationUsage(
-  authorizationId: string,
-  sessionsToAdd: number,
-) {
-  const { data: current } = await supabase
-    .schema("core")
-    .from("autorizaciones")
-    .select("cantidad_utilizada")
-    .eq("id", authorizationId)
-    .single();
-
-  const newTotal = (current?.cantidad_utilizada ?? 0) + sessionsToAdd;
-
-  const { error } = await supabase
-    .schema("core")
-    .from("autorizaciones")
-    .update({ cantidad_utilizada: newTotal })
-    .eq("id", authorizationId);
-
-  if (error) {
-    throw new Error("No se pudo actualizar la autorización.");
-  }
-}
-
-async function closeMedicalAccount(accountId: string) {
-  const { error } = await supabase
-    .schema("core")
-    .from("cuentas_medicas")
-    .update({ estado: MEDICAL_ACCOUNT_STATUS_CLOSED })
-    .eq("id", accountId);
-
-  if (error) {
-    throw new Error("No se pudo cerrar la cuenta médica.");
-  }
-}
-
 export const admissionService = {
   async getPatientByDocument(
     documento: string,
     tipo_identificacion: string,
   ): Promise<PacienteFull[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("pacientes")
-      .select(
-        `
-        *,
-        tipo_identificacion:cod_tipo_identificacion (
-          codigo,
-          descripcion,
-          cod_rips
-        ),
-        direccion:id_direccion (
-          municipio:cod_municipio (
-            cod,
-            nombre,
-            departamento:cod_departamento (
-              codigo,
-              nombre
-            )
-          ),
-          barrio,
-          detalle,
-          zona_territorial:cod_zona_territorial (
-            cod,
-            descripcion
-          )
-        ),
-        genero:id_genero (id, descripcion),
-        grupo_sanguineo:id_grupo_sanguineo (id, descripcion),
-        estado_civil:id_estado_civil (id, descripcion),
-        ocupacion:id_ocupacion (id, descripcion),
-        escolaridad:id_escolaridad (id, descripcion),
-        contacto:id_contacto (id, email, telefono),
-        pais_origen:id_pais_origen (id, descripcion)
-        `,
-      )
-      .eq("num_identificacion", documento)
-      .eq("cod_tipo_identificacion", tipo_identificacion);
+    try {
+      const response = await apiClient<any>(
+        `${ENDPOINTS.pacientes.buscar}?documento=${documento}&tipoDoc=${tipo_identificacion}`
+      );
+      if (response.data) {
+        const raw = response.data;
 
-    if (error) {
+        // Fetch catalogs in parallel to resolve description -> ID/code
+        const [
+          generos,
+          estadosCivil,
+          ocupaciones,
+          gruposSanguineos,
+          escolaridades,
+          paises,
+          zonasTerritoriales,
+          deps,
+        ] = await Promise.all([
+          apiClient<any[]>(ENDPOINTS.catalogos.generos).then(r => r.data).catch(() => []),
+          apiClient<any[]>(ENDPOINTS.catalogos.estadosCivil).then(r => r.data).catch(() => []),
+          apiClient<any[]>(ENDPOINTS.catalogos.ocupaciones).then(r => r.data).catch(() => []),
+          apiClient<any[]>(ENDPOINTS.catalogos.gruposSanguineos).then(r => r.data).catch(() => []),
+          apiClient<any[]>(ENDPOINTS.catalogos.escolaridades).then(r => r.data).catch(() => []),
+          apiClient<any[]>(ENDPOINTS.catalogos.paises).then(r => r.data).catch(() => []),
+          apiClient<any[]>(ENDPOINTS.catalogos.zonasTerritoriales).then(r => r.data).catch(() => []),
+          apiClient<any[]>(ENDPOINTS.catalogos.departamentos).then(r => r.data).catch(() => []),
+        ]);
+
+        const findIdByDesc = (list: any[], desc: string) => {
+          if (!desc) return "";
+          const found = list.find(item => (item.descripcion ?? "").toLowerCase() === desc.toLowerCase());
+          return found ? found.id : "";
+        };
+
+        const findCodByDesc = (list: any[], desc: string) => {
+          if (!desc) return "";
+          const found = list.find(item => (item.descripcion ?? "").toLowerCase() === desc.toLowerCase());
+          return found ? found.cod : "";
+        };
+
+        const generoId = findIdByDesc(generos, raw.genero);
+        const estadoCivilId = findIdByDesc(estadosCivil, raw.estadoCivil);
+        const ocupacionId = findIdByDesc(ocupaciones, raw.ocupacion);
+        const grupoSanguineoId = findIdByDesc(gruposSanguineos, raw.grupoSanguineo);
+        const escolaridadId = findIdByDesc(escolaridades, raw.escolaridad);
+        const paisOrigenId = findIdByDesc(paises, raw.paisOrigen);
+        const zonaTerritorialCod = findCodByDesc(zonasTerritoriales, raw.zonaTerritorial);
+
+        // Resolve departamento and municipio codes
+        let departamentoCod = "";
+        let municipioCod = "";
+        if (raw.departamento) {
+          const foundDep = deps.find(d => (d.nombre ?? "").toLowerCase() === raw.departamento.toLowerCase());
+          if (foundDep) {
+            departamentoCod = foundDep.codigo;
+            if (raw.municipio) {
+              const foundMun = (foundDep.municipios ?? foundDep.municipio ?? []).find(
+                (m: any) => (m.nombre ?? "").toLowerCase() === raw.municipio.toLowerCase()
+              );
+              if (foundMun) {
+                municipioCod = foundMun.cod;
+              }
+            }
+          }
+        }
+
+        const normalized: PacienteFull = {
+          id: raw.id,
+          nombre: `${raw.nombres} ${raw.apellidos}`,
+          nombres: raw.nombres,
+          apellidos: raw.apellidos,
+          num_identificacion: raw.numIdentificacion,
+          cod_tipo_identificacion: raw.codTipoIdentificacion,
+          tipo_identificacion: {
+            codigo: raw.codTipoIdentificacion,
+            descripcion: raw.tipoIdentificacionDescripcion ?? raw.codTipoIdentificacion,
+          },
+          fecha_nacimiento: raw.fechaNacimiento,
+          estrato: raw.estrato,
+          genero: { id: generoId || raw.genero, descripcion: raw.genero ?? "" },
+          estado_civil: { id: estadoCivilId || raw.estadoCivil, descripcion: raw.estadoCivil ?? "" },
+          ocupacion: { id: ocupacionId || raw.ocupacion, descripcion: raw.ocupacion ?? "" },
+          escolaridad: { id: escolaridadId || raw.escolaridad, descripcion: raw.escolaridad ?? "" },
+          pais_origen: { id: paisOrigenId || raw.paisOrigen, descripcion: raw.paisOrigen ?? "" },
+          grupo_sanguineo: { id: grupoSanguineoId || raw.grupoSanguineo, descripcion: raw.grupoSanguineo ?? "" },
+          direccion: {
+            detalle: raw.direccionDetalle ?? "",
+            barrio: raw.barrio ?? "",
+            municipio: {
+              cod: municipioCod || raw.municipio || "",
+              nombre: raw.municipio ?? "",
+              cod_departamento: {
+                codigo: departamentoCod || raw.departamento || "",
+                nombre: raw.departamento ?? "",
+              },
+            },
+            cod_zona_territorial: zonaTerritorialCod || raw.zonaTerritorial || "",
+            zona_territorial: {
+              cod: zonaTerritorialCod || raw.zonaTerritorial || "",
+              descripcion: raw.zonaTerritorial ?? "",
+            },
+          } as any,
+          contacto: {
+            email: raw.email ?? "",
+            telefono: raw.telefono ?? "",
+          },
+        } as any;
+        return [normalized];
+      }
       return [];
+    } catch (err: any) {
+      if (err.status === 404 || err.response?.status === 404) {
+        return [];
+      }
+      throw err;
     }
-
-    return data;
   },
 
   async getEntityTipoFacturacion(entityId: string): Promise<"POR_SESION" | "ACUMULADO"> {
-    return getEntityTipoFacturacion(entityId);
+    try {
+      const response = await apiClient<any>(ENDPOINTS.entidades.get(entityId));
+      return response.data?.tipoFacturacion ?? "ACUMULADO";
+    } catch {
+      return "ACUMULADO";
+    }
   },
 
-  async getConfirmedAppointmentsByPatientId(params: {
+  async getConfirmedAppointmentsByPatientId(_params: {
     patientId: string;
     sedeId?: string | null;
   }): Promise<AppointmentSummary[]> {
-    const { patientId, sedeId } = params;
-    const sedeFilter = sedeId ? Number(sedeId) : null;
-
-    const { data, error } = await supabase
-      .schema("appointments")
-      .rpc("get_confirmed_appointments_by_patient", {
-        p_patient_id: patientId,
-        p_sede_id: sedeFilter ?? null,
-      });
-
-    if (error) {
-      return [];
-    }
-
-    return (data ?? []).map((row: any) => ({
-      id: row.id,
-      patient_id: row.patient_id,
-      appointment_date: row.appointment_date,
-      appointment_time: row.appointment_time,
-      appointment_type: row.appointment_type,
-      specialty: row.specialty ?? null,
-      doctor_id: row.doctor_id,
-      doctor_name: row.doctor_name ?? row.doctor_id,
-      sede_id: row.sede_id,
-      status: row.status,
-    }));
+    // TODO: Implement appointments endpoint when ready in the backend REST API.
+    // Backend returned 404 for api/v1/admisiones/citas-paciente/{pacienteId}
+    console.warn("Appointments feature is currently bypassed (TODO).");
+    return [];
   },
 
   async getOpenMedicalAccounts(params: {
@@ -680,193 +197,139 @@ export const admissionService = {
     authorizationId?: string | null;
   }): Promise<MedicalAccount[]> {
     const { patientId, entityId, authorizationId } = params;
+    let url = `${ENDPOINTS.cuentasMedicas.abiertas}?pacienteId=${patientId}`;
+    if (entityId) url += `&entidadId=${entityId}`;
+    if (authorizationId) url += `&autorizacionId=${authorizationId}`;
 
-    const { data, error } = await supabase
-    .schema("facturacion")
-    .rpc("get_open_medical_accounts", {
-      p_patient_id: patientId,
-      p_entity_id: entityId ?? null,
-      p_authorization_id: authorizationId ?? null,
-    });
-
-    if (error) {
-      return [];
-    }
-
-    const normalized = (data ?? []).map((row: any) => ({
+    const response = await apiClient<any[]>(url);
+    return (response.data ?? []).map((row: any) => ({
       id: row.id,
-      id_paciente: row.id_paciente,
-      id_entidad: row.id_entidad,
-      id_autorizacion: row.id_autorizacion,
-      fecha_apertura: row.fecha_apertura,
+      id_paciente: row.idPaciente ?? row.id_paciente,
+      id_entidad: row.idEntidad ?? row.id_entidad,
+      id_autorizacion: row.idAutorizacion ?? row.id_autorizacion,
+      fecha_apertura: row.fechaApertura ?? row.fecha_apertura,
       estado: row.estado,
-      entidad: row.entidad_id
-        ? { id: row.entidad_id, razon_social: row.entidad_razon_social }
-        : null,
-      autorizacion: row.autorizacion_id
-        ? {
-            id: row.autorizacion_id,
-            num_autorizacion: row.autorizacion_num,
-            cantidad_autorizada: row.cantidad_autorizada ?? 0,
-            cantidad_utilizada: row.cantidad_utilizada ?? 0,
-          }
-        : null,
+      entidad: row.entidad ?? (row.entidadId ? { id: row.entidadId, razon_social: row.entidadRazonSocial } : null),
+      autorizacion: row.autorizacion ?? (row.autorizacionId ? {
+        id: row.autorizacionId,
+        num_autorizacion: row.autorizacionNum ?? row.numAutorizacion ?? "",
+        cantidad_autorizada: row.cantidadAutorizada ?? 0,
+        cantidad_utilizada: row.cantidadUtilizada ?? 0,
+      } : null),
     }));
-
-    return normalized as MedicalAccount[];
   },
 
   async getTarifasPorEntidad(entidadId: string): Promise<any[]> {
-    const { data, error } = await supabase
-      .schema("servicios_salud")
-      .from("tarifas")
-      .select(
-        `
-      id,
-      precio,
-      nota,
-      entidad,
-      procedimiento:tarifas_id_servicio_fkey (
-        id,
-        nombre_interno,
-        codigo_interno,
-        detalle,
-        tiene_sesiones,
-        esta_activo,
-        servicio:procedimientos_cod_servicio_fkey (
-          codigo,
-          descripcion
-        )
-      )
-    `,
-      )
-      .eq("entidad", entidadId);
-
-    if (error) {
-      return [];
-    }
-
-    return (data ?? []).filter(
-      (tarifa: any) => tarifa.procedimiento?.esta_activo !== false,
+    const response = await apiClient<any[]>(
+      `${ENDPOINTS.serviciosSalud.tarifas.list}?entidadId=${entidadId}`
     );
+    return (response.data ?? []).map((tarifa: any) => {
+      const proc = tarifa.procedimiento;
+      const servicio = proc?.servicioHabilitado ?? proc?.servicio ?? {};
+      return {
+        id: tarifa.id,
+        precio: tarifa.precio,
+        nota: tarifa.nota,
+        entidad: tarifa.entidadId ?? tarifa.entidad,
+        procedimiento: proc ? {
+          id: proc.id,
+          nombre_interno: proc.nombreInterno ?? proc.nombre_interno,
+          codigo_interno: proc.codigoInterno ?? proc.codigo_interno,
+          detalle: proc.detalle,
+          tiene_sesiones: proc.tieneSesiones ?? proc.tiene_sesiones,
+          esta_activo: proc.estaActivo ?? proc.esta_activo,
+          servicio: {
+            codigo: servicio.codigo,
+            descripcion: servicio.descripcion,
+          }
+        } : null
+      };
+    }).filter((tarifa: any) => tarifa.procedimiento?.esta_activo !== false);
   },
 
   async getMedicalAccountForReuse(
     accountId: string,
   ): Promise<MedicalAccountForReuse | null> {
-    const { data, error } = await supabase
-      .schema("facturacion")
-      .rpc("get_medical_account_for_reuse", {
-        p_account_id: accountId,
-      });
+    const response = await apiClient<any>(ENDPOINTS.cuentasMedicas.reutilizar(accountId));
+    const result = response.data;
+    if (!result) return null;
 
-    if (error) {
-      throw new Error("No se pudo cargar la cuenta médica.");
-    }
+    const entidad = result.entidad ? {
+      id: result.entidad.id,
+      razon_social: result.entidad.razonSocial ?? result.entidad.razon_original ?? result.entidad.razon_social,
+    } : null;
 
-    const result = Array.isArray(data) ? data[0] : data;
-    return (result as MedicalAccountForReuse) ?? null;
+    const autorizacion = result.autorizacion ? {
+      id: result.autorizacion.id,
+      num_autorizacion: result.autorizacion.numAutorizacion ?? result.autorizacion.num_autorizacion,
+      cantidad_autorizada: result.autorizacion.cantidadAutorizada ?? result.autorizacion.cantidad_autorizada ?? 0,
+      cantidad_utilizada: result.autorizacion.cantidadUtilizada ?? result.autorizacion.cantidad_utilizada ?? 0,
+    } : null;
+
+    const procedimiento = result.procedimiento ? {
+      id_procedimiento: result.procedimiento.idProcedimiento ?? result.procedimiento.id_procedimiento,
+      cantidad: result.procedimiento.cantidad,
+      codigo_interno: result.procedimiento.codigoInterno ?? result.procedimiento.codigo_interno,
+      nombre_interno: result.procedimiento.nombreInterno ?? result.procedimiento.nombre_interno,
+      cod_servicio: result.procedimiento.codServicio ?? result.procedimiento.cod_servicio,
+      desc_servicio: result.procedimiento.descServicio ?? result.procedimiento.desc_servicio,
+      tiene_sesiones: result.procedimiento.tieneSesiones ?? result.procedimiento.tiene_sesiones ?? false,
+    } : null;
+
+    return { entidad, autorizacion, procedimiento };
   },
 
   async getBancos(): Promise<{ id: string; nombre: string }[]> {
-    const { data, error } = await supabase
-      .schema("facturacion")
-      .from("bancos")
-      .select("id, nombre")
-      .order("nombre", { ascending: true });
-
-    if (error) {
-      return [];
-    }
-
-    return (data ?? []) as { id: string; nombre: string }[];
+    const response = await apiClient<any[]>(ENDPOINTS.catalogos.bancos);
+    return response.data ?? [];
   },
 
   async getMediosPago(): Promise<{ cod: number; medio: string }[]> {
-    const { data, error } = await supabase
-      .schema("facturacion")
-      .from("medios_pago")
-      .select("cod, medio")
-      .order("cod", { ascending: true });
-
-    if (error) {
-      return [];
-    }
-
-    return (data ?? []) as { cod: number; medio: string }[];
+    const response = await apiClient<any[]>(ENDPOINTS.catalogos.mediosPago);
+    return response.data ?? [];
   },
 
   async getCategoriasRips(): Promise<any[]> {
-    const { data, error } = await supabase
-      .schema("servicios_salud")
-      .from("servicios_habilitados")
-      .select("*");
-
-    if (error) {
-      return [];
-    }
-
-    return data;
-  },
-
-  async getParentescoMap(): Promise<Map<string, string>> {
-    const { data } = await supabase
-      .schema("core")
-      .from("parentescos")
-      .select("id, nombre");
-
-    const map = new Map<string, string>();
-    for (const p of data ?? []) {
-      map.set(p.id as string, p.nombre as string);
-    }
-    return map;
+    const response = await apiClient<any[]>(ENDPOINTS.serviciosSalud.catalogos.serviciosHabilitados);
+    return response.data ?? [];
   },
 
   async getContactosPaciente(patientId: string): Promise<ContactoPacienteOption[]> {
-    const parentescoMap = await admissionService.getParentescoMap();
+    const parentescosResponse = await apiClient<any[]>(ENDPOINTS.catalogos.parentescos);
+    const parentescoMap = new Map<string, string>();
+    (parentescosResponse.data ?? []).forEach((p) => {
+      parentescoMap.set(p.id, p.nombre);
+    });
 
-    const { data, error } = await supabase
-      .schema("core")
-      .from("contactos_paciente")
-      .select("id, id_paciente, id_parentesco, nombre, telefono")
-      .eq("id_paciente", patientId);
-
-    if (error) {
-      return [];
-    }
-
-    return (data ?? []).map((row: any) => ({
-      id: row.id,
-      nombres: row.nombre,
-      telefono: row.telefono ?? "",
-      parentescoNombre: parentescoMap.get(row.id_parentesco) ?? "",
-      id_parentesco: row.id_parentesco,
-    }));
+    const response = await apiClient<any[]>(ENDPOINTS.pacientes.contactos(patientId));
+    return (response.data ?? []).map((row: any) => {
+      const parentescoId = row.idParentesco ?? row.id_parentesco;
+      return {
+        id: row.id,
+        nombres: row.nombre,
+        telefono: row.telefono ?? "",
+        parentescoNombre: parentescoMap.get(parentescoId) ?? "",
+        id_parentesco: parentescoId,
+      };
+    });
   },
 
-  async createContactoPaciente(params: {
-    patientId: string;
-    id_parentesco: string;
-    nombre: string;
-    telefono: string;
-  }): Promise<string> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("contactos_paciente")
-      .insert({
-        id_paciente: params.patientId,
-        id_parentesco: params.id_parentesco,
-        nombre: params.nombre,
-        telefono: params.telefono || null,
-      })
-      .select("id")
-      .single();
+  async uploadFile(bucket: string, file: File): Promise<string> {
+    const formData = new FormData();
+    formData.append("bucket", bucket);
+    formData.append("file", file);
 
-    if (error) {
-      throw new Error("No se pudo crear el contacto del paciente.");
-    }
-
-    return data.id as string;
+    const response = await apiClient<{ id: string }>(
+      ENDPOINTS.archivos.upload,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+        body: formData as any,
+      }
+    );
+    return response.data.id;
   },
 
   async submitAdmission({
@@ -875,151 +338,99 @@ export const admissionService = {
     accountDecision,
     selectedAppointmentId,
   }: AdmissionSubmitRequest): Promise<AdmissionSubmitResponse> {
-    const requisitos = formData.formularioPacienteRequisitosMedicosData;
-
-    const openedBy = await getCurrentUserId();
-    const patientId = await resolvePacienteId(formData);
-    const entidadId = requisitos.entidad;
-    const authorizationId = await resolveAuthorizationId(formData);
-    const sedeId = typeof window !== "undefined" ? sessionStorage.getItem("sede") : null;
-
-    const shouldReuseAccount =
-      accountDecision === "reuse" && Boolean(selectedMedicalAccountId);
-
-    if (!shouldReuseAccount && !requisitos.tipoRecaudo) {
-      throw new Error("Tipo de recaudo requerido.");
-    }
-
-    const recaudoValor = requisitos.tipoRecaudo === "05"
-      ? null
-      : requisitos.valorCopago;
-
-    const pagoForm = formData.formularioRecaudoData;
-    const isParticular = requisitos.esParticular;
-    const tieneCopago = requisitos.tipoRecaudo && requisitos.tipoRecaudo !== "05";
-    const codMedioPago = pagoForm.metodoPago ? Number(pagoForm.metodoPago) : null;
-    const idBanco = pagoForm.bancoNombre || null;
-    const referencia = pagoForm.codigoTransferencia || null;
-    const urlComprobante = pagoForm.urlComprobante || null;
-    const nota = isParticular ? "Admisión particular" : "Recaudo copago";
-
-    const recaudoId = !shouldReuseAccount
-      ? await createConceptoRecaudo(
-          requisitos.tipoRecaudo,
-          recaudoValor,
-          codMedioPago,
-          idBanco,
-          referencia,
-          urlComprobante,
-          nota,
-        )
-      : null;
-
-    const medicalAccountId = shouldReuseAccount
-      ? (selectedMedicalAccountId as string)
-      : await createMedicalAccount(
-          patientId,
-          entidadId,
-          authorizationId,
-          recaudoId,
-          openedBy,
-          await getEntityTipoFacturacion(entidadId) === "ACUMULADO" && requisitos.tieneSesiones
-            ? MEDICAL_ACCOUNT_STATUS_OPEN
-            : MEDICAL_ACCOUNT_STATUS_CLOSED,
-          sedeId,
-        );
-
-    // TODO: adjuntar soportes a bucket cuando se defina el flujo
     const personal = formData.formularioPacienteData;
-    let idContactoPaciente: string | null = null;
-    if (personal.tieneAcompañante && personal.acompañante) {
-      if (personal.acompañanteId) {
-        idContactoPaciente = personal.acompañanteId;
-      } else if (personal.acompañante.nombres.trim()) {
-        idContactoPaciente = await createContactoPacienteRecord({
-          patientId,
-          id_parentesco: personal.acompañante.id_parentesco,
+    const requisitos = formData.formularioPacienteRequisitosMedicosData;
+    const pagoForm = formData.formularioRecaudoData;
+
+    const isParticular = requisitos.esParticular;
+    const codMedioPago = pagoForm.metodoPago ? Number(pagoForm.metodoPago) : null;
+    const isAccumulado = await this.getEntityTipoFacturacion(requisitos.entidad) === "ACUMULADO";
+
+    const currentProfile = await authService.getProfile();
+    const admittedBy = currentProfile?.id ?? "";
+
+    const body = {
+      entidadId: requisitos.entidad || null,
+      nombres: personal.nombres,
+      apellidos: personal.apellidos,
+      numIdentificacion: personal.documento,
+      codTipoIdentificacion: personal.tipoIdentificacion,
+      fechaNacimiento: personal.fechaNacimiento || null,
+      generoId: personal.genero || null,
+      estadoCivilId: personal.estadoCivil || null,
+      ocupacionId: personal.ocupacion || null,
+      grupoSanguineoId: personal.grupoSanguineo || null,
+      escolaridadId: personal.escolaridad || null,
+      estrato: personal.estrato ? Number(personal.estrato) : null,
+      paisOrigenId: personal.paisOrigen ? Number(personal.paisOrigen) : null,
+
+      email: personal.correo || null,
+      telefono: personal.telefono || null,
+      codMunicipio: personal.municipio || null,
+      codZonaTerritorial: personal.codZonaTerritorial || null,
+      direccionDetalle: personal.detalles || null,
+      barrio: personal.barrio || null,
+
+      numAutorizacion: requisitos.numAutorizacion || null,
+      servicioAutorizado: requisitos.codigo_cups || null,
+      cantidadAutorizada: requisitos.tieneSesiones ? requisitos.cantidadSesiones || 1 : 1,
+      autorizacionArchivoId: requisitos.autorizacionArchivoId || null,
+
+      codTipoRecaudo: requisitos.tipoRecaudo || null,
+      valorRecaudo: requisitos.tipoRecaudo === "05" ? null : requisitos.valorCopago,
+      codMedioPago: codMedioPago,
+      bancoId: pagoForm.bancoNombre || null,
+      referencia: pagoForm.codigoTransferencia || null,
+      comprobanteArchivoId: pagoForm.comprobanteArchivoId || null,
+      nota: isParticular ? "Admisión particular" : "Recaudo copago",
+
+      sedeId: typeof window !== "undefined" && sessionStorage.getItem("sede")
+        ? Number(sessionStorage.getItem("sede"))
+        : null,
+      numPoliza: null,
+
+      tipoFacturacion: isParticular ? "POR_SESION" : (isAccumulado ? "ACUMULADO" : "POR_SESION"),
+      tieneSesiones: requisitos.tieneSesiones,
+      tieneConsentimiento: requisitos.tieneConsentimiento,
+      consentimientoArchivoId: requisitos.consentimientoArchivoId || null,
+
+      firmaBase64: null,
+      biometriaFirma: null,
+      firmaAsistenciaBase64: null,
+      biometriaAsistencia: null,
+
+      procedimiento: {
+        procedimientoId: requisitos.codigo_cups,
+        valorUnitario: requisitos.valorUnitarioProcedimiento,
+      },
+
+      contactosPaciente: personal.tieneAcompañante && personal.acompañante ? [
+        {
+          parentescoId: personal.acompañante.id_parentesco,
           nombre: personal.acompañante.nombres,
           telefono: personal.acompañante.telefono,
-        });
-      }
-    }
+        }
+      ] : [],
 
-    const admissionId = await createAdmissionRecord(
-      formData,
-      patientId,
-      entidadId,
-      authorizationId,
-      openedBy,
-      idContactoPaciente,
-    );
+      appointmentId: selectedAppointmentId || null,
+      appointmentNotes: null,
+      admitidoPor: admittedBy,
 
-    if (selectedAppointmentId) {
-      await linkAppointmentToAdmission({
-        appointmentId: selectedAppointmentId,
-        admissionId,
-        linkedBy: openedBy,
-      });
-    }
+      accountDecision: accountDecision || null,
+      selectedMedicalAccountId: selectedMedicalAccountId || null,
+      acompananteId: personal.acompañanteId || null,
+    };
 
-    const cantidad = requisitos.tieneSesiones
-      ? requisitos.sesionesAUtilizar || 1
-      : 1;
-
-    await createAccountItem(
-      medicalAccountId,
-      admissionId,
-      requisitos.codigo_cups,
-      cantidad,
-      requisitos.valorUnitarioProcedimiento,
-    );
-
-    if (authorizationId) {
-      await updateAuthorizationUsage(authorizationId, cantidad);
-
-      const { data: auth } = await supabase
-        .schema("core")
-        .from("autorizaciones")
-        .select("cantidad_autorizada, cantidad_utilizada")
-        .eq("id", authorizationId)
-        .single();
-
-      if (
-        auth &&
-        auth.cantidad_utilizada >= auth.cantidad_autorizada
-      ) {
-        await closeMedicalAccount(medicalAccountId);
-      }
-    }
-
-    let invoiceError: string | undefined;
-
-    if ((isParticular || tieneCopago) && codMedioPago) {
-      const monto = isParticular
-        ? requisitos.valorUnitarioProcedimiento * (requisitos.sesionesAUtilizar || 1)
-        : requisitos.valorCopago;
-
-      const err = await emitirFactura({
-        cuentaMedicaId: medicalAccountId,
-        codMedioPago,
-        idBanco,
-        referencia,
-        valor: monto,
-        urlComprobante,
-        nota,
-        esRecaudo: !isParticular,
-      });
-
-      if (err) {
-        invoiceError = err;
-      }
-    }
+    const response = await apiClient<any>(ENDPOINTS.admissions.create, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
 
     return {
-      admissionId,
+      admissionId: response.data.admisionId ?? response.data.id,
       status: "ok",
       createdAt: new Date().toISOString(),
-      ...(invoiceError && { invoiceError }),
+      invoiceError: response.data.invoiceError,
     };
   },
 };

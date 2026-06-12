@@ -96,6 +96,8 @@ export const emptyRequisitosMedicosMap: FormularioPacienteRequisitosMedicosData 
   descTipoRecaudo: "No Aplica",
   valorUnitarioProcedimiento: 0,
   valorCopago: null,
+  autorizacionArchivoId: null,
+  consentimientoArchivoId: null,
 };
 
 export const emptyRecaudoMap: FormularioRecaudoData = {
@@ -105,4 +107,5 @@ export const emptyRecaudoMap: FormularioRecaudoData = {
   codigoTransferencia: "",
   tieneComprobante: false,
   urlComprobante: "",
+  comprobanteArchivoId: null,
 };

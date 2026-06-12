@@ -38,12 +38,13 @@ export interface ChangePasswordRequest {
 
 export async function getInfoByUserId(
   _userId: string,
-): Promise<{ role: string | null; name: string | null; esta_activo: boolean; password_change_required: boolean } | null> {
+): Promise<{ id: string | null; role: string | null; name: string | null; esta_activo: boolean; password_change_required: boolean } | null> {
   // With the new backend, we resolve via GET /api/v1/auth/me using the stored token.
   return getProfile();
 }
 
 export async function getProfile(): Promise<{
+  id: string | null;
   role: string | null;
   name: string | null;
   esta_activo: boolean;
@@ -55,6 +56,7 @@ export async function getProfile(): Promise<{
 
     if (!data.estaActivo) {
       return {
+        id: data.id ?? null,
         role: data.role ?? null,
         name: data.name ?? null,
         esta_activo: false,
@@ -63,6 +65,7 @@ export async function getProfile(): Promise<{
     }
 
     return {
+      id: data.id ?? null,
       role: data.role ?? null,
       name: data.name ?? null,
       esta_activo: data.estaActivo,

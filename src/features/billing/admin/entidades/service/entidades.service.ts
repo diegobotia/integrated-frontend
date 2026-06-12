@@ -23,7 +23,6 @@ export const entidadesService = {
       );
       return data ?? [];
     } catch (error) {
-      console.error("Error fetching responsabilidades tributarias:", error);
       return [];
     }
   },
@@ -39,7 +38,6 @@ export const entidadesService = {
         totalElements: data.totalElements ?? 0,
       };
     } catch (error) {
-      console.error("Error fetching entidades:", error);
       return { content: [], totalElements: 0 };
     }
   },
@@ -49,7 +47,6 @@ export const entidadesService = {
       const { data } = await axiosClient.get<Entidad>(ENDPOINTS.entidades.get(entidadId));
       return data;
     } catch (error) {
-      console.error("Error fetching entidad by id:", error);
       return null;
     }
   },

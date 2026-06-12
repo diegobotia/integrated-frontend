@@ -5,7 +5,7 @@ import { optionsService } from "@/shared/services/optionsService";
 export function useEntidadesList(page: number) {
   const entidadesQuery = useQuery({
     queryKey: ["entidades", page],
-    queryFn: () => entidadesService.getEntidades(page, 10),
+    queryFn: () => entidadesService.getEntidades(page, 9),
   });
 
   const tiposUsuarioQuery = useQuery({

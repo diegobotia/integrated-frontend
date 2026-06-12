@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import { FilePickerCard } from "../../FilePickerCard";
 import { getEntidadLabel } from "@/shared/lib/utils/entidad";
+import { admissionService } from "@/shared/services/admissionService";
 import type { FormularioPacienteRequisitosMedicosData } from "../../../../types/form.types";
 import { useMemo, useRef } from "react";
 import type { MouseEvent } from "react";
@@ -322,9 +323,19 @@ export function MedicalRequirementsSection({
                         label="Soporte de autorización"
                         description=""
                         file={authFileRef.current}
-                        onFileChange={(file) => {
+                        onFileChange={async (file) => {
                           authFileRef.current = file;
                           onChange("tieneSoporte", Boolean(file));
+                          if (file) {
+                            try {
+                              const fileId = await admissionService.uploadFile("comprobantes", file);
+                              onChange("autorizacionArchivoId", fileId);
+                            } catch (error) {
+                              console.error("Error uploading auth file:", error);
+                            }
+                          } else {
+                            onChange("autorizacionArchivoId", null);
+                          }
                         }}
                         required
                         compact
@@ -456,9 +467,19 @@ export function MedicalRequirementsSection({
                   label="Consentimiento informado"
                   description="Obligatorio para servicios de terapias."
                   file={consentFileRef.current}
-                  onFileChange={(file) => {
+                  onFileChange={async (file) => {
                     consentFileRef.current = file;
                     onChange("tieneConsentimiento", Boolean(file));
+                    if (file) {
+                      try {
+                        const fileId = await admissionService.uploadFile("consentimientos", file);
+                        onChange("consentimientoArchivoId", fileId);
+                      } catch (error) {
+                        console.error("Error uploading consent file:", error);
+                      }
+                    } else {
+                      onChange("consentimientoArchivoId", null);
+                    }
                   }}
                   required
                   compact
@@ -596,9 +617,19 @@ export function MedicalRequirementsSection({
                   label="Consentimiento informado"
                   description="Obligatorio para servicios de terapias."
                   file={consentFileRef.current}
-                  onFileChange={(file) => {
+                  onFileChange={async (file) => {
                     consentFileRef.current = file;
                     onChange("tieneConsentimiento", Boolean(file));
+                    if (file) {
+                      try {
+                        const fileId = await admissionService.uploadFile("consentimientos", file);
+                        onChange("consentimientoArchivoId", fileId);
+                      } catch (error) {
+                        console.error("Error uploading consent file:", error);
+                      }
+                    } else {
+                      onChange("consentimientoArchivoId", null);
+                    }
                   }}
                   required
                   compact

@@ -38,6 +38,7 @@ const ALL_ALLOWED_PREFIXES = [
   "/appointments/admin/custom-appointment",
   "/appointments/admin/schedules",
   "/appointments/admin/pqrs-history",
+  "/pacientes",
 ];
 
 type RoleConfig = {
@@ -206,7 +207,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    setIsRoleLoading(true);
+    // Only show loading screen during the initial session restoration check.
+    // If we already have a session and are just refreshing the token, keep isRoleLoading false
+    // to prevent unmounting the page and losing local component state.
+    const isInitialLoad = !lastRoleTokenRef.current;
+    if (isInitialLoad) {
+      setIsRoleLoading(true);
+    }
+
     try {
       const userInfo = await authService.getProfile();
 
@@ -225,7 +233,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRole(null);
         setName(null);
         setPasswordChangeRequired(false);
-        setIsRoleLoading(false);
+        if (isInitialLoad) {
+          setIsRoleLoading(false);
+        }
         return false;
       }
 
@@ -242,7 +252,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         lastRoleTokenRef.current = null;
       }
     } finally {
-      setIsRoleLoading(false);
+      if (isInitialLoad) {
+        setIsRoleLoading(false);
+      }
     }
   }, []);
 

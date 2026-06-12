@@ -20,7 +20,6 @@ import {
   AlertDialogTitle,
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui";
 import type { EntidadOption, ProcedimientoRecord, ServicioHabilitado } from "../types/procedimientos.types";
@@ -69,7 +68,7 @@ export function ProcedimientosTable({
   };
 
   return (
-    <TooltipProvider>
+    <>
       <div className="overflow-hidden rounded-md bg-white">
         <Table>
           <TableHeader>
@@ -167,6 +166,6 @@ export function ProcedimientosTable({
           </div>
         </AlertDialogContent>
       </AlertDialog>
-    </TooltipProvider>
+    </>
   );
 }
