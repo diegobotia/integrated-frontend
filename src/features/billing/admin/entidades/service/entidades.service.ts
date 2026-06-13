@@ -29,13 +29,16 @@ export const entidadesService = {
 
   async getEntidades(page: number, pageSize: number): Promise<EntidadListResponse> {
     try {
-      const { data } = await axiosClient.get<SpringPage<Entidad>>(
+      const { data } = await axiosClient.get<any>(
         ENDPOINTS.entidades.list,
         { params: { page, size: pageSize } },
       );
+      const list = Array.isArray(data) ? data : (data?.content ?? []);
+      const start = page * pageSize;
+      const paginatedList = Array.isArray(data) ? data.slice(start, start + pageSize) : list;
       return {
-        content: data.content ?? [],
-        totalElements: data.totalElements ?? 0,
+        content: paginatedList,
+        totalElements: list.length,
       };
     } catch (error) {
       return { content: [], totalElements: 0 };

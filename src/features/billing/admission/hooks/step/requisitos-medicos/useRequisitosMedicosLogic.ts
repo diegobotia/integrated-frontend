@@ -6,7 +6,7 @@ import { useCallback, useRef, useEffect, useState } from "react";
 import type { MedicalAccount } from "@/features/billing/admission/types/admission-context.types";
 
 export function useRequisitosMedicosLogic() {
-  const options = useOptions();
+  const options = useOptions(true);
   const requisitosMedicosData = useAdmissionStore(
     (s) => s.formData.formularioPacienteRequisitosMedicosData,
   );

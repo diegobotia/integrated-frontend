@@ -91,6 +91,8 @@ export const ENDPOINTS = {
     contactos: (id: string) => `/api/v1/pacientes/${id}/contactos`,
   },
   cuentasMedicas: {
+    list: "/api/v1/cuentas-medicas",
+    cerrar: (id: string) => `/api/v1/cuentas-medicas/${id}/cerrar`,
     abiertas: "/api/v1/cuentas-medicas/abiertas",
     reutilizar: (id: string) => `/api/v1/cuentas-medicas/${id}/reutilizar`,
   },
@@ -101,6 +103,7 @@ export const ENDPOINTS = {
   },
   archivos: {
     upload: "/api/v1/archivos/upload",
+    byId: (id: string) => `/api/v1/archivos/download/${id}`,
   },
 } as const;
 

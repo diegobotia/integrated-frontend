@@ -317,9 +317,13 @@ export const admissionService = {
   },
 
   async uploadFile(bucket: string, file: File): Promise<string> {
+    const profile = await authService.getProfile().catch(() => null);
     const formData = new FormData();
     formData.append("bucket", bucket);
     formData.append("file", file);
+    if (profile?.id) {
+      formData.append("subidoPor", profile.id);
+    }
 
     const response = await apiClient<{ id: string }>(
       ENDPOINTS.archivos.upload,
@@ -384,7 +388,7 @@ export const admissionService = {
       bancoId: pagoForm.bancoNombre || null,
       referencia: pagoForm.codigoTransferencia || null,
       comprobanteArchivoId: pagoForm.comprobanteArchivoId || null,
-      nota: isParticular ? "Admisión particular" : "Recaudo copago",
+      nota: isParticular ? "Admisión particular" : `Recaudo ${requisitos.tipoRecaudo} con ${formData.formularioRecaudoData.metodoPago}`,
 
       sedeId: typeof window !== "undefined" && sessionStorage.getItem("sede")
         ? Number(sessionStorage.getItem("sede"))

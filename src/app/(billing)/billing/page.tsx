@@ -1,15 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { useBillingAccounts } from "@/features/billing/medical-accounts/hooks/useBillingAccounts";
 import type { MedicalAccountRow } from "@/features/billing/medical-accounts/service/billing.service";
 import { MedicalAttentionsClassicView } from "@/features/billing/medical-accounts/components";
 import type { MedicalAttention } from "@/features/billing/medical-accounts/types/attentions.types";
 
 function mapAccountToAttention(row: MedicalAccountRow): MedicalAttention {
-  const totalAmount = (row.servicios ?? []).reduce(
-    (sum, s) => sum + (s.cantidad || 0) * (s.precio_unitario || 0),
-    0,
-  );
+  const totalAmount = row.totalAmount ?? 0;
 
   return {
     id: row.id,
@@ -24,6 +22,8 @@ function mapAccountToAttention(row: MedicalAccountRow): MedicalAttention {
       description: s.descripcion,
       quantity: s.cantidad,
       unitPrice: s.precio_unitario,
+      cupsCode: s.cups_codigo,
+      cupsDescription: s.cups_descripcion,
     })),
     codMedioPago: row.cod_medio_pago,
     idBanco: row.id_banco,
@@ -34,7 +34,8 @@ function mapAccountToAttention(row: MedicalAccountRow): MedicalAttention {
 }
 
 export default function BillingPage() {
-  const { accounts, isLoading, isFetching, refetch } = useBillingAccounts();
+  const [page, setPage] = useState(0);
+  const { accounts, totalPages, isLoading, isFetching, refetch } = useBillingAccounts({ page, size: 10 });
 
   const attentions: MedicalAttention[] = accounts.map(mapAccountToAttention);
 
@@ -42,7 +43,13 @@ export default function BillingPage() {
     <MedicalAttentionsClassicView
       attentions={attentions}
       isLoading={isLoading || isFetching}
-      onRefresh={async () => { await refetch(); }}
+      onRefresh={async () => {
+        await refetch();
+      }}
+      onBilled={refetch}
+      page={page}
+      pageCount={totalPages}
+      onPageChange={setPage}
     />
   );
 }

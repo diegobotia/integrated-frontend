@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { optionsService } from "@/shared/services/optionsService";
 
-export function useOptions() {
+export function useOptions(excluirParticular: boolean = false) {
   const {
     data: departamentosConMunicipios = [],
     isLoading: loadingDepartamentos,
@@ -89,15 +89,15 @@ export function useOptions() {
   });
 
   const { data: tiposUsuario = [], isLoading: loadingTiposUsuario } = useQuery({
-    queryKey: ["tipos-usuario"],
+    queryKey: ["types-usuario"], // keeping existing key
     queryFn: () => optionsService.getTiposUsuario(),
     staleTime: Infinity,
     gcTime: Infinity,
   });
 
   const { data: entidades = [], isLoading: loadingEntidades } = useQuery({
-    queryKey: ["entidades"],
-    queryFn: () => optionsService.getEntidades(),
+    queryKey: ["entidades", excluirParticular],
+    queryFn: () => optionsService.getEntidades(excluirParticular),
     staleTime: Infinity,
     gcTime: Infinity,
   });

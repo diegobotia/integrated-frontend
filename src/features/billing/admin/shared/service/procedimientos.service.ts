@@ -96,9 +96,11 @@ export const procedimientosService = {
 
   async getEntidades(): Promise<EntidadOption[]> {
     try {
-      const { data } = await axiosClient.get<{ content: Array<{ id: string; razonSocial: string; codCobertura: string | null }> }>(
-        `${ENDPOINTS.entidades.list}?size=1000`,
+      const { data } = await axiosClient.get<any>(
+        ENDPOINTS.entidades.list,
       );
+      const list = Array.isArray(data) ? data : (data?.content ?? []);
+
       const { data: coberturas } = await axiosClient
         .get<Array<{ cod: string; descripcion: string }>>(ENDPOINTS.catalogos.coberturasSalud)
         .catch(() => ({ data: [] as Array<{ cod: string; descripcion: string }> }));
@@ -107,12 +109,12 @@ export const procedimientosService = {
         (coberturas ?? []).map((c) => [c.cod, c.descripcion]),
       );
 
-      return (data?.content ?? []).map((entidad) => ({
+      return list.map((entidad: any) => ({
         id: entidad.id,
-        razon_social: entidad.razonSocial,
-        sigla: getEntidadSigla(String(entidad.razonSocial ?? "ENTIDAD")),
-        cobertura: entidad.codCobertura
-          ? { descripcion: coberturaMap.get(entidad.codCobertura) ?? entidad.codCobertura }
+        razon_social: entidad.razonSocial || entidad.razon_social,
+        sigla: getEntidadSigla(String((entidad.razonSocial || entidad.razon_social) ?? "ENTIDAD")),
+        cobertura: entidad.codCobertura || entidad.cod_cobertura
+          ? { descripcion: coberturaMap.get(entidad.codCobertura || entidad.cod_cobertura) ?? (entidad.codCobertura || entidad.cod_cobertura) }
           : null,
       }));
     } catch (error) {

@@ -10,6 +10,10 @@ export interface AttentionsTableProps {
 
   /** Callback invocado tras emitir una factura exitosamente */
   onBilled?: (attentionId: string, numeroFactura: string) => void;
+
+  serverPage?: number;
+  serverPageCount?: number;
+  onServerPageChange?: (page: number) => void;
 }
 
 export interface MedicalAttention {

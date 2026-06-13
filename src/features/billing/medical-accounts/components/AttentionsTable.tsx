@@ -76,6 +76,9 @@ export function AttentionsTable({
   isLoading,
   visibleCols,
   onBilled,
+  serverPage,
+  serverPageCount,
+  onServerPageChange,
 }: AttentionsTableProps) {
   const [selectedAttention, setSelectedAttention] =
     useState<MedicalAttention | null>(null);
@@ -83,6 +86,7 @@ export function AttentionsTable({
     null,
   );
   const [cancelMotivo, setCancelMotivo] = useState("");
+  const [closeMotivo, setCloseMotivo] = useState("");
   const [billingId, setBillingId] = useState<string | null>(null);
   const [closingId, setClosingId] = useState<string | null>(null);
   const [closeTarget, setCloseTarget] = useState<MedicalAttention | null>(null);
@@ -163,13 +167,18 @@ export function AttentionsTable({
   const handleCloseAccount = useCallback(
     async () => {
       if (!closeTarget) return;
+      if (!closeMotivo.trim()) {
+        toast.error("El motivo de cierre es obligatorio");
+        return;
+      }
       setClosingId(closeTarget.id);
       try {
-        await billingService.closeAccount(closeTarget.id);
+        await billingService.closeAccount(closeTarget.id, closeMotivo.trim());
         toast.success("Cuenta cerrada", {
           description: `Paciente: ${closeTarget.patientName}`,
         });
         onBilled?.(closeTarget.id, "");
+        setCloseMotivo("");
       } catch (err: any) {
         toast.error("Error al cerrar la cuenta", {
           description: "Intente nuevamente o contacte al área de soporte.",
@@ -179,7 +188,7 @@ export function AttentionsTable({
         setCloseTarget(null);
       }
     },
-    [closeTarget, onBilled],
+    [closeTarget, closeMotivo, onBilled],
   );
 
   const handleDownloadPdf = useCallback(
@@ -452,6 +461,9 @@ export function AttentionsTable({
               emptyMessage="Sin resultados"
               onResetFilters={onResetFilters}
               rowKey={(att) => att.id}
+              serverPage={serverPage}
+              serverPageCount={serverPageCount}
+              onServerPageChange={onServerPageChange}
             />
           )}
         </Card>
@@ -633,7 +645,7 @@ export function AttentionsTable({
       </Dialog>
 
       {/* Cerrar cuenta */}
-      <Dialog open={!!closeTarget} onOpenChange={(open) => { if (!open) setCloseTarget(null); }}>
+      <Dialog open={!!closeTarget} onOpenChange={(open) => { if (!open) { setCloseTarget(null); setCloseMotivo(""); } }}>
         <DialogContent className="max-w-sm">
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500/10 border border-amber-500/20">
@@ -652,11 +664,24 @@ export function AttentionsTable({
               </p>
             </div>
           </div>
-          <DialogFooter className="gap-2 sm:gap-2">
+          <div className="mt-4">
+            <Label htmlFor="close-motivo" className="text-xs font-semibold text-foreground mb-1.5 block">
+              Motivo de cierre <span className="text-destructive">*</span>
+            </Label>
+            <Textarea
+              id="close-motivo"
+              placeholder="Describa el motivo de cierre de esta cuenta médica..."
+              value={closeMotivo}
+              onChange={(e) => setCloseMotivo(e.target.value)}
+              rows={3}
+              className="text-xs resize-none"
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2 mt-4">
             <Button
               variant="outline"
               className="flex-1"
-              onClick={() => setCloseTarget(null)}
+              onClick={() => { setCloseTarget(null); setCloseMotivo(""); }}
               disabled={!!closingId}
             >
               Cancelar
@@ -665,7 +690,7 @@ export function AttentionsTable({
               variant="default"
               className="flex-1"
               onClick={handleCloseAccount}
-              disabled={!!closingId}
+              disabled={!!closingId || !closeMotivo.trim()}
             >
               {closingId ? "Cerrando..." : "Cerrar cuenta"}
             </Button>

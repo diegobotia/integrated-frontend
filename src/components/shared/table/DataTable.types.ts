@@ -17,4 +17,7 @@ export interface DataTableProps<T> {
   expandedRow?: (row: T) => React.ReactNode;
   expandedId?: string | null;
   onRowClick?: (row: T) => void;
+  serverPage?: number;
+  serverPageCount?: number;
+  onServerPageChange?: (page: number) => void;
 }

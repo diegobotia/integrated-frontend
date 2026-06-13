@@ -157,9 +157,10 @@ export function UsuarioFormDialog({
       );
       onSaved?.();
       onOpenChange(false);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error saving usuario:", error);
-      toast.error("No se pudo guardar el usuario");
+      const errorMessage = error?.message || "No se pudo guardar el usuario";
+      toast.error(errorMessage);
     } finally {
       setIsSaving(false);
     }

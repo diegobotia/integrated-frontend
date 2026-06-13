@@ -198,28 +198,37 @@ export const optionsService = {
    * - Frontend consumers expect snake_case (razon_social) + nested cobertura object
    * - We fetch coberturasSalud in parallel and resolve descriptions by code
    */
-  async getEntidades(): Promise<
+  async getEntidades(excluirParticular: boolean = false): Promise<
     { id: string; razon_social: string; cobertura: { descripcion: string } | null }[]
   > {
     try {
+      const params: Record<string, any> = {};
+      if (excluirParticular) {
+        params.excluirParticular = true;
+      }
+
       const [entidadesRes, coberturasRes] = await Promise.all([
-        axiosClient.get<EntidadPageResponse>(
-          `${ENDPOINTS.entidades.list}?size=1000`,
+        axiosClient.get<any>(
+          ENDPOINTS.entidades.list,
+          { params }
         ),
         axiosClient
           .get<CoberturaSalud[]>(ENDPOINTS.catalogos.coberturasSalud)
           .catch(() => ({ data: [] as CoberturaSalud[] })),
       ]);
 
+      const rawData = entidadesRes.data;
+      const list = Array.isArray(rawData) ? rawData : (rawData?.content ?? []);
+
       const coberturaMap = new Map<string, string>(
         (coberturasRes.data ?? []).map((c) => [c.cod, c.descripcion]),
       );
 
-      return (entidadesRes.data?.content ?? []).map((e) => ({
+      return list.map((e: any) => ({
         id: e.id,
-        razon_social: e.razonSocial,
-        cobertura: e.codCobertura
-          ? { descripcion: coberturaMap.get(e.codCobertura) ?? e.codCobertura }
+        razon_social: e.razonSocial || e.razon_social,
+        cobertura: e.codCobertura || e.cod_cobertura
+          ? { descripcion: coberturaMap.get(e.codCobertura || e.cod_cobertura) ?? (e.codCobertura || e.cod_cobertura) }
           : null,
       }));
     } catch (error) {
