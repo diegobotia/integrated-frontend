@@ -19,6 +19,7 @@ const MEDIO_PAGO_LABEL: Record<number, string> = {
 export function AttentionDetailDrawer({ attention, onClose }: AttentionDetailDrawerProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isAuthPreviewOpen, setIsAuthPreviewOpen] = useState(false);
 
   const { data: bancos = [] } = useQuery({
     queryKey: ["bancos"],
@@ -141,11 +142,54 @@ export function AttentionDetailDrawer({ attention, onClose }: AttentionDetailDra
               </div>
             </section>
 
+            {/* ── Sección de Autorización ── */}
+            {(attention.numAutorizacion || attention.autorizacionArchivoId) && (
+              <>
+                <div className="h-px bg-border/60" />
+                <section className="flex flex-col gap-3">
+                  <p className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground flex items-center gap-1.5">
+                    <FileText className="h-3 w-3" /> Información de Autorización
+                  </p>
+                  <div className="flex flex-col gap-3">
+                    {attention.numAutorizacion && (
+                      <div className="group flex items-center justify-between gap-4">
+                        <span className="text-sm text-muted-foreground shrink-0 flex items-center gap-1">
+                          <Hash className="h-3 w-3 opacity-60" /> Nº Autorización
+                        </span>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {renderCopyButton(attention.numAutorizacion, "numAutorizacion", "Copiar número de autorización")}
+                          <span className="text-sm font-mono font-medium text-right truncate max-w-[200px]">
+                            {attention.numAutorizacion}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    {attention.autorizacionArchivoId && (
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-sm text-muted-foreground shrink-0">Documento Autorización</span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 px-2.5 text-xs flex items-center gap-1.5 hover:bg-primary/5 hover:text-primary hover:border-primary/30"
+                          onClick={() => setIsAuthPreviewOpen(true)}
+                        >
+                          <FileText className="h-3.5 w-3.5" /> Vista Previa
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              </>
+            )}
+
             {/* ── Sección de Copago / Recaudo ── */}
             {((attention.codMedioPago !== undefined && attention.codMedioPago !== null) ||
               attention.idBanco ||
               attention.referencia ||
-              attention.urlComprobante) && (
+              attention.urlComprobante ||
+              attention.tipoRecaudoDescripcion ||
+              (attention.valorRecaudo !== undefined && attention.valorRecaudo !== null)) && (
               <>
                 <div className="h-px bg-border/60" />
                 <section className="flex flex-col gap-3">
@@ -184,6 +228,26 @@ export function AttentionDetailDrawer({ attention, onClose }: AttentionDetailDra
                             {attention.referencia}
                           </span>
                         </div>
+                      </div>
+                    )}
+                    {attention.tipoRecaudoDescripcion && attention.entidadName?.toLowerCase() !== "particular" && (
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-sm text-muted-foreground shrink-0 flex items-center gap-1">
+                          Tipo de Recaudo
+                        </span>
+                        <span className="text-sm font-medium text-right truncate max-w-[200px]">
+                          {attention.tipoRecaudoDescripcion}
+                        </span>
+                      </div>
+                    )}
+                    {attention.valorRecaudo !== undefined && attention.valorRecaudo !== null && attention.entidadName?.toLowerCase() !== "particular" && (
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-sm text-muted-foreground shrink-0 flex items-center gap-1">
+                          Valor Recaudado
+                        </span>
+                        <span className="text-sm font-semibold text-primary">
+                          {formatCOP(attention.valorRecaudo)}
+                        </span>
                       </div>
                     )}
                     {attention.urlComprobante && (
@@ -288,6 +352,13 @@ export function AttentionDetailDrawer({ attention, onClose }: AttentionDetailDra
         onOpenChange={setIsPreviewOpen}
         archivoId={attention.urlComprobante}
         title="Vista Previa del Comprobante"
+      />
+
+      <FilePreviewDialog
+        open={isAuthPreviewOpen}
+        onOpenChange={setIsAuthPreviewOpen}
+        archivoId={attention.autorizacionArchivoId}
+        title="Vista Previa de la Autorización"
       />
     </Card>
   );

@@ -24,6 +24,10 @@ export type MedicalAccountRow = {
   url_comprobante: string | null;
   nota: string | null;
   totalAmount: number;
+  num_autorizacion: string | null;
+  autorizacion_archivo_id: string | null;
+  tipo_recaudo_descripcion: string | null;
+  valor_recaudo: number | null;
 };
 
 export type PaginatedMedicalAccounts = {
@@ -63,6 +67,10 @@ export const billingService = {
         url_comprobante: row.comprobanteArchivoId ?? null,
         nota: row.nota ?? null,
         totalAmount: row.total ? Number(row.total) : 0,
+        num_autorizacion: row.numAutorizacion ?? null,
+        autorizacion_archivo_id: row.autorizacionArchivoId ?? null,
+        tipo_recaudo_descripcion: row.tipoRecaudoDescripcion ?? null,
+        valor_recaudo: row.valorRecaudo ? Number(row.valorRecaudo) : null,
       }));
 
       return {

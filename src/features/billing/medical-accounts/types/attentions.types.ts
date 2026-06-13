@@ -30,6 +30,10 @@ export interface MedicalAttention {
   referencia?: string | null;
   urlComprobante?: string | null;
   nota?: string | null;
+  numAutorizacion?: string | null;
+  autorizacionArchivoId?: string | null;
+  tipoRecaudoDescripcion?: string | null;
+  valorRecaudo?: number | null;
   [key: string]: any;
 }
 

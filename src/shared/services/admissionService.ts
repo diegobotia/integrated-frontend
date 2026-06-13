@@ -256,26 +256,26 @@ export const admissionService = {
     const result = response.data;
     if (!result) return null;
 
-    const entidad = result.entidad ? {
-      id: result.entidad.id,
-      razon_social: result.entidad.razonSocial ?? result.entidad.razon_original ?? result.entidad.razon_social,
+    const entidad = result.entidadId ? {
+      id: result.entidadId,
+      razon_social: result.entidadRazonSocial ?? "",
     } : null;
 
-    const autorizacion = result.autorizacion ? {
-      id: result.autorizacion.id,
-      num_autorizacion: result.autorizacion.numAutorizacion ?? result.autorizacion.num_autorizacion,
-      cantidad_autorizada: result.autorizacion.cantidadAutorizada ?? result.autorizacion.cantidad_autorizada ?? 0,
-      cantidad_utilizada: result.autorizacion.cantidadUtilizada ?? result.autorizacion.cantidad_utilizada ?? 0,
+    const autorizacion = result.autorizacionId ? {
+      id: result.autorizacionId,
+      num_autorizacion: result.numAutorizacion ?? "",
+      cantidad_autorizada: result.cantidadAutorizada ?? 0,
+      cantidad_utilizada: result.cantidadUtilizada ?? 0,
     } : null;
 
-    const procedimiento = result.procedimiento ? {
-      id_procedimiento: result.procedimiento.idProcedimiento ?? result.procedimiento.id_procedimiento,
-      cantidad: result.procedimiento.cantidad,
-      codigo_interno: result.procedimiento.codigoInterno ?? result.procedimiento.codigo_interno,
-      nombre_interno: result.procedimiento.nombreInterno ?? result.procedimiento.nombre_interno,
-      cod_servicio: result.procedimiento.codServicio ?? result.procedimiento.cod_servicio,
-      desc_servicio: result.procedimiento.descServicio ?? result.procedimiento.desc_servicio,
-      tiene_sesiones: result.procedimiento.tieneSesiones ?? result.procedimiento.tiene_sesiones ?? false,
+    const procedimiento = result.procedimientoId ? {
+      id_procedimiento: result.procedimientoId,
+      cantidad: result.cantidad ?? 0,
+      codigo_interno: result.codigoInterno ?? "",
+      nombre_interno: result.nombreInterno ?? "",
+      cod_servicio: result.codigoServicio ?? "",
+      desc_servicio: result.descServicio ?? "",
+      tiene_sesiones: result.tieneSesiones ?? false,
     } : null;
 
     return { entidad, autorizacion, procedimiento };

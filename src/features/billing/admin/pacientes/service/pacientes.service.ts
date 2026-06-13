@@ -4,10 +4,16 @@ import type { Paciente, PacienteFormValues, PacienteListResponse } from "../type
 
 interface SpringPage<T> {
   content: T[];
-  totalElements: number;
-  totalPages: number;
-  number: number;
-  size: number;
+  totalElements?: number;
+  totalPages?: number;
+  number?: number;
+  size?: number;
+  page?: {
+    size: number;
+    number: number;
+    totalElements: number;
+    totalPages: number;
+  };
 }
 
 export const pacientesService = {
@@ -29,10 +35,12 @@ export const pacientesService = {
           },
         },
       );
+      const totalElements = data.page?.totalElements ?? data.totalElements ?? 0;
+      const totalPages = data.page?.totalPages ?? data.totalPages ?? 0;
       return {
         content: data.content ?? [],
-        totalElements: data.totalElements ?? 0,
-        totalPages: data.totalPages ?? 0,
+        totalElements,
+        totalPages,
       };
     } catch (error) {
       console.error("Error fetching pacientes:", error);

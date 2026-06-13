@@ -4,10 +4,16 @@ import type { Usuario, UsuarioListResponse, Rol } from "../types/usuarios.types"
 
 interface SpringPage<T> {
   content: T[];
-  totalElements: number;
-  totalPages: number;
-  number: number;
-  size: number;
+  totalElements?: number;
+  totalPages?: number;
+  number?: number;
+  size?: number;
+  page?: {
+    size: number;
+    number: number;
+    totalElements: number;
+    totalPages: number;
+  };
 }
 
 export const usuariosService = {
@@ -27,9 +33,10 @@ export const usuariosService = {
         ENDPOINTS.usuarios.list,
         { params: { page, size: pageSize } },
       );
+      const totalElements = data.page?.totalElements ?? data.totalElements ?? 0;
       return {
         content: data.content ?? [],
-        totalElements: data.totalElements ?? 0,
+        totalElements,
       };
     } catch (error) {
       console.error("Error fetching usuarios:", error);

@@ -15,7 +15,13 @@ import type {
 
 interface PageResponse<T> {
   content: T[];
-  totalElements: number;
+  totalElements?: number;
+  page?: {
+    size: number;
+    number: number;
+    totalElements: number;
+    totalPages: number;
+  };
 }
 
 export const procedimientosService = {
@@ -47,9 +53,10 @@ export const procedimientosService = {
         ENDPOINTS.serviciosSalud.procedimientos.list,
         { params },
       );
+      const totalElements = data.page?.totalElements ?? data.totalElements ?? 0;
       return {
         content: data.content ?? [],
-        totalElements: data.totalElements ?? 0,
+        totalElements,
       };
     } catch (error) {
       console.error("Error fetching procedimientos:", error);

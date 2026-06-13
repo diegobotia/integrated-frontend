@@ -30,6 +30,10 @@ function mapAccountToAttention(row: MedicalAccountRow): MedicalAttention {
     referencia: row.referencia,
     urlComprobante: row.url_comprobante,
     nota: row.nota,
+    numAutorizacion: row.num_autorizacion,
+    autorizacionArchivoId: row.autorizacion_archivo_id,
+    tipoRecaudoDescripcion: row.tipo_recaudo_descripcion,
+    valorRecaudo: row.valor_recaudo,
   };
 }
 

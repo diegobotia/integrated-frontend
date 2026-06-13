@@ -6,13 +6,6 @@ import type {
   ResponsabilidadTributaria,
 } from "../types/entidades.types";
 
-interface SpringPage<T> {
-  content: T[];
-  totalElements: number;
-  totalPages: number;
-  number: number;
-  size: number;
-}
 
 export const entidadesService = {
 
@@ -36,9 +29,10 @@ export const entidadesService = {
       const list = Array.isArray(data) ? data : (data?.content ?? []);
       const start = page * pageSize;
       const paginatedList = Array.isArray(data) ? data.slice(start, start + pageSize) : list;
+      const totalElements = list.length;
       return {
         content: paginatedList,
-        totalElements: list.length,
+        totalElements,
       };
     } catch (error) {
       return { content: [], totalElements: 0 };

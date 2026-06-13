@@ -352,7 +352,7 @@ export function MedicalRequirementsSection({
                           onChange("tieneSoporte", Boolean(file));
                           if (file) {
                             try {
-                              const fileId = await admissionService.uploadFile("comprobantes", file);
+                              const fileId = await admissionService.uploadFile("autorizaciones", file);
                               onChange("autorizacionArchivoId", fileId);
                             } catch (error) {
                               console.error("Error uploading auth file:", error);

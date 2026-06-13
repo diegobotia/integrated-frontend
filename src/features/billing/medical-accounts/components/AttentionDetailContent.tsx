@@ -32,6 +32,7 @@ const MEDIO_PAGO_LABEL: Record<number, string> = {
 
 export function AttentionDetailContent({ attention }: AttentionDetailContentProps) {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isAuthPreviewOpen, setIsAuthPreviewOpen] = useState(false);
 
   const { data: bancos = [] } = useQuery({
     queryKey: ["bancos"],
@@ -89,11 +90,49 @@ export function AttentionDetailContent({ attention }: AttentionDetailContentProp
               ]}
             />
 
+            {/* ── Sección de Autorización ── */}
+            {(attention.numAutorizacion || attention.autorizacionArchivoId) && (
+              <section className="rounded-2xl border border-border/40 bg-background/95 p-6 flex flex-col gap-4">
+                <span className="flex items-center font-mono gap-2 text-[1.1rem] font-semibold text-muted-foreground tracking-tight">
+                  <FileText className="h-5 w-5 opacity-80" />
+                  Información de Autorización
+                </span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {attention.numAutorizacion && (
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-muted-foreground font-medium flex items-center gap-1">
+                        <Hash className="h-3.5 w-3.5 opacity-60" /> Nº Autorización
+                      </span>
+                      <span className="text-sm font-mono font-semibold">
+                        {attention.numAutorizacion}
+                      </span>
+                    </div>
+                  )}
+                  {attention.autorizacionArchivoId && (
+                    <div className="flex flex-col gap-1 items-start">
+                      <span className="text-xs text-muted-foreground font-medium">Archivo Autorización</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 px-3 text-xs flex items-center gap-1.5 mt-0.5 hover:bg-primary/5 hover:text-primary hover:border-primary/30"
+                        onClick={() => setIsAuthPreviewOpen(true)}
+                      >
+                        <FileText className="h-4 w-4" /> Vista Previa
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
             {/* ── Sección de Copago / Recaudo ── */}
             {((attention.codMedioPago !== undefined && attention.codMedioPago !== null) ||
               attention.idBanco ||
               attention.referencia ||
-              attention.urlComprobante) && (
+              attention.urlComprobante ||
+              attention.tipoRecaudoDescripcion ||
+              (attention.valorRecaudo !== undefined && attention.valorRecaudo !== null)) && (
               <section className="rounded-2xl border border-border/40 bg-background/95 p-6 flex flex-col gap-4">
                 <span className="flex items-center font-mono gap-2 text-[1.1rem] font-semibold text-muted-foreground tracking-tight">
                   <Coins className="h-5 w-5 opacity-80" />
@@ -127,6 +166,26 @@ export function AttentionDetailContent({ attention }: AttentionDetailContentProp
                       </span>
                       <span className="text-sm font-mono font-semibold">
                         {attention.referencia}
+                      </span>
+                    </div>
+                  )}
+                  {attention.tipoRecaudoDescripcion && attention.entidadName?.toLowerCase() !== "particular" && (
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-muted-foreground font-medium">
+                        Tipo de Recaudo
+                      </span>
+                      <span className="text-sm font-semibold">
+                        {attention.tipoRecaudoDescripcion}
+                      </span>
+                    </div>
+                  )}
+                  {attention.valorRecaudo !== undefined && attention.valorRecaudo !== null && attention.entidadName?.toLowerCase() !== "particular" && (
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-muted-foreground font-medium">
+                        Valor Recaudado
+                      </span>
+                      <span className="text-sm font-semibold text-primary">
+                        {formatCOP(attention.valorRecaudo)}
                       </span>
                     </div>
                   )}
@@ -224,6 +283,13 @@ export function AttentionDetailContent({ attention }: AttentionDetailContentProp
         onOpenChange={setIsPreviewOpen}
         archivoId={attention.urlComprobante}
         title="Vista Previa del Comprobante"
+      />
+
+      <FilePreviewDialog
+        open={isAuthPreviewOpen}
+        onOpenChange={setIsAuthPreviewOpen}
+        archivoId={attention.autorizacionArchivoId}
+        title="Vista Previa de la Autorización"
       />
     </ScrollArea>
   );

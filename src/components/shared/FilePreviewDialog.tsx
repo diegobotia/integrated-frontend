@@ -86,7 +86,7 @@ export function FilePreviewDialog({
           {objectUrl && !loading && (
             isPdf ? (
               <iframe
-                src={objectUrl}
+                src={`${objectUrl}#toolbar=0`}
                 className="w-full h-[70vh] rounded-md border bg-white"
                 title={title}
               />
