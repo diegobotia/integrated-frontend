@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, ScrollArea, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, Badge, Tabs, TabsList, TabsTrigger, TabsContent, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui";
+import { Button, Card, ScrollArea, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui";
 import { formatCOP, formatDate } from "@/shared/lib/utils";
 import { AttentionDetailDrawerProps } from "@/features/billing/medical-accounts/types/attentions.types";
-import { Building2, CalendarDays, Check, Copy, User, X, Coins, Download, FileText, CreditCard, Landmark, Hash, MessageSquare } from "lucide-react";
+import { Building2, CalendarDays, Check, Copy, User, X, Coins, FileText, CreditCard, Landmark, Hash } from "lucide-react";
 
 import { useQuery } from "@tanstack/react-query";
 import { admissionService } from "@/shared/services/admissionService";

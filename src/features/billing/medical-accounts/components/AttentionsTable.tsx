@@ -139,19 +139,20 @@ export function AttentionsTable({
     try {
       const factura = await invoiceService.emitirFactura({
         cuentaMedicaId: billTarget.id,
+        nota: billNote.trim() || null,
         pago: {
-          cod_medio_pago: billTarget.codMedioPago ?? "45",
+          cod_medio_pago: String(billTarget.codMedioPago ?? "45"),
           id_banco: billTarget.idBanco ?? null,
           referencia: billTarget.referencia ?? null,
           valor: billTarget.codMedioPago ? billTarget.totalAmount : null,
-          url_comprobante: billTarget.urlComprobante ?? null,
+          comprobanteArchivoId: billTarget.urlComprobante ?? null,
         },
-        nota: billNote.trim(),
       });
-      toast.success(`Factura ${factura.numeroFactura} emitida`, {
+      const cufe = factura.respuestaDian.claveDocumento ?? "";
+      toast.success(`Factura emitida`, {
         description: `Paciente: ${billTarget.patientName} — ${formatCOP(billTarget.totalAmount)}`,
       });
-      onBilled?.(billTarget.id, factura.numeroFactura);
+      onBilled?.(billTarget.id, cufe);
       setBillTarget(null);
       setBillNote("");
       setBillAccepted(false);
@@ -700,7 +701,7 @@ export function AttentionsTable({
 
       {/* Confirmar factura */}
       <Dialog open={!!billTarget} onOpenChange={(open) => { if (!open) { setBillTarget(null); setBillNote(""); setBillAccepted(false); } }}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-md">
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-500/10 border border-blue-500/20">
               <FileText className="h-4 w-4 text-blue-500" />

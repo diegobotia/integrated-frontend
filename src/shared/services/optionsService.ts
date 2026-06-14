@@ -29,18 +29,7 @@ interface CoberturaSalud {
   descripcion: string;
 }
 
-interface EntidadBackend {
-  id: string;
-  razonSocial: string;
-  codCobertura: string | null;
-  estaActivo: boolean;
-}
 
-interface EntidadPageResponse {
-  content: EntidadBackend[];
-  totalElements: number;
-  totalPages: number;
-}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

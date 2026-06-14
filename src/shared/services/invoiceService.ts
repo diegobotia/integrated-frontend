@@ -3,32 +3,51 @@ import { API_BASE_URL, ENDPOINTS } from "@/shared/lib/api/config";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-/** Coincide con la estructura que espera el backend */
-export interface EmitirFacturaCommand {
-  cuentaMedicaId: string;
-  pago: {
-    cod_medio_pago: string | number;
-    id_banco: string | null;
-    referencia: string | null;
-    valor: number | null;
-    url_comprobante: string | null;
-  };
-  nota: string;
+export interface PagoCommand {
+  referencia?: string | null;
+  cod_medio_pago: string;
+  id_banco?: string | null;
+  valor?: number | null;
+  comprobanteArchivoId?: string | null;
 }
 
-/** Coincide con el record FacturaResponse del backend */
-export interface FacturaResponse {
-  numeroFactura: string;
-  estado: string;
-  fechaCreacion: string; // LocalDateTime serializado como ISO string
+export interface EmitirFacturaCommand {
+  cuentaMedicaId: string;
+  nota?: string | null;
+  pago: PagoCommand;
+}
+
+export interface RespuestaDian {
+  valido: boolean;
+  codigoEstado: string | null;
+  mensajeEstado: string | null;
+  descripcionEstado: string | null;
+  errores: string[];
+  claveDocumento: string | null;
+  xmlRespuestaBase64: string | null;
+}
+
+export interface FacturaEmitidaResponse {
+  xmlFirmado: string;
+  attachedDocumentFirmado: string;
+  respuestaDian: RespuestaDian;
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────
 
 export const invoiceService = {
-  /** POST /api/v1/facturas — Emite una factura electrónica para la cuenta médica indicada */
-  async emitirFactura(command: EmitirFacturaCommand): Promise<FacturaResponse> {
-    const { data } = await apiClient<FacturaResponse>(ENDPOINTS.invoices.emitir, {
+  /** POST /api/v1/facturas/emitir — Emite factura electrónica genérica */
+  async emitirFactura(command: EmitirFacturaCommand): Promise<FacturaEmitidaResponse> {
+    const { data } = await apiClient<FacturaEmitidaResponse>(ENDPOINTS.invoices.emitir, {
+      method: "POST",
+      body: JSON.stringify(command),
+    });
+    return data;
+  },
+
+  /** POST /api/v1/facturas/emitir/recaudo — Emite factura electrónica tipo recaudo */
+  async emitirFacturaRecaudo(command: EmitirFacturaCommand): Promise<FacturaEmitidaResponse> {
+    const { data } = await apiClient<FacturaEmitidaResponse>(ENDPOINTS.invoices.recaudo, {
       method: "POST",
       body: JSON.stringify(command),
     });

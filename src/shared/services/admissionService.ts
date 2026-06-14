@@ -10,6 +10,7 @@ import { authService } from "@/shared/services/authService";
 
 export interface AdmissionSubmitResponse {
   admissionId: string;
+  cuentaMedicaId?: string;
   status: string;
   createdAt: string;
   invoiceError?: string;
@@ -434,6 +435,7 @@ export const admissionService = {
 
     return {
       admissionId: response.data.admisionId ?? response.data.id,
+      cuentaMedicaId: response.data.cuentaMedicaId ?? response.data.idCuentaMedica ?? undefined,
       status: "ok",
       createdAt: new Date().toISOString(),
       invoiceError: response.data.invoiceError,
