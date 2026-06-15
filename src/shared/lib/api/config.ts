@@ -113,6 +113,12 @@ export const ENDPOINTS = {
     upload: "/api/v1/archivos/upload",
     byId: (id: string) => `/api/v1/archivos/download/${id}`,
   },
+  resoluciones: {
+    list: "/api/v1/resoluciones",
+    dian: "/api/v1/resoluciones/dian",
+    create: "/api/v1/resoluciones",
+    update: (numResolucion: string | number) => `/api/v1/resoluciones/${numResolucion}`,
+  },
 } as const;
 
 export type Endpoints = typeof ENDPOINTS;

@@ -24,6 +24,7 @@ const normalizeRole = (roleName: string | null): AuthRole | null => {
 
 const ALL_ALLOWED_PREFIXES = [
   "/billing",
+  "/billing/configuration",
   "/invoice-processing",
   "/radication",
   "/admission-concept",
