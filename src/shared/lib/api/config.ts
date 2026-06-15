@@ -77,10 +77,17 @@ export const ENDPOINTS = {
     ejecucionById: (id: string) => `/api/v1/rpa/ejecuciones/${id}`,
     eventosByEjecucionId: (id: string) => `/api/v1/rpa/ejecuciones/${id}/eventos`,
   },
+  radicacion: {
+    facturasPendientes: "/api/v1/radicacion/facturas-pendientes",
+  },
   invoices: {
+    list: "/api/v1/facturas",
     emitir: "/api/v1/facturas/emitir",
     recaudo: "/api/v1/facturas/emitir/recaudo",
-    pdf: (numeroFactura: string) => `/api/v1/facturas/${numeroFactura}/pdf`,
+    pdf: (cufe: string) => `/api/v1/facturas/pdf/${cufe}`,
+    catalogos: {
+      estados: "/api/v1/catalogos/estados",
+    },
   },
   pacientes: {
     list: "/api/v1/pacientes",
@@ -95,6 +102,7 @@ export const ENDPOINTS = {
     cerrar: (id: string) => `/api/v1/cuentas-medicas/${id}/cerrar`,
     abiertas: "/api/v1/cuentas-medicas/abiertas",
     reutilizar: (id: string) => `/api/v1/cuentas-medicas/${id}/reutilizar`,
+    firmaConsentimiento: (id: string) => `/api/v1/cuentas-medicas/${id}/firma-consentimiento`,
   },
   admissions: {
     create: "/api/v1/admisiones",

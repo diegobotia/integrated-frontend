@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Button } from "@/components/ui";
-import { Download, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { ENDPOINTS } from "@/shared/lib/api/config";
 import { axiosClient } from "@/shared/services/httpClient";
 
