@@ -28,7 +28,6 @@ import { SortIcon } from "@/shared/lib/utils/functions";
 import {
   Button,
   Textarea,
-  Badge,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -57,12 +56,6 @@ function normalizeAttentionStatus(
     return status;
   return "cerrada";
 }
-
-const STATUS_BADGE: Record<ReturnType<typeof normalizeAttentionStatus>, { label: string; className: string }> = {
-  abierta: { label: "Abierta", className: "bg-blue-50 text-blue-700 border-blue-200" },
-  cerrada: { label: "Cerrada", className: "bg-amber-50 text-amber-700 border-amber-200" },
-  facturada: { label: "Facturada", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-};
 
 const MEDIO_PAGO_LABEL: Record<number, string> = {
   10: "Efectivo",
@@ -112,15 +105,6 @@ export function AttentionsTable({
       if (sortCol === "totalAmount") {
         const diff = a.totalAmount - b.totalAmount;
         return sortDir === "asc" ? diff : -diff;
-      }
-      if (sortCol === "status") {
-        // Orden personalizado: pendiente primero, facturada después, luego cualquier otro
-        const order: Record<string, number> = { abierta: 0, cerrada: 1, facturada: 2 };
-        const statusA = a.status ?? "pending_billing";
-        const statusB = b.status ?? "pending_billing";
-        const valA = order.hasOwnProperty(statusA) ? order[statusA] : 99;
-        const valB = order.hasOwnProperty(statusB) ? order[statusB] : 99;
-        return sortDir === "asc" ? valA - valB : valB - valA;
       }
       const cmp = String(a[sortCol]).localeCompare(String(b[sortCol]), undefined, { numeric: true, sensitivity: "base" });
       return sortDir === "asc" ? cmp : -cmp;
@@ -194,13 +178,14 @@ export function AttentionsTable({
 
   const handleDownloadPdf = useCallback(
     async (att: MedicalAttention & { numeroFactura?: string }) => {
-      if (!att.numeroFactura) return;
+      const cufe = att.numeroFactura;
+      if (!cufe) return;
       setDownloadingId(att.id);
       try {
-        await invoiceService.downloadZipToFile(att.numeroFactura);
-        toast.success(`ZIP descargado: ${att.numeroFactura}`);
+        await invoiceService.downloadPdfToFile(cufe);
+        toast.success(`PDF descargado: ${cufe}`);
       } catch (err: any) {
-        toast.error("Error al descargar el ZIP", { description: "Intente nuevamente." });
+        toast.error("Error al descargar el PDF", { description: "Intente nuevamente." });
       } finally {
         setDownloadingId(null);
       }
@@ -266,7 +251,7 @@ export function AttentionsTable({
       ),
       render: (att: MedicalAttention) => (
         <span className="text-left text-xs font-mono">
-          {att.patientId.replace(/^[A-Z]+-/, "")}
+          {att.patientId?.replace(/^[A-Z]+-/, "") ?? ""}
         </span>
       ),
     },
@@ -304,27 +289,6 @@ export function AttentionsTable({
           {formatDate(att.date)}
         </span>
       ),
-    },
-    {
-      key: "status",
-      header: (
-        <span
-          className="text-left cursor-pointer text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-          onClick={() => toggleSort("status")}
-        >
-          Estado
-          <SortIcon active={sortCol === "status"} dir={sortDir} />
-        </span>
-      ),
-      render: (att: MedicalAttention) => {
-        const st = normalizeAttentionStatus(att.status);
-        const badge = STATUS_BADGE[st];
-        return (
-          <Badge className={`rounded-md text-[0.65rem] font-medium border ${badge.className}`} variant="outline">
-            {badge.label}
-          </Badge>
-        );
-      },
     },
     col("totalAmount") && {
       key: "totalAmount",

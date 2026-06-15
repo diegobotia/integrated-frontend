@@ -43,9 +43,9 @@ export function AttentionDetailContent({ attention }: AttentionDetailContentProp
 
   const bancoLabel = bancos.find((b: any) => String(b.id) === String(attention?.idBanco))?.nombre ?? attention?.idBanco;
 
-  const docPrefix = attention.patientId.split("-")[0];
+  const docPrefix = attention.patientId?.split("-")[0];
   const docType = DOC_TYPES[docPrefix] ?? docPrefix;
-  const docNum = attention.patientId.replace(/^[A-Z]+-/, "");
+  const docNum = attention.patientId?.replace(/^[A-Z]+-/, "");
 
   const total = attention.services.reduce(
     (sum: number, s: any) => sum + s.unitPrice * s.quantity,

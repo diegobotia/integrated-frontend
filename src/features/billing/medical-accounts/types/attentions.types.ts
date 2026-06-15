@@ -37,9 +37,9 @@ export interface MedicalAttention {
   [key: string]: any;
 }
 
-export type InvoiceProcessStep = "dian" | "minsalud" | "ready";
+export type InvoiceProcessStep = "dian" | "minsalud" | "porRadicar";
 export type StepStatus = "pending" | "processing" | "completed" | "error";
-export type SortCol = "patientName" | "patientId" | "entidadName" | "date" | "totalAmount" | "status";
+export type SortCol = "patientName" | "patientId" | "entidadName" | "date" | "totalAmount";
 
 export interface StepDetail {
   status: StepStatus;
@@ -57,10 +57,11 @@ export interface ProcessingInvoice {
   entidadName: string;
   amount: number;
   createdAt: string;
+  estado: string;
   steps: {
     dian: StepDetail;
     minsalud: StepDetail;
-    ready: StepDetail;
+    porRadicar: StepDetail;
   };
 }
 
