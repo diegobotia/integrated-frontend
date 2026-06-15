@@ -12,7 +12,7 @@ function mapAccountToAttention(row: MedicalAccountRow): MedicalAttention {
   return {
     id: row.id,
     patientName: row.paciente_nombre_completo,
-    patientId: row.paciente_num_identificacion,
+    patientId: row.paciente_num_identificacion ?? "",
     entidadName: row.entidad_razon_social,
     date: row.fecha_apertura,
     totalAmount,

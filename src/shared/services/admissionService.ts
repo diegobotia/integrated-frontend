@@ -11,6 +11,9 @@ import { authService } from "@/shared/services/authService";
 export interface AdmissionSubmitResponse {
   admissionId: string;
   cuentaMedicaId?: string;
+  pacienteId?: string;
+  autorizacionId?: string;
+  estadoCuenta?: string;
   status: string;
   createdAt: string;
   invoiceError?: string;
@@ -49,6 +52,23 @@ export type ContactoPacienteOption = {
   parentescoNombre: string;
   id_parentesco: string;
 };
+
+export function dataUrlToFile(dataUrl: string, filename: string): File {
+  const arr = dataUrl.split(",");
+  const mime = arr[0].match(/:(.*?);/)![1];
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) {
+    u8arr[n] = bstr.charCodeAt(n);
+  }
+  return new File([u8arr], filename, { type: mime });
+}
+
+export function jsonToFile(data: object, filename: string): File {
+  const json = JSON.stringify(data);
+  return new File([json], filename, { type: "application/json" });
+}
 
 export const admissionService = {
   async getPatientByDocument(
@@ -320,14 +340,13 @@ export const admissionService = {
   async uploadFile(bucket: string, file: File): Promise<string> {
     const profile = await authService.getProfile().catch(() => null);
     const formData = new FormData();
-    formData.append("bucket", bucket);
     formData.append("file", file);
     if (profile?.id) {
       formData.append("subidoPor", profile.id);
     }
 
     const response = await apiClient<{ id: string }>(
-      ENDPOINTS.archivos.upload,
+      `${ENDPOINTS.archivos.upload}?bucket=${bucket}`,
       {
         method: "POST",
         headers: {
@@ -399,12 +418,10 @@ export const admissionService = {
       tipoFacturacion: isParticular ? "POR_SESION" : (isAccumulado ? "ACUMULADO" : "POR_SESION"),
       tieneSesiones: requisitos.tieneSesiones,
       tieneConsentimiento: requisitos.tieneConsentimiento,
-      consentimientoArchivoId: requisitos.consentimientoArchivoId || null,
 
-      firmaBase64: null,
-      biometriaFirma: null,
-      firmaAsistenciaBase64: null,
-      biometriaAsistencia: null,
+      firmaBase64: formData.firmaBase64 || null,
+      firmaAsistenciaArchivoId: formData.firmaAsistenciaArchivoId || null,
+      firmaAsistenciaBiometriaId: formData.firmaAsistenciaBiometriaId || null,
 
       procedimiento: {
         procedimientoId: requisitos.codigo_cups,
@@ -436,6 +453,9 @@ export const admissionService = {
     return {
       admissionId: response.data.admisionId ?? response.data.id,
       cuentaMedicaId: response.data.cuentaMedicaId ?? response.data.idCuentaMedica ?? undefined,
+      pacienteId: response.data.pacienteId ?? undefined,
+      autorizacionId: response.data.autorizacionId ?? undefined,
+      estadoCuenta: response.data.estadoCuenta ?? undefined,
       status: "ok",
       createdAt: new Date().toISOString(),
       invoiceError: response.data.invoiceError,
