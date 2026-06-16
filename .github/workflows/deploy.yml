@@ -27,7 +27,7 @@ jobs:
       # Install dependencies and build Next.js application
       - name: Install dependencies and build
         run: |
-          npm ci
+          npm install
           npm run build
 
       # Configure the SSH private key for connection
