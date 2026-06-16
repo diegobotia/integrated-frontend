@@ -6,6 +6,9 @@ import { Navbar } from "@/components/layout/Navbar";
 export const metadata: Metadata = {
     title: "Centir — Sistema Integral de Gestión",
     description: "Plataforma unificada IPS Centir: facturación, historias clínicas, admisiones y más",
+    icons: {
+        icon: "/favicon.svg",
+    },
     openGraph: {
         title: "Centir — Sistema Integral de Gestión",
         description: "Plataforma unificada IPS Centir: facturación, historias clínicas, admisiones y más",
