@@ -8,9 +8,10 @@ interface FieldProps {
   type?: 'text' | 'textarea' | 'date'
   rows?: number
   required?: boolean
+  disabled?: boolean
 }
 
-export function Field({ label, value, onChange, placeholder, type = 'text', rows = 3, required }: FieldProps) {
+export function Field({ label, value, onChange, placeholder, type = 'text', rows = 3, required, disabled }: FieldProps) {
   return (
     <div className="field-group">
       <label className="field-label">
@@ -23,6 +24,8 @@ export function Field({ label, value, onChange, placeholder, type = 'text', rows
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
           rows={rows}
+          disabled={disabled}
+          style={disabled ? { background: '#f1f5f9', color: '#94a3b8', cursor: 'not-allowed' } : {}}
         />
       ) : (
         <input
@@ -31,6 +34,8 @@ export function Field({ label, value, onChange, placeholder, type = 'text', rows
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
+          disabled={disabled}
+          style={disabled ? { background: '#f1f5f9', color: '#94a3b8', cursor: 'not-allowed' } : {}}
         />
       )}
     </div>

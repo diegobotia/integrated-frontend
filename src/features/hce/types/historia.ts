@@ -40,12 +40,16 @@ export interface Solicitud {
 
 export interface FormulaMedica {
   id?: string
-  codigo: string
-  descripcion: string
-  dosis: string
-  fechaHora: string
-  cantidad: string
+  codigo: string            // registro_invima — se autocompleta al seleccionar
+  descripcion: string       // nombre del medicamento
+  viaAdministracion: string // Oral | Ótica | Nasal | Oftálmica | Oral/Aerosol | Tópica | Intramuscular
+  unidades: string
+  frecuencia: string        // horas entre dosis
+  dias: string
+  dosis: string             // calculado automáticamente
+  cantidad: string          // calculado automáticamente
   observacion: string
+  fechaHora: string
   medicamentoId?: string
 }
 
@@ -74,6 +78,18 @@ export interface MedicoOpcion {
   nombreCompleto: string
   registro: string
   especialidades: { id: string; especialidad: string }[]
+}
+
+// ── CONSTANCIA ───────────────────────────────────────────────────────────────
+export interface Constancia {
+  id?: string
+  controlId: string
+  tipo: string
+  fecha: string
+  hora: string
+  dias: string
+  prorroga: boolean
+  detalle: string
 }
 
 // ── CONTROL DE CONSULTA ───────────────────────────────────────────────────────
@@ -147,6 +163,7 @@ export interface ControlConsulta {
   formulasMedicas: FormulaMedica[]
   indicaciones: Indicacion[]
   juntasMedicas: JuntaMedica[]
+  constancias: Constancia[]
 }
 
 // ── HISTORIA CLÍNICA ──────────────────────────────────────────────────────────
@@ -207,6 +224,7 @@ export const controlVacio: ControlConsulta = {
   medicoRegistro: '', medicoEspecialidad: '',
   solicitudes: [], formulasMedicas: [], indicaciones: [],
   juntasMedicas: [],
+  constancias: [],
 }
 
 export const historiaVacia: HistoriaClinica = {
