@@ -1,5 +1,4 @@
-"use client";
-
+import { useAdmissionStore } from "@/features/billing/admission/store/admission.store";
 import {
   Card,
   CardContent,
@@ -20,8 +19,11 @@ import {
 } from "@/components/ui";
 import { FilePickerCard } from "../../FilePickerCard";
 import { getEntidadLabel } from "@/shared/lib/utils/entidad";
+import { admissionService, dataUrlToFile, jsonToFile } from "@/shared/services/admissionService";
+import { WacomSignaturePad } from "@/components/shared/wacom/WacomSignaturePad";
+import type { SignaturePadData } from "@/components/shared/wacom/WacomSignaturePad";
 import type { FormularioPacienteRequisitosMedicosData } from "../../../../types/form.types";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { MouseEvent } from "react";
 
 type MedicalRequirementsSectionProps = {
@@ -67,6 +69,48 @@ export function MedicalRequirementsSection({
 }: MedicalRequirementsSectionProps) {
   const entityOptions: { id: string; razon_social: string }[] =
     constants.entidades;
+  const patientData = useAdmissionStore((s) => s.formData.formularioPacienteData);
+  const patientIdEntidad = patientData?.idEntidad;
+
+  const firmaBase64 = useAdmissionStore((s) => s.formData.firmaBase64);
+  const firmaPoints = useAdmissionStore((s) => s.formData.firmaPoints);
+  const setFirmaIds = useAdmissionStore((s) => s.setFirmaIds);
+
+  const signatureValue: SignaturePadData | null =
+    firmaBase64 && firmaPoints
+      ? { dataUrl: firmaBase64, points: firmaPoints }
+      : null;
+
+  const handleSaveSignature = async (data: SignaturePadData) => {
+    const pngFile = dataUrlToFile(data.dataUrl, "firma.png");
+    const bioFile = jsonToFile(data.points, "biometria.json");
+    const [firmaId, bioId] = await Promise.all([
+      admissionService.uploadFile("firmas_asistencia", pngFile),
+      admissionService.uploadFile("biometria_firmas", bioFile),
+    ]);
+    setFirmaIds({
+      firmaBase64: data.dataUrl,
+      firmaPoints: data.points,
+      firmaAsistenciaArchivoId: firmaId,
+      firmaAsistenciaBiometriaId: bioId,
+    });
+    onChange("tieneConsentimiento", true);
+  };
+
+  const handleClearSignature = () => {
+    setFirmaIds(null);
+    onChange("tieneConsentimiento", false);
+  };
+
+  const filteredEntityOptions = useMemo(() => {
+    const filtered = entityOptions.filter((e) => e.razon_social?.toLowerCase() !== "particular");
+    if (patientIdEntidad) {
+      const found = filtered.find((e) => e.id === patientIdEntidad);
+      return found ? [found] : filtered;
+    }
+    return filtered;
+  }, [entityOptions, patientIdEntidad]);
+
   const tarifasEntityData = medicalVariables.tarifasPorEntidad.data ?? [];
 
   const authFileRef = useRef<File | null>(null);
@@ -74,7 +118,15 @@ export function MedicalRequirementsSection({
 
   const particularId = entityOptions.find(
     (e) => e.razon_social?.toLowerCase() === "particular",
-  );
+  ) || constants.entidadParticular;
+
+  useEffect(() => {
+    if (data.esParticular && particularId && data.entidad !== particularId.id) {
+      onChange("entidad", particularId.id);
+      onChange("descEntidad", particularId.razon_social);
+    }
+  }, [data.esParticular, particularId, data.entidad, onChange]);
+
   const isEntityMode = !data.esParticular;
   const isEntitySelected = !data.esParticular && data.entidad !== "";
 
@@ -211,12 +263,19 @@ export function MedicalRequirementsSection({
         </div>
 
         {/* Sección entidad */}
-        {isEntityMode || data.entidad === "" ? (
+        {isEntityMode ? (
           <>
             <div className="flex flex-col">
-              <Label className="text-[0.7rem] uppercase tracking-[0.14em] text-slate-500">
-                Entidad
-              </Label>
+              <div className="flex justify-between items-center">
+                <Label className="text-[0.7rem] uppercase tracking-[0.14em] text-slate-500">
+                  Entidad
+                </Label>
+                {patientIdEntidad && (
+                  <span className="text-[0.68rem] text-slate-400 font-medium">
+                    Paciente con Entidad Registrada
+                  </span>
+                )}
+              </div>
               <Select
                 value={entityOptionsValues}
                 onValueChange={(descripcion) => {
@@ -237,7 +296,7 @@ export function MedicalRequirementsSection({
                 }}
               >
                 <SelectTrigger
-                  className={`h-10 w-full justify-between rounded-lg px-3 text-sm font-normal text-slate-900 hover:bg-slate-50 hover:text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 ${
+                  className={`h-10 w-full justify-between rounded-lg px-3 text-sm font-normal text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 hover:bg-slate-50 hover:text-slate-900 ${
                     showEntityErrors
                       ? "border-yellow-500 border bg-yellow-50/30"
                       : "border-slate-200 bg-white"
@@ -246,13 +305,11 @@ export function MedicalRequirementsSection({
                   <SelectValue placeholder="Seleccionar" />
                 </SelectTrigger>
                 <SelectContent>
-                  {entityOptions
-                    .filter((e) => e.razon_social?.toLowerCase() !== "particular")
-                    .map((option) => (
-                      <SelectItem key={option.id} value={option.razon_social}>
-                        {getEntidadLabel(option)}
-                      </SelectItem>
-                    ))}
+                  {filteredEntityOptions.map((option) => (
+                    <SelectItem key={option.id} value={option.razon_social}>
+                      {getEntidadLabel(option)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -322,9 +379,19 @@ export function MedicalRequirementsSection({
                         label="Soporte de autorización"
                         description=""
                         file={authFileRef.current}
-                        onFileChange={(file) => {
+                        onFileChange={async (file) => {
                           authFileRef.current = file;
                           onChange("tieneSoporte", Boolean(file));
+                          if (file) {
+                            try {
+                              const fileId = await admissionService.uploadFile("autorizaciones", file);
+                              onChange("autorizacionArchivoId", fileId);
+                            } catch (error) {
+                              console.error("Error uploading auth file:", error);
+                            }
+                          } else {
+                            onChange("autorizacionArchivoId", null);
+                          }
                         }}
                         required
                         compact
@@ -456,9 +523,19 @@ export function MedicalRequirementsSection({
                   label="Consentimiento informado"
                   description="Obligatorio para servicios de terapias."
                   file={consentFileRef.current}
-                  onFileChange={(file) => {
+                  onFileChange={async (file) => {
                     consentFileRef.current = file;
                     onChange("tieneConsentimiento", Boolean(file));
+                    if (file) {
+                      try {
+                        const fileId = await admissionService.uploadFile("consentimientos", file);
+                        onChange("consentimientoArchivoId", fileId);
+                      } catch (error) {
+                        console.error("Error uploading consent file:", error);
+                      }
+                    } else {
+                      onChange("consentimientoArchivoId", null);
+                    }
                   }}
                   required
                   compact
@@ -596,9 +673,19 @@ export function MedicalRequirementsSection({
                   label="Consentimiento informado"
                   description="Obligatorio para servicios de terapias."
                   file={consentFileRef.current}
-                  onFileChange={(file) => {
+                  onFileChange={async (file) => {
                     consentFileRef.current = file;
                     onChange("tieneConsentimiento", Boolean(file));
+                    if (file) {
+                      try {
+                        const fileId = await admissionService.uploadFile("consentimientos", file);
+                        onChange("consentimientoArchivoId", fileId);
+                      } catch (error) {
+                        console.error("Error uploading consent file:", error);
+                      }
+                    } else {
+                      onChange("consentimientoArchivoId", null);
+                    }
                   }}
                   required
                   compact
@@ -612,6 +699,13 @@ export function MedicalRequirementsSection({
             ) : null}
           </>
         ) : null}
+
+        <WacomSignaturePad
+          onSave={handleSaveSignature}
+          onClear={handleClearSignature}
+          value={signatureValue}
+          label="Firma del paciente"
+        />
       </CardContent>
     </Card>
   );

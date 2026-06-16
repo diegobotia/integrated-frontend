@@ -42,18 +42,24 @@ export default function ResumenSection({
 
   const isParticular = req.esParticular;
   const tieneSesiones = req.tieneSesiones;
-  const sesionesAUtilizar = req.sesionesAUtilizar || 0;
   const cantidadSesiones = req.cantidadSesiones || 0;
-  const sesionesPendientes = cantidadSesiones - sesionesAUtilizar;
   const valorUnitario = req.valorUnitarioProcedimiento || 0;
   const valorCopago = req.valorCopago;
-  const cobroERP = valorUnitario * sesionesAUtilizar;
+  const sesionesPendientes = Math.max(0, cantidadSesiones - 1);
+  const cobroUsuario = valorUnitario;
 
   const selectedAppointment = appointments.find((a) => a.id === selectedAppointmentId);
 
-  const birthDateLabel = personal.fechaNacimiento
-    ? format(personal.fechaNacimiento, "d 'de' MMMM 'de' yyyy", { locale: es })
-    : "No registrado";
+  const birthDateLabel = (() => {
+    if (!personal.fechaNacimiento) return "No registrado";
+    const [y, m, d] = personal.fechaNacimiento.split("-").map(Number);
+    if (!y || !m || !d) return personal.fechaNacimiento;
+    try {
+      return format(new Date(y, m - 1, d), "d 'de' MMMM 'de' yyyy", { locale: es });
+    } catch {
+      return personal.fechaNacimiento;
+    }
+  })();
 
   const direccionLabel = [
     personal.descDepartamento,
@@ -127,11 +133,11 @@ export default function ResumenSection({
                   Reutilizada
                 </Badge>
               </div>
-              <Row label="Entidad" value={req.descEntidad || "—"} />
+              <Row label="Entidad" value={isParticular ? "Particular" : (req.descEntidad || "—")} />
               <Row label="CUPS" value={req.descCUPS || "No definido"} capitalize />
               <Row label="Autorización" value={req.numAutorizacion || "—"} />
               {tieneSesiones ? (
-                <Row label="Sesiones hoy" value={String(sesionesAUtilizar)} />
+                <Row label="Sesión a consumir" value="1" />
               ) : null}
             </Card>
           ) : null}
@@ -143,13 +149,13 @@ export default function ResumenSection({
               Requisitos
             </span>
             <Row label="CUPS" value={req.descCUPS || "No definido"} capitalize />
-            <Row label="Entidad" value={req.descEntidad || "No definido"} capitalize />
+            <Row label="Entidad" value={isParticular ? "Particular" : (req.descEntidad || "No definido")} capitalize />
             <Row label="Autorización" value={req.numAutorizacion || "No Aplica"} />
             {tieneSesiones ? (
               <>
-                <Row label="Sesiones" value={String(sesionesAUtilizar)} />
+                <Row label="Total autorizadas" value={String(cantidadSesiones)} />
                 {sesionesPendientes > 0 ? (
-                  <Row label="Sesiones pendientes" value={String(sesionesPendientes)} />
+                  <Row label="Sesiones restantes" value={String(sesionesPendientes)} />
                 ) : null}
               </>
             ) : null}
@@ -167,7 +173,7 @@ export default function ResumenSection({
                 shouldSkipRecaudo
                   ? "No aplica"
                   : isParticular
-                    ? formatCOP(cobroERP)
+                    ? formatCOP(cobroUsuario)
                     : valorCopago
                       ? formatCOP(valorCopago)
                       : "No registrado"

@@ -22,8 +22,6 @@ import {
   Clock,
   Copy,
   AlertCircle,
-  User,
-  Building2,
   DollarSign,
   RefreshCw,
   CalendarDays,
@@ -33,6 +31,8 @@ import {
   Download,
   Ban,
   Loader2,
+  Hash,
+  FileText,
 } from "lucide-react";
 
 export function ProcessingDetailDialog({
@@ -168,31 +168,24 @@ export function ProcessingDetailDialog({
           <ScrollArea className="flex-1 min-h-0">
             <div className="px-5 py-5 flex flex-col gap-5">
 
-              {/* ── Paciente ── */}
+              {/* ── Factura ── */}
               <section>
                 <p className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <User className="h-3 w-3" /> Paciente
+                  <FileText className="h-3 w-3" /> Factura
                 </p>
                 <div className="rounded-lg border border-border overflow-hidden bg-card divide-y divide-border/50">
                   <div className="group flex items-center justify-between gap-4 px-3 py-2.5">
-                    <span className="text-sm text-muted-foreground shrink-0">Nombre</span>
+                    <span className="text-sm text-muted-foreground shrink-0">CUFE</span>
                     <div className="flex items-center gap-1.5 min-w-0">
-                      {renderCopyButton(invoice.patientName, "patientName", "Copiar nombre del paciente")}
-                      <span className="text-sm font-semibold text-right">{invoice.patientName}</span>
-                    </div>
-                  </div>
-                  <div className="group flex items-center justify-between gap-4 px-3 py-2.5">
-                    <span className="text-sm text-muted-foreground shrink-0">Documento</span>
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {renderCopyButton(invoice.patientId, "patientId", "Copiar documento")}
-                      <span className="text-sm font-mono font-medium">{invoice.patientId}</span>
+                      {renderCopyButton(invoice.id, "cufe", "Copiar CUFE")}
+                      <span className="text-sm font-mono font-semibold text-primary truncate max-w-[180px]">{invoice.id}</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-4 px-3 py-2.5">
-                    <span className="text-sm text-muted-foreground shrink-0">Entidad (ARL)</span>
-                    <span className="text-sm font-medium flex items-center gap-1.5 text-right">
-                      <Building2 className="h-3 w-3 text-muted-foreground shrink-0" />
-                      {invoice.entidadName}
+                    <span className="text-sm text-muted-foreground shrink-0">Nro Factura</span>
+                    <span className="text-sm font-mono font-medium flex items-center gap-1.5">
+                      <Hash className="h-3 w-3 text-muted-foreground shrink-0" />
+                      {invoice.attentionId}
                     </span>
                   </div>
                 </div>
@@ -211,13 +204,6 @@ export function ProcessingDetailDialog({
                       {formatDate(invoice.createdAt)}
                     </span>
                   </div>
-                  <div className="group flex items-center justify-between gap-4 px-3 py-2.5">
-                    <span className="text-sm text-muted-foreground shrink-0">Cód. autorización</span>
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {renderCopyButton(invoice.attentionId, "attentionId", "Copiar código de autorización")}
-                      <span className="text-sm font-mono font-medium">{invoice.attentionId}</span>
-                    </div>
-                  </div>
                   <div className="flex items-center justify-between gap-4 px-3 py-2.5">
                     <span className="text-sm text-muted-foreground shrink-0">Monto facturado</span>
                     <span className="text-sm font-bold text-primary flex items-center gap-1.5">
@@ -234,8 +220,7 @@ export function ProcessingDetailDialog({
                 </p>
                 <div className="rounded-lg border border-border divide-y divide-border/50 overflow-hidden">
                   {[
-                    { key: "CUFE", code: invoice.steps.dian.status === "completed" ? `CUFE-${invoice.id}` : "—", ok: invoice.steps.dian.status === "completed" },
-                    { key: "CUV", code: invoice.steps.minsalud.status === "completed" ? `CUV-${invoice.id}` : "—", ok: invoice.steps.minsalud.status === "completed" },
+                    { key: "CUFE", code: invoice.steps.dian.status === "completed" ? invoice.id : "—", ok: invoice.steps.dian.status === "completed" },
                   ].map(({ key, code, ok }) => (
                     <div key={key} className="group flex items-center gap-3 px-3 py-2.5 bg-card">
                       <div className="flex-1 min-w-0">
@@ -421,7 +406,7 @@ export function ProcessingDetailDialog({
                       {isCancelling
                         ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         : <Ban className="h-3.5 w-3.5" />}
-                      Cancelar ante DIAN
+                      Anular factura
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>Solicitar anulación ante la DIAN</TooltipContent>

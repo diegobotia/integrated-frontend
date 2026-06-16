@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ERP, FacturaRadicacion, ERPStat, LoteHistorial } from "@/features/billing/radication/types/radication.types";
-import { getErpsForRadicacion, getFacturasForEntidad } from "@/features/billing/radication/service/radicationSupabaseService";
+import { radicationService } from "@/shared/services/radicationService";
 import { RadicacionClassic } from "@/features/billing/radication/components";
 
 export default function RadicacionInner() {
@@ -11,7 +11,7 @@ export default function RadicacionInner() {
     const [loadingErps, setLoadingErps] = useState(true);
 
     useEffect(() => {
-        getErpsForRadicacion().then((data) => {
+        radicationService.getErpsForRadicacion().then((data) => {
             setErps(data);
             setLoadingErps(false);
         });
@@ -20,7 +20,7 @@ export default function RadicacionInner() {
     useEffect(() => {
         if (erps.length === 0) return;
         erps.forEach((erp) => {
-            getFacturasForEntidad(erp.id).then((facturas) => {
+            radicationService.getFacturasForEntidad(erp.id).then((facturas) => {
                 setFacturasByErp((prev) => ({ ...prev, [erp.id]: facturas }));
             });
         });

@@ -16,6 +16,7 @@ import {
   FormularioPacienteRequisitosMedicosData,
   FormularioRecaudoData,
 } from "../types/form.types";
+import type { SignaturePoint } from "@/shared/hooks/useWacomTablet";
 import { getZodStepValidationErrors } from "../utils/validations/admission.validations";
 
 const TOTAL_STEPS = 5;
@@ -38,6 +39,12 @@ const getEmptyFormData = (): AdmissionFormData => ({
 
   // Step 3
   formularioRecaudoData: { ...emptyRecaudoMap },
+
+  // Signature
+  firmaBase64: null,
+  firmaPoints: null,
+  firmaAsistenciaArchivoId: null,
+  firmaAsistenciaBiometriaId: null,
 });
 
 /* =========================
@@ -172,6 +179,18 @@ function applyAction(
         appointmentDecision: action.payload,
       };
 
+    case "SET_FIRMA_IDS":
+      return {
+        ...state,
+        formData: {
+          ...state.formData,
+          firmaBase64: action.payload?.firmaBase64 ?? null,
+          firmaPoints: action.payload?.firmaPoints ?? null,
+          firmaAsistenciaArchivoId: action.payload?.firmaAsistenciaArchivoId ?? null,
+          firmaAsistenciaBiometriaId: action.payload?.firmaAsistenciaBiometriaId ?? null,
+        },
+      };
+
     /* Flow control */
     case "SET_STEP":
       return {
@@ -223,6 +242,7 @@ type AdmissionStore = AdmissionContextState & {
   setAppointments: (appointments: AdmissionContextState["appointments"]) => void;
   setSelectedAppointmentId: (appointmentId: string | null) => void;
   setAppointmentDecision: (decision: AdmissionContextState["appointmentDecision"]) => void;
+  setFirmaIds: (data: { firmaBase64: string; firmaPoints: SignaturePoint[]; firmaAsistenciaArchivoId: string; firmaAsistenciaBiometriaId: string } | null) => void;
 
   reset: () => void;
   dispatch: (action: AdmissionAction) => void;
@@ -313,6 +333,12 @@ export const useAdmissionStore = create<AdmissionStore>()(
         get().dispatch({
           type: "SET_APPOINTMENT_DECISION",
           payload: decision,
+        }),
+
+      setFirmaIds: (data) =>
+        get().dispatch({
+          type: "SET_FIRMA_IDS",
+          payload: data,
         }),
 
       /* reset limpio */

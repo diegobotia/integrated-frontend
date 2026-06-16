@@ -47,11 +47,11 @@ function mapTarifasFromProcedimiento(
   entidades: EntidadOption[],
 ): TarifaDraft[] {
   return (procedimiento?.tarifas ?? []).map((tarifa) => {
-    const entidad = entidades.find((item) => item.id === tarifa.entidad);
+    const entidad = entidades.find((item) => item.id === tarifa.entidadId);
 
     return {
       tempId: tarifa.id,
-      entidadId: tarifa.entidad,
+      entidadId: tarifa.entidadId,
       entidadSigla:
         getEntidadSigla(entidad?.razon_social ?? "Entidad"),
       entidadNombre: entidad?.razon_social ?? "Entidad",
@@ -103,7 +103,7 @@ export function ProcedimientoTarifasDialog({
     }
 
     try {
-      await procedimientosService.syncTarifas(procedimientoActivo.id, values.tarifas);
+      await procedimientosService.syncTarifas(procedimientoActivo.id, values.tarifas, procedimientoActivo);
       toast.success("Tarifas actualizadas correctamente");
       onSaved?.();
       onOpenChange(false);
@@ -120,7 +120,7 @@ export function ProcedimientoTarifasDialog({
           <DialogTitle>Gestionar tarifas</DialogTitle>
           <DialogDescription>
             {procedimientoActivo
-              ? `${procedimientoActivo.codigo_interno} - ${procedimientoActivo.nombre_interno}`
+              ? `${procedimientoActivo.codigoInterno} - ${procedimientoActivo.nombreInterno}`
               : "Ajusta las tarifas por entidad para este procedimiento."}
           </DialogDescription>
         </DialogHeader>

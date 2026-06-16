@@ -257,7 +257,6 @@ export function PersonalDataSection({
           contactosPrevios={contactosPrevios}
           selectContactoExistente={selectContactoExistente}
           locked={false}
-          onChange={onChange}
           setAcompañante={setAcompañante}
           setFocusedSelect={setFocusedSelect}
           showAcudienteNombresError={validationErrors.some(

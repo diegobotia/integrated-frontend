@@ -35,6 +35,7 @@ export function ReuseAccountSection({
     : 0;
 
   useEffect(() => {
+    if (!entidad || !procedimiento) return;
     if (initializedRef.current) return;
     initializedRef.current = true;
 

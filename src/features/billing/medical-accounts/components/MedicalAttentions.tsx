@@ -12,6 +12,9 @@ interface MedicalAttentionsClassicViewProps {
   isLoading?: boolean;
   onBilled?: (attentionId: string, numeroFactura: string) => void;
   onRefresh?: () => void | Promise<void>;
+  page?: number;
+  pageCount?: number;
+  onPageChange?: (page: number) => void;
 }
 
 function normalizeDoc(doc: string) {
@@ -23,6 +26,9 @@ export function MedicalAttentionsClassicView({
   isLoading,
   onBilled,
   onRefresh,
+  page,
+  pageCount,
+  onPageChange,
 }: MedicalAttentionsClassicViewProps) {
   const [cedula, setCedula] = useState("");
   const [entidad, setEntidad] = useState("all");
@@ -110,6 +116,9 @@ export function MedicalAttentionsClassicView({
         isLoading={isLoading}
         visibleCols={visibleCols}
         onBilled={onBilled}
+        serverPage={page}
+        serverPageCount={pageCount}
+        onServerPageChange={onPageChange}
       />
     </div>
   );

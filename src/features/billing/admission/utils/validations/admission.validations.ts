@@ -51,8 +51,7 @@ export const Step1Schema = z
       });
     }
 
-    if (!data.tieneAcompañante) return;
-
+    // Companion / contact family details are mandatory
     const acc = data.acompañante;
 
     if (!acc?.nombres?.trim()) {
@@ -144,27 +143,12 @@ export const Step2Schema = z
     }
 
     if (data.tieneSesiones) {
-      if (data.esParticular) {
-        if (data.sesionesAUtilizar <= 0) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ["sesionesAUtilizar"],
-            message: "Requerido",
-          });
-        }
-      } else {
+      if (!data.esParticular) {
         if (data.cantidadSesiones <= 0) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["cantidadSesiones"],
             message: "Requerido",
-          });
-        }
-        if (data.sesionesAUtilizar <= 0 || data.sesionesAUtilizar > data.cantidadSesiones) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ["sesionesAUtilizar"],
-            message: "Cantidad inválida",
           });
         }
       }

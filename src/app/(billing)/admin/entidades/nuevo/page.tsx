@@ -1,5 +1,5 @@
-import { EntidadCreatePage } from "@/features/billing/admin/entidades/ui/pages/entidad-create.page";
+import { EntidadFormularioPage } from "@/features/billing/admin/entidades/ui/pages/entidad-formulario.page";
 
 export default function AdminEntidadNuevoRoute() {
-  return <EntidadCreatePage />;
+  return <EntidadFormularioPage />;
 }

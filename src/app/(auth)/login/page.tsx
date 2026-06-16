@@ -29,7 +29,8 @@ import {
 import { ShieldCheck, LogIn } from "lucide-react";
 import { useToast } from "@/shared/hooks/use-toast";
 import { useAuth, ROLE_DEFAULT_ROUTE, sedeStorage } from "@/features/login/context/AuthContext";
-import { supabase } from "@/shared/lib/supabase/client";
+import { axiosClient } from "@/shared/services/httpClient";
+import { ENDPOINTS } from "@/shared/lib/api/config";
 
 const loginSchema = z.object({
   email: z.string().min(1, "El correo es obligatorio").email("Ingrese un correo válido"),
@@ -83,28 +84,20 @@ export default function LoginPage() {
     setSedesLoading(true);
     setSedesError(null);
 
-    supabase
-      .schema("core")
-      .from("sede")
-      .select("id, nombre, direccion(detalle, barrio)")
-      .order("nombre")
-      .then(({ data, error }) => {
+    axiosClient
+      .get<SedeOption[]>(ENDPOINTS.sedes.list)
+      .then(({ data }) => {
         setSedesLoading(false);
 
-        if (error) {
-          console.error("Error fetching sedes:", error);
-          setSedesError(error.message);
-          return;
-        }
-
-        const sedeList: SedeOption[] = (data ?? []).map((row: any) => {
-          const dir = Array.isArray(row.direccion) ? row.direccion[0] : row.direccion;
-          return {
-            id: row.id,
-            nombre: row.nombre,
-            direccion: { detalle: dir.detalle, barrio: dir.barrio}
-          };
-        });
+        // Backend: { id: number, nombre: string, matriculaMercantil: string, direccion: { detalle, barrio, ... } }
+        const sedeList: SedeOption[] = (data ?? []).map((row: any) => ({
+          id: row.id,
+          nombre: row.nombre,
+          direccion: {
+            detalle: row.direccion?.detalle ?? "",
+            barrio: row.direccion?.barrio ?? "",
+          },
+        }));
 
         if (sedeList.length === 0) {
           sedeStorage.remove();
@@ -122,6 +115,12 @@ export default function LoginPage() {
         setSedes(sedeList);
         setSelectedSede("");
         setLoginPhase("selectingSede");
+      })
+      .catch((err: any) => {
+        setSedesLoading(false);
+        const message = err?.response?.data?.message ?? err?.message ?? "Error al cargar sedes";
+        console.error("Error fetching sedes:", err);
+        setSedesError(message);
       });
   }, [isAuthenticated, isRoleLoading, loginPhase, role, passwordChangeRequired, router]);
 

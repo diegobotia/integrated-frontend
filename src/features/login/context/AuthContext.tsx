@@ -1,3 +1,5 @@
+"use client";
+
 import {
   createContext,
   useContext,
@@ -7,10 +9,9 @@ import {
   useCallback,
   useRef,
 } from "react";
-import { authService, getInfoByUserId } from "@/shared/services/authService";
+import { authService } from "@/shared/services/authService";
 import { tokenStorage } from "@/shared/services/httpClient";
 import { isTokenValid } from "@/shared/lib/auth/jwt";
-import { supabase } from "@/shared/lib/supabase/client";
 
 export type AuthRole = string;
 
@@ -23,6 +24,7 @@ const normalizeRole = (roleName: string | null): AuthRole | null => {
 
 const ALL_ALLOWED_PREFIXES = [
   "/billing",
+  "/billing/configuration",
   "/invoice-processing",
   "/radication",
   "/admission-concept",
@@ -37,6 +39,7 @@ const ALL_ALLOWED_PREFIXES = [
   "/appointments/admin/custom-appointment",
   "/appointments/admin/schedules",
   "/appointments/admin/pqrs-history",
+  "/pacientes",
 ];
 
 type RoleConfig = {
@@ -205,17 +208,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    setIsRoleLoading(true);
+    // Only show loading screen during the initial session restoration check.
+    // If we already have a session and are just refreshing the token, keep isRoleLoading false
+    // to prevent unmounting the page and losing local component state.
+    const isInitialLoad = !lastRoleTokenRef.current;
+    if (isInitialLoad) {
+      setIsRoleLoading(true);
+    }
+
     try {
-      const { data, error } = await supabase.auth.getUser();
-      let userId = data?.user?.id ?? null;
+      const userInfo = await authService.getProfile();
 
-      if (!userId || error) {
-        const sessionResult = await supabase.auth.getSession();
-        userId = sessionResult.data?.session?.user?.id ?? null;
-      }
-
-      if (!userId) {
+      if (!userInfo) {
         lastRoleTokenRef.current = null;
         setRole(null);
         setName(null);
@@ -223,39 +227,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const userInfo = await getInfoByUserId(userId);
-
-      if (userInfo && !userInfo.esta_activo) {
+      if (!userInfo.esta_activo) {
         await authService.logout();
         tokenStorage.remove();
         lastRoleTokenRef.current = null;
         setRole(null);
         setName(null);
         setPasswordChangeRequired(false);
-        setIsRoleLoading(false);
+        if (isInitialLoad) {
+          setIsRoleLoading(false);
+        }
         return false;
       }
 
-      try {
-        const { data: profileData, error: profileError } = await supabase
-          .schema("core")
-          .from("profiles")
-          .select("password_change_required")
-          .eq("id", userId)
-          .single();
+      setPasswordChangeRequired(Boolean(userInfo.password_change_required));
 
-        if (!profileError) {
-          setPasswordChangeRequired(Boolean(profileData?.password_change_required));
-        } else {
-          setPasswordChangeRequired(false);
-        }
-      } catch (e) {
-        setPasswordChangeRequired(false);
-      }
-      const nextRole = normalizeRole(userInfo?.role ?? null);
+      const nextRole = normalizeRole(userInfo.role ?? null);
       if (nextRole) {
         setRole(nextRole);
-        setName(userInfo?.name ?? null);
+        setName(userInfo.name ?? null);
         lastRoleTokenRef.current = currentToken;
       } else {
         setRole(null);
@@ -263,7 +253,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         lastRoleTokenRef.current = null;
       }
     } finally {
-      setIsRoleLoading(false);
+      if (isInitialLoad) {
+        setIsRoleLoading(false);
+      }
     }
   }, []);
 
@@ -296,7 +288,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       setToken(nextToken);
-      void resolveRole(nextToken);
+      if (nextToken) {
+        void resolveRole(nextToken);
+      } else {
+        setRole(null);
+        setName(null);
+        setPasswordChangeRequired(false);
+        setIsRoleLoading(false);
+        lastRoleTokenRef.current = null;
+      }
     });
 
     return () => {
@@ -306,15 +306,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    const token = await authService.login({ email, password });
-    setToken(token);
-    const resolved = await resolveRole(token);
-    if (resolved === false) {
+    const authResponse = await authService.login({ email, password });
+
+    if (!authResponse.estaActivo) {
       await authService.logout();
       tokenStorage.remove();
       setToken(null);
       throw new Error("Tu cuenta ha sido desactivada. Contacta al administrador.");
     }
+
+    const newToken = authResponse.accessToken;
+    setToken(newToken);
+
+    // Populate user state directly from login response — no extra /me call needed
+    const nextRole = normalizeRole(authResponse.role ?? null);
+    setRole(nextRole);
+    setName(authResponse.name ?? null);
+    setPasswordChangeRequired(authResponse.passwordChangeRequired);
+    lastRoleTokenRef.current = newToken;
   };
 
   const logout = useCallback(() => {
@@ -343,7 +352,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const isAuth = !!token;
-
 
   const value: AuthContextType = {
     token,

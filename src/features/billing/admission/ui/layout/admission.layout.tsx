@@ -14,6 +14,7 @@ import { getZodStepValidationErrors } from "../../utils/validations/admission.va
 import { useAdmissionStore } from "../../store/admission.store";
 import type { AdmissionFormData } from "../../types/admission-context.types";
 import { admissionService } from "@/shared/services/admissionService";
+import { invoiceService } from "@/shared/services/invoiceService";
 
 const TOTAL_STEPS = 5;
 
@@ -142,6 +143,36 @@ export function AdmissionConceptLayout() {
         toast.success("Admisión guardada", {
           description: "La admisión se registró correctamente.",
         });
+
+        const requisitos = formData.formularioPacienteRequisitosMedicosData;
+        const recaudoData = formData.formularioRecaudoData;
+        const esRecaudoAplicable =
+          accountDecision !== "reuse" &&
+          !requisitos.esParticular &&
+          requisitos.tipoRecaudo !== "05" &&
+          result.cuentaMedicaId;
+
+        if (esRecaudoAplicable) {
+          try {
+            await invoiceService.emitirFacturaRecaudo({
+              cuentaMedicaId: result.cuentaMedicaId!,
+              nota: `Recaudo ${requisitos.tipoRecaudo} - Admisión ${result.admissionId}`,
+              pago: {
+                cod_medio_pago: recaudoData.metodoPago || "10",
+                id_banco: recaudoData.bancoNombre || null,
+                referencia: recaudoData.codigoTransferencia || null,
+                valor: requisitos.valorCopago,
+                comprobanteArchivoId: recaudoData.comprobanteArchivoId || null,
+              },
+            });
+            toast.success("Factura de recaudo emitida automáticamente");
+          } catch {
+            toast.warning("La factura de recaudo no se pudo emitir automáticamente", {
+              description: "Se deberá emitir manualmente desde el área de facturación.",
+            });
+          }
+        }
+
         if (result.invoiceError) {
           toast.warning("La factura no se pudo emitir", {
             description: "Avisar al área de facturación.",

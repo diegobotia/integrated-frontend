@@ -26,6 +26,7 @@ const getEmptyFormData = (): ProcedimientosFormData => ({
     nombreInterno: "",
     detalles: "",
     tieneSesiones: false,
+    requiereConsentimiento: false,
   },
 
   // Step 2: Tarifas

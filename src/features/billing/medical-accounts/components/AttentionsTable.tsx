@@ -28,7 +28,6 @@ import { SortIcon } from "@/shared/lib/utils/functions";
 import {
   Button,
   Textarea,
-  Badge,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -58,12 +57,6 @@ function normalizeAttentionStatus(
   return "cerrada";
 }
 
-const STATUS_BADGE: Record<ReturnType<typeof normalizeAttentionStatus>, { label: string; className: string }> = {
-  abierta: { label: "Abierta", className: "bg-blue-50 text-blue-700 border-blue-200" },
-  cerrada: { label: "Cerrada", className: "bg-amber-50 text-amber-700 border-amber-200" },
-  facturada: { label: "Facturada", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-};
-
 const MEDIO_PAGO_LABEL: Record<number, string> = {
   10: "Efectivo",
   45: "Transferencia",
@@ -76,6 +69,9 @@ export function AttentionsTable({
   isLoading,
   visibleCols,
   onBilled,
+  serverPage,
+  serverPageCount,
+  onServerPageChange,
 }: AttentionsTableProps) {
   const [selectedAttention, setSelectedAttention] =
     useState<MedicalAttention | null>(null);
@@ -83,6 +79,7 @@ export function AttentionsTable({
     null,
   );
   const [cancelMotivo, setCancelMotivo] = useState("");
+  const [closeMotivo, setCloseMotivo] = useState("");
   const [billingId, setBillingId] = useState<string | null>(null);
   const [closingId, setClosingId] = useState<string | null>(null);
   const [closeTarget, setCloseTarget] = useState<MedicalAttention | null>(null);
@@ -109,15 +106,6 @@ export function AttentionsTable({
         const diff = a.totalAmount - b.totalAmount;
         return sortDir === "asc" ? diff : -diff;
       }
-      if (sortCol === "status") {
-        // Orden personalizado: pendiente primero, facturada después, luego cualquier otro
-        const order: Record<string, number> = { abierta: 0, cerrada: 1, facturada: 2 };
-        const statusA = a.status ?? "pending_billing";
-        const statusB = b.status ?? "pending_billing";
-        const valA = order.hasOwnProperty(statusA) ? order[statusA] : 99;
-        const valB = order.hasOwnProperty(statusB) ? order[statusB] : 99;
-        return sortDir === "asc" ? valA - valB : valB - valA;
-      }
       const cmp = String(a[sortCol]).localeCompare(String(b[sortCol]), undefined, { numeric: true, sensitivity: "base" });
       return sortDir === "asc" ? cmp : -cmp;
     });
@@ -135,19 +123,20 @@ export function AttentionsTable({
     try {
       const factura = await invoiceService.emitirFactura({
         cuentaMedicaId: billTarget.id,
+        nota: billNote.trim() || null,
         pago: {
-          cod_medio_pago: billTarget.codMedioPago ?? "45",
+          cod_medio_pago: String(billTarget.codMedioPago ?? "45"),
           id_banco: billTarget.idBanco ?? null,
           referencia: billTarget.referencia ?? null,
           valor: billTarget.codMedioPago ? billTarget.totalAmount : null,
-          url_comprobante: billTarget.urlComprobante ?? null,
+          comprobanteArchivoId: billTarget.urlComprobante ?? null,
         },
-        nota: billNote.trim(),
       });
-      toast.success(`Factura ${factura.numeroFactura} emitida`, {
+      const cufe = factura.respuestaDian.claveDocumento ?? "";
+      toast.success(`Factura emitida`, {
         description: `Paciente: ${billTarget.patientName} — ${formatCOP(billTarget.totalAmount)}`,
       });
-      onBilled?.(billTarget.id, factura.numeroFactura);
+      onBilled?.(billTarget.id, cufe);
       setBillTarget(null);
       setBillNote("");
       setBillAccepted(false);
@@ -163,13 +152,18 @@ export function AttentionsTable({
   const handleCloseAccount = useCallback(
     async () => {
       if (!closeTarget) return;
+      if (!closeMotivo.trim()) {
+        toast.error("El motivo de cierre es obligatorio");
+        return;
+      }
       setClosingId(closeTarget.id);
       try {
-        await billingService.closeAccount(closeTarget.id);
+        await billingService.closeAccount(closeTarget.id, closeMotivo.trim());
         toast.success("Cuenta cerrada", {
           description: `Paciente: ${closeTarget.patientName}`,
         });
         onBilled?.(closeTarget.id, "");
+        setCloseMotivo("");
       } catch (err: any) {
         toast.error("Error al cerrar la cuenta", {
           description: "Intente nuevamente o contacte al área de soporte.",
@@ -179,18 +173,19 @@ export function AttentionsTable({
         setCloseTarget(null);
       }
     },
-    [closeTarget, onBilled],
+    [closeTarget, closeMotivo, onBilled],
   );
 
   const handleDownloadPdf = useCallback(
     async (att: MedicalAttention & { numeroFactura?: string }) => {
-      if (!att.numeroFactura) return;
+      const cufe = att.numeroFactura;
+      if (!cufe) return;
       setDownloadingId(att.id);
       try {
-        await invoiceService.downloadZipToFile(att.numeroFactura);
-        toast.success(`ZIP descargado: ${att.numeroFactura}`);
+        await invoiceService.downloadPdfToFile(cufe);
+        toast.success(`PDF descargado: ${cufe}`);
       } catch (err: any) {
-        toast.error("Error al descargar el ZIP", { description: "Intente nuevamente." });
+        toast.error("Error al descargar el PDF", { description: "Intente nuevamente." });
       } finally {
         setDownloadingId(null);
       }
@@ -256,7 +251,7 @@ export function AttentionsTable({
       ),
       render: (att: MedicalAttention) => (
         <span className="text-left text-xs font-mono">
-          {att.patientId.replace(/^[A-Z]+-/, "")}
+          {att.patientId?.replace(/^[A-Z]+-/, "") ?? ""}
         </span>
       ),
     },
@@ -294,27 +289,6 @@ export function AttentionsTable({
           {formatDate(att.date)}
         </span>
       ),
-    },
-    {
-      key: "status",
-      header: (
-        <span
-          className="text-left cursor-pointer text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-          onClick={() => toggleSort("status")}
-        >
-          Estado
-          <SortIcon active={sortCol === "status"} dir={sortDir} />
-        </span>
-      ),
-      render: (att: MedicalAttention) => {
-        const st = normalizeAttentionStatus(att.status);
-        const badge = STATUS_BADGE[st];
-        return (
-          <Badge className={`rounded-md text-[0.65rem] font-medium border ${badge.className}`} variant="outline">
-            {badge.label}
-          </Badge>
-        );
-      },
     },
     col("totalAmount") && {
       key: "totalAmount",
@@ -452,6 +426,9 @@ export function AttentionsTable({
               emptyMessage="Sin resultados"
               onResetFilters={onResetFilters}
               rowKey={(att) => att.id}
+              serverPage={serverPage}
+              serverPageCount={serverPageCount}
+              onServerPageChange={onServerPageChange}
             />
           )}
         </Card>
@@ -633,7 +610,7 @@ export function AttentionsTable({
       </Dialog>
 
       {/* Cerrar cuenta */}
-      <Dialog open={!!closeTarget} onOpenChange={(open) => { if (!open) setCloseTarget(null); }}>
+      <Dialog open={!!closeTarget} onOpenChange={(open) => { if (!open) { setCloseTarget(null); setCloseMotivo(""); } }}>
         <DialogContent className="max-w-sm">
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500/10 border border-amber-500/20">
@@ -652,11 +629,24 @@ export function AttentionsTable({
               </p>
             </div>
           </div>
-          <DialogFooter className="gap-2 sm:gap-2">
+          <div className="mt-4">
+            <Label htmlFor="close-motivo" className="text-xs font-semibold text-foreground mb-1.5 block">
+              Motivo de cierre <span className="text-destructive">*</span>
+            </Label>
+            <Textarea
+              id="close-motivo"
+              placeholder="Describa el motivo de cierre de esta cuenta médica..."
+              value={closeMotivo}
+              onChange={(e) => setCloseMotivo(e.target.value)}
+              rows={3}
+              className="text-xs resize-none"
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2 mt-4">
             <Button
               variant="outline"
               className="flex-1"
-              onClick={() => setCloseTarget(null)}
+              onClick={() => { setCloseTarget(null); setCloseMotivo(""); }}
               disabled={!!closingId}
             >
               Cancelar
@@ -665,7 +655,7 @@ export function AttentionsTable({
               variant="default"
               className="flex-1"
               onClick={handleCloseAccount}
-              disabled={!!closingId}
+              disabled={!!closingId || !closeMotivo.trim()}
             >
               {closingId ? "Cerrando..." : "Cerrar cuenta"}
             </Button>
@@ -675,7 +665,7 @@ export function AttentionsTable({
 
       {/* Confirmar factura */}
       <Dialog open={!!billTarget} onOpenChange={(open) => { if (!open) { setBillTarget(null); setBillNote(""); setBillAccepted(false); } }}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-md">
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-500/10 border border-blue-500/20">
               <FileText className="h-4 w-4 text-blue-500" />

@@ -46,6 +46,8 @@ export type FormularioPacienteData = {
     parentesco: string;
     id_parentesco: string;
   };
+  idEntidad?: string | null;
+  nombreEntidad?: string | null;
 };
 
 export type FormularioPacienteRequisitosMedicosData = {
@@ -69,6 +71,8 @@ export type FormularioPacienteRequisitosMedicosData = {
   descTipoRecaudo: string; // DESCRIPCION del tipo de recaudo
   valorUnitarioProcedimiento: number; // precio unitario del procedimiento según tarifa (nunca null)
   valorCopago: number | null; // monto que paga el paciente (null si No Aplica o Particular)
+  autorizacionArchivoId?: string | null;
+  consentimientoArchivoId?: string | null;
 };
 
 export type FormularioRecaudoData = {
@@ -78,4 +82,5 @@ export type FormularioRecaudoData = {
   codigoTransferencia: string;
   tieneComprobante: boolean;
   urlComprobante: string;
+  comprobanteArchivoId?: string | null;
 };

@@ -1,10 +1,13 @@
-import { supabase } from "@/shared/lib/supabase/client";
+import { axiosClient } from "@/shared/services/httpClient";
+import { ENDPOINTS } from "@/shared/lib/api/config";
 
 export type MedicalAccountServicio = {
   codigo: string;
   descripcion: string;
   cantidad: number;
   precio_unitario: number;
+  cups_codigo: string | null;
+  cups_descripcion: string | null;
 };
 
 export type MedicalAccountRow = {
@@ -20,44 +23,76 @@ export type MedicalAccountRow = {
   referencia: string | null;
   url_comprobante: string | null;
   nota: string | null;
+  totalAmount: number;
+  num_autorizacion: string | null;
+  autorizacion_archivo_id: string | null;
+  tipo_recaudo_descripcion: string | null;
+  valor_recaudo: number | null;
+};
+
+export type PaginatedMedicalAccounts = {
+  content: MedicalAccountRow[];
+  totalPages: number;
+  totalElements: number;
+  pageNumber: number;
+  pageSize: number;
 };
 
 export const billingService = {
-  async getMedicalAccounts(): Promise<MedicalAccountRow[]> {
-    const { data, error } = await supabase
-      .schema("facturacion")
-      .rpc("get_medical_accounts");
+  async getMedicalAccounts(page = 0, size = 10): Promise<PaginatedMedicalAccounts> {
+    try {
+      const response = await axiosClient.get<any>(
+        `${ENDPOINTS.cuentasMedicas.list}?page=${page}&size=${size}&sort=fechaApertura,desc&noFacturadas=true`
+      );
 
-    if (error) {
+      const data = response.data;
+      const content = (data?.content ?? []).map((row: any) => ({
+        id: row.id,
+        fecha_apertura: row.fechaApertura,
+        estado: row.estado,
+        paciente_num_identificacion: row.pacienteNumIdentificacion,
+        paciente_nombre_completo: row.pacienteNombreCompleto,
+        entidad_razon_social: row.entidadRazonSocial,
+        servicios: (row.servicios ?? []).map((s: any) => ({
+          codigo: s.codigo,
+          descripcion: s.descripcion,
+          cantidad: s.cantidad,
+          precio_unitario: Number(s.precioUnitario ?? 0),
+          cups_codigo: s.cupsCodigo ?? null,
+          cups_descripcion: s.cupsDescripcion ?? null,
+        })),
+        cod_medio_pago: row.codMedioPago ?? null,
+        id_banco: row.idBanco ?? null,
+        referencia: row.referencia ?? null,
+        url_comprobante: row.comprobanteArchivoId ?? null,
+        nota: row.nota ?? null,
+        totalAmount: row.total ? Number(row.total) : 0,
+        num_autorizacion: row.numAutorizacion ?? null,
+        autorizacion_archivo_id: row.autorizacionArchivoId ?? null,
+        tipo_recaudo_descripcion: row.tipoRecaudoDescripcion ?? null,
+        valor_recaudo: row.valorRecaudo ? Number(row.valorRecaudo) : null,
+      }));
+
+      return {
+        content,
+        totalPages: data?.totalPages ?? 0,
+        totalElements: data?.totalElements ?? 0,
+        pageNumber: data?.number ?? 0,
+        pageSize: data?.size ?? size,
+      };
+    } catch (error) {
       console.error("Error fetching medical accounts:", error);
-      return [];
+      return {
+        content: [],
+        totalPages: 0,
+        totalElements: 0,
+        pageNumber: 0,
+        pageSize: size,
+      };
     }
-
-    return ((data ?? []) as any[]).map((row: any) => ({
-      id: row.id,
-      fecha_apertura: row.fecha_apertura,
-      estado: row.estado,
-      paciente_num_identificacion: row.paciente_num_identificacion,
-      paciente_nombre_completo: row.paciente_nombre_completo,
-      entidad_razon_social: row.entidad_razon_social,
-      servicios: Array.isArray(row.servicios) ? row.servicios : [],
-      cod_medio_pago: row.cod_medio_pago ?? null,
-      id_banco: row.id_banco ?? null,
-      referencia: row.referencia ?? null,
-      url_comprobante: row.url_comprobante ?? null,
-      nota: row.nota ?? null,
-    }));
   },
 
-  async closeAccount(accountId: string): Promise<void> {
-    const { error } = await supabase
-      .schema("core")
-      .from("cuentas_medicas")
-      .update({ estado: "cerrada" })
-      .eq("id", accountId);
-
-    if (error) {
-      throw new Error("No se pudo cerrar la cuenta médica.");
-    }
+  async closeAccount(accountId: string, motivo: string): Promise<void> {
+    await axiosClient.put(ENDPOINTS.cuentasMedicas.cerrar(accountId), { motivo });
   },
 };

@@ -16,7 +16,7 @@ import {
   FormMessage,
   Input,
 } from "@/components/ui";
-import { supabase } from "@/shared/lib/supabase/client";
+import { authService } from "@/shared/services/authService";
 import {
   useAuth,
   ROLE_DEFAULT_ROUTE,
@@ -49,44 +49,10 @@ export default function ChangePasswordPage() {
   const onSubmit = form.handleSubmit(async (values) => {
     setIsSaving(true);
     try {
-      // Update password in Supabase Auth for current user
-      const { error: updateError } = await supabase.auth.updateUser({
+      await authService.changePassword({
         password: values.password,
+        confirmPassword: values.confirm,
       });
-
-      if (updateError) {
-        console.error("Error updating auth password:", updateError);
-        toast.error("No se pudo actualizar la contraseña");
-        setIsSaving(false);
-        return;
-      }
-
-      // Get current user to obtain id
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError || !user) {
-        console.error("Error getting user after password update:", userError);
-        toast.error("No se pudo verificar el usuario");
-        setIsSaving(false);
-        return;
-      }
-
-      // Clear password_change_required in profiles
-      const { error: profileError } = await supabase
-        .schema("core")
-        .from("profiles")
-        .update({ password_change_required: false })
-        .eq("id", user.id);
-
-      if (profileError) {
-        console.warn(
-          "Could not clear password_change_required flag:",
-          profileError,
-        );
-      }
 
       clearPasswordChangeRequired();
 
@@ -97,9 +63,10 @@ export default function ChangePasswordPage() {
         ? (ROLE_DEFAULT_ROUTE[role] ?? "/billing")
         : "/billing";
       router.replace(target);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      toast.error("Ocurrió un error");
+      const message = err?.message ?? "Ocurrió un error al cambiar la contraseña";
+      toast.error(message);
     } finally {
       setIsSaving(false);
     }
