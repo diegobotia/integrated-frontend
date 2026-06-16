@@ -155,4 +155,12 @@ export const invoiceService = {
     a.click();
     URL.revokeObjectURL(url);
   },
+
+  /** POST /api/v1/facturacion/rips/validar — Valida RIPS a partir de un CUFE */
+  async validarRips(cufe: string): Promise<unknown> {
+    const { data } = await apiClient<unknown>(`${ENDPOINTS.invoices.validarRips}?cufe=${encodeURIComponent(cufe)}`, {
+      method: "POST",
+    });
+    return data;
+  },
 };

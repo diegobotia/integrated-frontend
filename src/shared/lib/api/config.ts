@@ -80,6 +80,7 @@ export const ENDPOINTS = {
   radicacion: {
     erps: "/api/v1/radicacion/erps",
     facturasPendientes: "/api/v1/radicacion/facturas-pendientes",
+    descargarPaquetes: "/api/v1/radicacion/paquetes/descargar",
   },
   invoices: {
     list: "/api/v1/facturas",
@@ -87,6 +88,7 @@ export const ENDPOINTS = {
     emitir: "/api/v1/facturas/emitir",
     recaudo: "/api/v1/facturas/emitir/recaudo",
     pdf: (cufe: string) => `/api/v1/facturas/pdf/${cufe}`,
+    validarRips: "/api/v1/facturacion/rips/validar",
     catalogos: {
       estados: "/api/v1/catalogos/estados",
     },

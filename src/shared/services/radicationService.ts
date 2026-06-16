@@ -276,4 +276,34 @@ export const radicationService = {
       controller.abort();
     };
   },
+
+  async descargarPaquete(payload: { nitEntidad: string; cufes: string[] }): Promise<Blob> {
+    const url = `${API_BASE_URL}${ENDPOINTS.radicacion.descargarPaquetes}`;
+    const token = tokenStorage.get();
+    const headers = new Headers();
+    headers.set("Content-Type", "application/json");
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) tokenStorage.remove();
+      throw new ApiError(response.status, `Error al descargar el paquete: ${response.status}`);
+    }
+    return response.blob();
+  },
+
+  async downloadPaqueteToFile(payload: { nitEntidad: string; cufes: string[] }): Promise<void> {
+    const blob = await radicationService.descargarPaquete(payload);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `paquete_${payload.nitEntidad}.zip`;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
 };

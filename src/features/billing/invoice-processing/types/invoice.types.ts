@@ -35,6 +35,8 @@ export interface ProcessingTableProps {
   onViewDetail: (invoice: ProcessingInvoice) => void;
   onDownloadPdf?: (invoice: ProcessingInvoice) => void;
   onCancelDian?: (invoice: ProcessingInvoice) => void;
+  onValidateMinsalud?: (invoice: ProcessingInvoice) => void;
+  validatingMinsaludId?: string | null;
   historyMode?: boolean;
   downloadingInvoiceId?: string | null;
   cancellingInvoiceId?: string | null;
@@ -82,6 +84,8 @@ export interface ProcessingDetailDialogProps {
   showHistoryActions?: boolean;
   onDownloadPdf?: (invoice: ProcessingInvoice) => void;
   onCancelDian?: (invoice: ProcessingInvoice) => void;
+  onValidateMinsalud?: (invoice: ProcessingInvoice) => void;
+  validatingMinsaludId?: string | null;
   downloadingInvoiceId?: string | null;
   cancellingInvoiceId?: string | null;
 }

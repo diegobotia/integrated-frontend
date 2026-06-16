@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/shared/lib/utils";
 import { invoiceService } from "@/shared/services/invoiceService";
+import { radicationService } from "@/shared/services/radicationService";
 import { useRpaExecution } from "@/features/billing/radication/hooks/useRpaExecution";
 import { WaitingCaptchaAlert } from "@/features/billing/radication/components/WaitingCaptchaAlert";
 import { Badge } from "@/components/ui";
@@ -75,6 +76,7 @@ export function Radicacion({
   const [pageSizeHistorial, setPageSizeHistorial] = useState(10);
   const [isRefreshingHistorial, setIsRefreshingHistorial] = useState(false);
   const [downloadingFacturaId, setDownloadingFacturaId] = useState<string | null>(null);
+  const [isDownloadingPackage, setIsDownloadingPackage] = useState(false);
   const {
     execution,
     executionId,
@@ -483,6 +485,35 @@ export function Radicacion({
                       ? `${selectedIds.size} seleccionadas`
                       : "Sin selección"}
                   </span>
+                )}
+
+                {activeTab === "facturas" && (
+                  <button
+                    type="button"
+                    disabled={selectedIds.size === 0 || isDownloadingPackage}
+                    className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={async () => {
+                      if (!selectedERP || selectedIds.size === 0) return;
+
+                      setIsDownloadingPackage(true);
+                      const toastId = toast.loading("Preparando y descargando paquete manual...");
+                      try {
+                        await radicationService.downloadPaqueteToFile({
+                          nitEntidad: selectedERP.id,
+                          cufes: [...selectedIds],
+                        });
+                        toast.success("Paquete descargado con éxito", { id: toastId });
+                        setSelectedIds(new Set());
+                      } catch (err: unknown) {
+                        const errMsg = err instanceof Error ? err.message : "Intente nuevamente";
+                        toast.error(`Error al descargar el paquete: ${errMsg}`, { id: toastId });
+                      } finally {
+                        setIsDownloadingPackage(false);
+                      }
+                    }}
+                  >
+                    {isDownloadingPackage ? "Descargando..." : "Descargar paquete manual"}
+                  </button>
                 )}
 
                 {activeTab === "facturas" && (

@@ -46,6 +46,8 @@ export function ProcessingTable({
   onViewDetail,
   onDownloadPdf,
   onCancelDian,
+  onValidateMinsalud,
+  validatingMinsaludId,
   historyMode,
   downloadingInvoiceId,
   cancellingInvoiceId,
@@ -232,6 +234,31 @@ export function ProcessingTable({
               <Eye className="h-3 w-3" />
               Ver detalles
             </Button>
+
+            {!historyMode && invoice.estado === "FACTURADA" && onValidateMinsalud && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 border-primary/50 text-primary hover:bg-primary/10 text-xs"
+                disabled={validatingMinsaludId === invoice.id}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onValidateMinsalud(invoice);
+                }}
+              >
+                {validatingMinsaludId === invoice.id ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Validando...
+                  </>
+                ) : (
+                  <>
+                    <Loader2 className="h-3 w-3" />
+                    Validar MinSalud
+                  </>
+                )}
+              </Button>
+            )}
 
             {historyMode && (
               <>

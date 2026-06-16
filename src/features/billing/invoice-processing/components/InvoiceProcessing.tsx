@@ -23,6 +23,25 @@ export function InvoiceProcessingClassicView() {
   const [selectedInvoice, setSelectedInvoice] = useState<ProcessingInvoice | null>(null);
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
   const [cancellingInvoiceId, setCancellingInvoiceId] = useState<string | null>(null);
+  const [validatingMinsaludId, setValidatingMinsaludId] = useState<string | null>(null);
+
+  const handleValidateMinsalud = async (invoice: ProcessingInvoice) => {
+    setValidatingMinsaludId(invoice.id);
+    const toastId = toast.loading(`Validando RIPS en MinSalud para factura ${invoice.attentionId}...`);
+    try {
+      await invoiceService.validarRips(invoice.id);
+      toast.success(`Validación MinSalud exitosa para factura ${invoice.attentionId}`, { id: toastId });
+      await queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      if (selectedInvoice && selectedInvoice.id === invoice.id) {
+        setSelectedInvoice(null);
+      }
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "Intente nuevamente";
+      toast.error(`Error al validar en MinSalud: ${errMsg}`, { id: toastId });
+    } finally {
+      setValidatingMinsaludId(null);
+    }
+  };
 
   const [invoiceId, setInvoiceId] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -127,8 +146,9 @@ export function InvoiceProcessingClassicView() {
     try {
       await invoiceService.downloadPdfToFile(invoice.id);
       toast.success(`PDF descargado: ${invoice.attentionId}`);
-    } catch (err: any) {
-      toast.error("Error al descargar el PDF", { description: "Intente nuevamente." });
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "Intente nuevamente.";
+      toast.error("Error al descargar el PDF", { description: errMsg });
     } finally {
       setDownloadingInvoiceId(null);
     }
@@ -209,6 +229,8 @@ export function InvoiceProcessingClassicView() {
         onViewDetail={(invoice) => setSelectedInvoice(invoice)}
         onDownloadPdf={handleDownload}
         onCancelDian={handleCancelDian}
+        onValidateMinsalud={handleValidateMinsalud}
+        validatingMinsaludId={validatingMinsaludId}
         historyMode={activeTab === "historial"}
         downloadingInvoiceId={downloadingInvoiceId}
         cancellingInvoiceId={cancellingInvoiceId}
@@ -227,6 +249,8 @@ export function InvoiceProcessingClassicView() {
         showHistoryActions={activeTab === "historial"}
         onDownloadPdf={handleDownload}
         onCancelDian={handleCancelDian}
+        onValidateMinsalud={handleValidateMinsalud}
+        validatingMinsaludId={validatingMinsaludId}
         downloadingInvoiceId={downloadingInvoiceId}
         cancellingInvoiceId={cancellingInvoiceId}
         onOpenChange={(open) => {

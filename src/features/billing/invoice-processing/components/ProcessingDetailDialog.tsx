@@ -33,6 +33,7 @@ import {
   Loader2,
   Hash,
   FileText,
+  Shield,
 } from "lucide-react";
 
 export function ProcessingDetailDialog({
@@ -42,6 +43,8 @@ export function ProcessingDetailDialog({
   showHistoryActions,
   onDownloadPdf,
   onCancelDian,
+  onValidateMinsalud,
+  validatingMinsaludId,
   downloadingInvoiceId,
   cancellingInvoiceId,
 }: ProcessingDetailDialogProps) {
@@ -413,6 +416,25 @@ export function ProcessingDetailDialog({
                 </Tooltip>
               </TooltipProvider>
             )}
+          </div>
+        )}
+
+        {!showHistoryActions && invoice.estado === "FACTURADA" && onValidateMinsalud && (
+          <div className="shrink-0 border-t border-border/40 px-5 py-4 bg-background flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 gap-2 text-xs h-9 border-primary/50 text-primary hover:bg-primary/10"
+              onClick={() => onValidateMinsalud(invoice)}
+              disabled={validatingMinsaludId === invoice.id}
+            >
+              {validatingMinsaludId === invoice.id ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Shield className="h-3.5 w-3.5" />
+              )}
+              {validatingMinsaludId === invoice.id ? "Validando..." : "Validar RIPS en MinSalud"}
+            </Button>
           </div>
         )}
       </DialogContent>
