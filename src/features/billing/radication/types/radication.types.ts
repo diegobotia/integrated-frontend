@@ -133,7 +133,7 @@ export interface FacturasTableProps {
 export interface ERP {
   id: string;
   nombre: string;
-  tipo: "ARL" | "EPS";
+  tipo: string;
   color: string;
 }
 
@@ -152,6 +152,8 @@ export interface FacturaRadicacion {
   estadoCuv: "validado" | "pendiente" | "error";
   estadoRadicacion: "pendiente" | "radicada";
   estadoRpa?: BotEjecucionEstado;
+  cuentaMedicaId?: string;
+  pacienteId?: string;
 }
 
 export type BotEjecucionEstado =

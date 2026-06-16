@@ -139,6 +139,12 @@ export const invoiceService = {
     return response.blob();
   },
 
+  /** GET /api/v1/facturas/{cufe} — Obtiene detalles de una factura */
+  async obtenerFactura(cufe: string): Promise<Record<string, unknown>> {
+    const { data } = await apiClient<Record<string, unknown>>(ENDPOINTS.invoices.get(cufe));
+    return data;
+  },
+
   /** Descarga el PDF y dispara la descarga en el navegador automáticamente */
   async downloadPdfToFile(cufe: string): Promise<void> {
     const blob = await invoiceService.descargarPdf(cufe);

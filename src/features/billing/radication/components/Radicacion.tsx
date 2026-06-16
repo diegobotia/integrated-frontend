@@ -241,7 +241,11 @@ export function Radicacion({
   const toggleOne = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
       return next;
     });
   };
@@ -283,9 +287,9 @@ export function Radicacion({
   const handleDownload = async (factura: { id: string }) => {
     setDownloadingFacturaId(factura.id);
     try {
-      await invoiceService.downloadZipToFile(factura.id);
+      await invoiceService.downloadPdfToFile(factura.id);
       toast.success(`PDF descargado: ${factura.id}`);
-    } catch (err: any) {
+    } catch (err) {
       toast.error("Error al descargar el PDF", {
         description: "Intente nuevamente.",
       });
@@ -380,6 +384,24 @@ export function Radicacion({
       });
     }
   }, [execution, executionId, selectedERP, trackedFacturaIds]);
+
+  // Automatically clear the RPA execution badge/state after it finishes
+  useEffect(() => {
+    if (!execution || !execution.estado) return;
+
+    const isErrorState =
+      execution.estado === "FAILED" || execution.estado === "VALIDATION_FAILED";
+    const isCompletedState = execution.estado === "COMPLETED";
+
+    if (isErrorState || isCompletedState) {
+      const timeoutMs = isErrorState ? 5000 : 10000; // 8s for errors, 15s for success
+      const timer = window.setTimeout(() => {
+        resetExecution();
+      }, timeoutMs);
+
+      return () => window.clearTimeout(timer);
+    }
+  }, [execution, resetExecution]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">

@@ -78,10 +78,12 @@ export const ENDPOINTS = {
     eventosByEjecucionId: (id: string) => `/api/v1/rpa/ejecuciones/${id}/eventos`,
   },
   radicacion: {
+    erps: "/api/v1/radicacion/erps",
     facturasPendientes: "/api/v1/radicacion/facturas-pendientes",
   },
   invoices: {
     list: "/api/v1/facturas",
+    get: (cufe: string) => `/api/v1/facturas/${cufe}`,
     emitir: "/api/v1/facturas/emitir",
     recaudo: "/api/v1/facturas/emitir/recaudo",
     pdf: (cufe: string) => `/api/v1/facturas/pdf/${cufe}`,
