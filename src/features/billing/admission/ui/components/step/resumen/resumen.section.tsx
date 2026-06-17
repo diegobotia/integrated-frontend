@@ -151,7 +151,7 @@ export default function ResumenSection({
             <Row label="CUPS" value={req.descCUPS || "No definido"} capitalize />
             <Row label="Entidad" value={isParticular ? "Particular" : (req.descEntidad || "No definido")} capitalize />
             <Row label="Autorización" value={req.numAutorizacion || "No Aplica"} />
-            {tieneSesiones ? (
+            {tieneSesiones && !isParticular ? (
               <>
                 <Row label="Total autorizadas" value={String(cantidadSesiones)} />
                 {sesionesPendientes > 0 ? (

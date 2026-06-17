@@ -45,7 +45,8 @@ export function ReuseAccountSection({
     onChange("valorCopago", null);
     onChange("tieneSoporteFisico", false);
     onChange("tieneSoporte", true);
-    onChange("tieneConsentimiento", true);
+    onChange("tieneConsentimiento", false);
+    onChange("requiereConsentimiento", true);
 
     if (entidad) {
       onChange("entidad", entidad.id);

@@ -94,6 +94,7 @@ export const emptyRequisitosMedicosMap: FormularioPacienteRequisitosMedicosData 
   codigo_cups: "895044",
   descCUPS: "CONSULTA EXTERNA GENERAL",
   tieneConsentimiento: false,
+  requiereConsentimiento: false,
   tipoRecaudo: "05",
   descTipoRecaudo: "No Aplica",
   valorUnitarioProcedimiento: 0,

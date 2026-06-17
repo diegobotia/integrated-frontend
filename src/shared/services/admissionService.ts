@@ -261,6 +261,7 @@ export const admissionService = {
           detalle: proc.detalle,
           tiene_sesiones: proc.tieneSesiones ?? proc.tiene_sesiones,
           esta_activo: proc.estaActivo ?? proc.esta_activo,
+          requiereConsentimiento: proc.requiereConsentimiento ?? proc.requiere_consentimiento ?? false,
           servicio: {
             codigo: servicio.codigo,
             descripcion: servicio.descripcion,

@@ -32,6 +32,8 @@ export interface MedicalAttention {
   nota?: string | null;
   numAutorizacion?: string | null;
   autorizacionArchivoId?: string | null;
+  firmaAsistenciaArchivoId?: string | null;
+  consentimientoArchivoId?: string | null;
   tipoRecaudoDescripcion?: string | null;
   valorRecaudo?: number | null;
   [key: string]: any;

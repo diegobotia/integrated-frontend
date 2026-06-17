@@ -130,7 +130,11 @@ export function MedicalRequirementsSection({
   const isEntityMode = !data.esParticular;
   const isEntitySelected = !data.esParticular && data.entidad !== "";
 
-  const showConsentField = data.esTerapias;
+  const isReuse = useAdmissionStore(
+    (s) => s.accountDecision === "reuse" && Boolean(s.selectedMedicalAccountId),
+  );
+
+  const showConsentField = isReuse || data.esTerapias || data.requiereConsentimiento;
 
   const serviceOptions = useMemo(() => {
     const uniqueServices = new Map<string, { codigo: string; descripcion: string }>();
@@ -167,7 +171,8 @@ export function MedicalRequirementsSection({
           codigo: procedimiento.codigo_interno,
           label: `${procedimiento.codigo_interno} - ${procedimiento.nombre_interno}`,
           precio: tarifa.precio ?? 0,
-          tieneSesiones: Boolean(procedimiento.tiene_sesiones),
+          tieneSesiones: Boolean(procedimiento.tiene_sesiones || procedimiento.tieneSesiones),
+          requiereConsentimiento: Boolean(procedimiento.requiereConsentimiento || procedimiento.requiere_consentimiento),
         });
       }
     });
@@ -296,11 +301,10 @@ export function MedicalRequirementsSection({
                 }}
               >
                 <SelectTrigger
-                  className={`h-10 w-full justify-between rounded-lg px-3 text-sm font-normal text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 hover:bg-slate-50 hover:text-slate-900 ${
-                    showEntityErrors
+                  className={`h-10 w-full justify-between rounded-lg px-3 text-sm font-normal text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 hover:bg-slate-50 hover:text-slate-900 ${showEntityErrors
                       ? "border-yellow-500 border bg-yellow-50/30"
                       : "border-slate-200 bg-white"
-                  }`}
+                    }`}
                 >
                   <SelectValue placeholder="Seleccionar" />
                 </SelectTrigger>
@@ -325,11 +329,10 @@ export function MedicalRequirementsSection({
                     ¿Tiene autorización física?
                   </Label>
                   <div
-                    className={`flex h-10 select-none items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 ${
-                      !isEntitySelected
+                    className={`flex h-10 select-none items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 ${!isEntitySelected
                         ? "opacity-50 cursor-not-allowed"
                         : "cursor-pointer"
-                    }`}
+                      }`}
                     onClick={() => {
                       if (!isEntitySelected) return;
                       const newValue = !data.tieneSoporteFisico;
@@ -365,11 +368,10 @@ export function MedicalRequirementsSection({
                       }
                       placeholder="AUT-98452"
                       disabled={!isEntitySelected}
-                      className={`h-10 w-full rounded-lg bg-white text-sm placeholder:text-slate-400 ${
-                        showAuthorizationErrors
+                      className={`h-10 w-full rounded-lg bg-white text-sm placeholder:text-slate-400 ${showAuthorizationErrors
                           ? "border-yellow-500 border bg-yellow-50/30"
                           : "border-slate-200"
-                      }`}
+                        }`}
                     />
                   </div>
 
@@ -396,11 +398,10 @@ export function MedicalRequirementsSection({
                         required
                         compact
                         disabled={!isEntitySelected}
-                        className={`rounded-lg h-full ${
-                          showSupportErrors
+                        className={`rounded-lg h-full ${showSupportErrors
                             ? "border-yellow-500 bg-yellow-50/30"
                             : ""
-                        }`}
+                          }`}
                       />
                     </div>
                   ) : null}
@@ -436,7 +437,7 @@ export function MedicalRequirementsSection({
                   disabled={isEntityMode ? !isEntitySelected : false}
                 >
                   <SelectTrigger
-                      className="h-10 w-full justify-between rounded-lg bg-white px-3 text-sm font-normal text-slate-900 hover:bg-slate-50 hover:text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed border-slate-200"
+                    className="h-10 w-full justify-between rounded-lg bg-white px-3 text-sm font-normal text-slate-900 hover:bg-slate-50 hover:text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed border-slate-200"
                   >
                     <SelectValue placeholder="Seleccionar tipo de servicio" />
                   </SelectTrigger>
@@ -473,11 +474,10 @@ export function MedicalRequirementsSection({
                   disabled={!data.tipoServicio || procedimientosOptions.length === 0}
                 >
                   <SelectTrigger
-                    className={`h-10 w-full justify-between rounded-lg bg-white px-3 text-sm font-normal text-slate-900 hover:bg-slate-50 hover:text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed ${
-                      showCupErrors
+                    className={`h-10 w-full justify-between rounded-lg bg-white px-3 text-sm font-normal text-slate-900 hover:bg-slate-50 hover:text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed ${showCupErrors
                         ? "border-yellow-500 border bg-yellow-50/30"
                         : "border-slate-200"
-                    }`}
+                      }`}
                   >
                     <SelectValue placeholder="Seleccionar procedimiento" />
                   </SelectTrigger>
@@ -508,11 +508,10 @@ export function MedicalRequirementsSection({
                     )
                   }
                   placeholder="Ej: 10"
-                  className={`h-10 w-full rounded-lg bg-white text-sm placeholder:text-slate-400 ${
-                    showSesionesErrors
+                  className={`h-10 w-full rounded-lg bg-white text-sm placeholder:text-slate-400 ${showSesionesErrors
                       ? "border-yellow-500 border bg-yellow-50/30"
                       : "border-slate-200"
-                  }`}
+                    }`}
                 />
               </div>
             ) : null}
@@ -539,11 +538,10 @@ export function MedicalRequirementsSection({
                   }}
                   required
                   compact
-                  className={`col-span-2 rounded-lg ${
-                    showConsentErrors
+                  className={`col-span-2 rounded-lg ${showConsentErrors
                       ? "border-yellow-500 bg-yellow-50/30 p-3"
                       : ""
-                  }`}
+                    }`}
                 />
               </div>
             ) : null}
@@ -560,11 +558,10 @@ export function MedicalRequirementsSection({
                   disabled={!isEntitySelected}
                 >
                   <SelectTrigger
-                    className={`h-10 w-full justify-between rounded-lg bg-white px-3 text-sm font-normal text-slate-900 hover:bg-slate-50 hover:text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed ${
-                      showRecaudoErrors
+                    className={`h-10 w-full justify-between rounded-lg bg-white px-3 text-sm font-normal text-slate-900 hover:bg-slate-50 hover:text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed ${showRecaudoErrors
                         ? "border-yellow-500 border bg-yellow-50/30"
                         : "border-slate-200"
-                    }`}
+                      }`}
                   >
                     <SelectValue placeholder="Seleccionar" />
                   </SelectTrigger>
@@ -607,11 +604,10 @@ export function MedicalRequirementsSection({
                   disabled={isEntityMode ? !isEntitySelected : false}
                 >
                   <SelectTrigger
-                    className={`h-10 w-full justify-between rounded-lg bg-white px-3 text-sm font-normal text-slate-900 hover:bg-slate-50 hover:text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed ${
-                      showServiceErrors
+                    className={`h-10 w-full justify-between rounded-lg bg-white px-3 text-sm font-normal text-slate-900 hover:bg-slate-50 hover:text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed ${showServiceErrors
                         ? "border-yellow-500 border bg-yellow-50/30"
                         : "border-slate-200"
-                    }`}
+                      }`}
                   >
                     <SelectValue placeholder="Seleccionar tipo de servicio" />
                   </SelectTrigger>
@@ -633,26 +629,23 @@ export function MedicalRequirementsSection({
                   value={data.codigo_cups}
                   onValueChange={(value) => {
                     onChange("codigo_cups", value);
-                    const desc =
-                      procedimientosOptions.find((c: any) => c.value === value)
-                        ?.label ?? "";
+                    const selected = procedimientosOptions.find((c: any) => c.value === value);
+                    const desc = selected?.label ?? "";
                     onChange("descCUPS", desc);
                     handleValorFromProcedimiento(value);
-                    const hasSesiones =
-                      procedimientosOptions.find((c: any) => c.value === value)
-                        ?.tieneSesiones ?? false;
+                    const hasSesiones = selected?.tieneSesiones ?? false;
                     onChange("tieneSesiones", hasSesiones);
                     onChange("cantidadSesiones", hasSesiones ? 1 : 0);
                     onChange("sesionesAUtilizar", hasSesiones ? 1 : 0);
+                    onChange("requiereConsentimiento", selected?.requiereConsentimiento ?? false);
                   }}
                   disabled={!data.tipoServicio || procedimientosOptions.length === 0}
                 >
                   <SelectTrigger
-                    className={`h-10 w-full justify-between rounded-lg bg-white px-3 text-sm font-normal text-slate-900 hover:bg-slate-50 hover:text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed ${
-                      showCupErrors
+                    className={`h-10 w-full justify-between rounded-lg bg-white px-3 text-sm font-normal text-slate-900 hover:bg-slate-50 hover:text-slate-900 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed ${showCupErrors
                         ? "border-yellow-500 border bg-yellow-50/30"
                         : "border-slate-200"
-                    }`}
+                      }`}
                   >
                     <SelectValue placeholder="Seleccionar procedimiento" />
                   </SelectTrigger>
@@ -666,46 +659,27 @@ export function MedicalRequirementsSection({
                 </Select>
               </div>
             </div>
-
-            {showConsentField ? (
-              <div className="shrink-0 rounded-lg">
-                <FilePickerCard
-                  label="Consentimiento informado"
-                  description="Obligatorio para servicios de terapias."
-                  file={consentFileRef.current}
-                  onFileChange={async (file) => {
-                    consentFileRef.current = file;
-                    onChange("tieneConsentimiento", Boolean(file));
-                    if (file) {
-                      try {
-                        const fileId = await admissionService.uploadFile("consentimientos", file);
-                        onChange("consentimientoArchivoId", fileId);
-                      } catch (error) {
-                        console.error("Error uploading consent file:", error);
-                      }
-                    } else {
-                      onChange("consentimientoArchivoId", null);
-                    }
-                  }}
-                  required
-                  compact
-                  className={`col-span-2 rounded-lg ${
-                    showConsentErrors
-                      ? "border-yellow-500 bg-yellow-50/30 p-3"
-                      : ""
-                  }`}
-                />
-              </div>
-            ) : null}
           </>
         ) : null}
 
-        <WacomSignaturePad
-          onSave={handleSaveSignature}
-          onClear={handleClearSignature}
-          value={signatureValue}
-          label="Firma del paciente"
-        />
+        {showConsentField && (
+          <div className="flex flex-col gap-3">
+            <div className="rounded-lg border border-sky-100 bg-sky-50/40 p-3 text-[0.76rem] text-slate-600 leading-relaxed">
+              <span className="font-semibold text-slate-900 block mb-1">Autorización y Consentimiento:</span>
+              {isReuse ? (
+                "Al firmar, el paciente autoriza la continuación de su tratamiento y el registro de la nueva sesión de atención en la cuenta médica existente."
+              ) : (
+                "Al firmar, el paciente declara que ha sido informado sobre el procedimiento, sus riesgos/beneficios, y otorga su consentimiento informado para la realización de la atención médica."
+              )}
+            </div>
+            <WacomSignaturePad
+              onSave={handleSaveSignature}
+              onClear={handleClearSignature}
+              value={signatureValue}
+              label="Firma del paciente"
+            />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

@@ -8,6 +8,7 @@ import { Building2, CalendarDays, Check, Copy, User, X, Coins, FileText, CreditC
 
 import { useQuery } from "@tanstack/react-query";
 import { admissionService } from "@/shared/services/admissionService";
+import { billingService } from "@/features/billing/medical-accounts/service/billing.service";
 import { FilePreviewDialog } from "@/components/shared/FilePreviewDialog";
 
 
@@ -20,6 +21,8 @@ export function AttentionDetailDrawer({ attention, onClose }: AttentionDetailDra
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isAuthPreviewOpen, setIsAuthPreviewOpen] = useState(false);
+  const [isFirmaPreviewOpen, setIsFirmaPreviewOpen] = useState(false);
+  const [isConsentPreviewOpen, setIsConsentPreviewOpen] = useState(false);
 
   const { data: bancos = [] } = useQuery({
     queryKey: ["bancos"],
@@ -183,6 +186,48 @@ export function AttentionDetailDrawer({ attention, onClose }: AttentionDetailDra
               </>
             )}
 
+            {/* ── Sección de Firma / Consentimiento ── */}
+            {(attention.firmaAsistenciaArchivoId || attention.consentimientoArchivoId) && (
+              <>
+                <div className="h-px bg-border/60" />
+                <section className="flex flex-col gap-3">
+                  <p className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground flex items-center gap-1.5">
+                    <FileText className="h-3 w-3" /> Firma y Consentimiento
+                  </p>
+                  <div className="flex flex-col gap-3">
+                    {attention.firmaAsistenciaArchivoId && (
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-sm text-muted-foreground shrink-0">Firma del Paciente</span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 px-2.5 text-xs flex items-center gap-1.5 hover:bg-primary/5 hover:text-primary hover:border-primary/30"
+                          onClick={() => setIsFirmaPreviewOpen(true)}
+                        >
+                          <FileText className="h-3.5 w-3.5" /> Vista Previa
+                        </Button>
+                      </div>
+                    )}
+                    {attention.consentimientoArchivoId && (
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-sm text-muted-foreground shrink-0">Consentimiento Informado</span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 px-2.5 text-xs flex items-center gap-1.5 hover:bg-primary/5 hover:text-primary hover:border-primary/30"
+                          onClick={() => setIsConsentPreviewOpen(true)}
+                        >
+                          <FileText className="h-3.5 w-3.5" /> Vista Previa
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              </>
+            )}
+
             {/* ── Sección de Copago / Recaudo ── */}
             {((attention.codMedioPago !== undefined && attention.codMedioPago !== null) ||
               attention.idBanco ||
@@ -264,6 +309,37 @@ export function AttentionDetailDrawer({ attention, onClose }: AttentionDetailDra
                         </Button>
                       </div>
                     )}
+                  </div>
+                </section>
+              </>
+            )}
+            {/* ── Sección de Reportes y Documentos (Hoja de Asistencia) ── */}
+            {attention.entidadName?.toLowerCase() !== "particular" && (
+              <>
+                <div className="h-px bg-border/60" />
+                <section className="flex flex-col gap-3">
+                  <p className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground flex items-center gap-1.5">
+                    <FileText className="h-3 w-3" /> Documentos de Soporte
+                  </p>
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-sm text-muted-foreground shrink-0">Hoja de Asistencia</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 px-2.5 text-xs flex items-center gap-1.5 hover:bg-primary/5 hover:text-primary hover:border-primary/30"
+                        onClick={async () => {
+                          try {
+                            await billingService.downloadAttendanceSheetPdf(attention.id, attention.patientName);
+                          } catch (err) {
+                            console.error("Error downloading attendance sheet:", err);
+                          }
+                        }}
+                      >
+                        <FileText className="h-3.5 w-3.5" /> Descargar PDF
+                      </Button>
+                    </div>
                   </div>
                 </section>
               </>
@@ -359,6 +435,20 @@ export function AttentionDetailDrawer({ attention, onClose }: AttentionDetailDra
         onOpenChange={setIsAuthPreviewOpen}
         archivoId={attention.autorizacionArchivoId}
         title="Vista Previa de la Autorización"
+      />
+
+      <FilePreviewDialog
+        open={isFirmaPreviewOpen}
+        onOpenChange={setIsFirmaPreviewOpen}
+        archivoId={attention.firmaAsistenciaArchivoId}
+        title="Vista Previa de la Firma del Paciente"
+      />
+
+      <FilePreviewDialog
+        open={isConsentPreviewOpen}
+        onOpenChange={setIsConsentPreviewOpen}
+        archivoId={attention.consentimientoArchivoId}
+        title="Vista Previa del Consentimiento Informado"
       />
     </Card>
   );

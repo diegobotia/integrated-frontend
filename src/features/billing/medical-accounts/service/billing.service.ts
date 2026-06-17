@@ -1,5 +1,5 @@
-import { axiosClient } from "@/shared/services/httpClient";
-import { ENDPOINTS } from "@/shared/lib/api/config";
+import { axiosClient, tokenStorage } from "@/shared/services/httpClient";
+import { API_BASE_URL, ENDPOINTS } from "@/shared/lib/api/config";
 
 export type MedicalAccountServicio = {
   codigo: string;
@@ -26,6 +26,8 @@ export type MedicalAccountRow = {
   totalAmount: number;
   num_autorizacion: string | null;
   autorizacion_archivo_id: string | null;
+  firmaAsistenciaArchivoId: string | null;
+  consentimientoArchivoId: string | null;
   tipo_recaudo_descripcion: string | null;
   valor_recaudo: number | null;
 };
@@ -69,6 +71,8 @@ export const billingService = {
         totalAmount: row.total ? Number(row.total) : 0,
         num_autorizacion: row.numAutorizacion ?? null,
         autorizacion_archivo_id: row.autorizacionArchivoId ?? null,
+        firmaAsistenciaArchivoId: row.firmaAsistenciaArchivoId ?? null,
+        consentimientoArchivoId: row.consentimientoArchivoId ?? null,
         tipo_recaudo_descripcion: row.tipoRecaudoDescripcion ?? null,
         valor_recaudo: row.valorRecaudo ? Number(row.valorRecaudo) : null,
       }));
@@ -94,5 +98,30 @@ export const billingService = {
 
   async closeAccount(accountId: string, motivo: string): Promise<void> {
     await axiosClient.put(ENDPOINTS.cuentasMedicas.cerrar(accountId), { motivo });
+  },
+
+  async descargarAsistenciaPdf(accountId: string): Promise<Blob> {
+    const url = `${API_BASE_URL}${ENDPOINTS.cuentasMedicas.asistenciaPdf(accountId)}`;
+    const token = tokenStorage.get();
+    const headers = new Headers();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+
+    const response = await fetch(url, { method: "GET", headers });
+
+    if (!response.ok) {
+      if (response.status === 401) tokenStorage.remove();
+      throw new Error(`Error al descargar PDF de asistencia: ${response.status}`);
+    }
+    return response.blob();
+  },
+
+  async downloadAttendanceSheetPdf(accountId: string, patientName: string): Promise<void> {
+    const blob = await this.descargarAsistenciaPdf(accountId);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Asistencia_${patientName.replace(/\s+/g, "_")}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
   },
 };

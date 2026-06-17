@@ -107,6 +107,7 @@ export const ENDPOINTS = {
     abiertas: "/api/v1/cuentas-medicas/abiertas",
     reutilizar: (id: string) => `/api/v1/cuentas-medicas/${id}/reutilizar`,
     firmaConsentimiento: (id: string) => `/api/v1/cuentas-medicas/${id}/firma-consentimiento`,
+    asistenciaPdf: (id: string) => `/api/v1/cuentas-medicas/${id}/asistencia/pdf`,
   },
   admissions: {
     create: "/api/v1/admisiones",

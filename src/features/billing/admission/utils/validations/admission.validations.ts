@@ -95,6 +95,7 @@ export const Step2Schema = z
     tipoServicio: z.string().min(1, "Requerido"),
     codigo_cups: z.string().min(1, "Requerido"),
     tieneConsentimiento: z.boolean(),
+    requiereConsentimiento: z.boolean(),
     tipoRecaudo: z.string().min(1, "Requerido"),
     valorUnitarioProcedimiento: z.number(),
     valorCopago: z.number().nullable(),
@@ -134,7 +135,7 @@ export const Step2Schema = z
       });
     }
 
-    if (data.esTerapias && !data.tieneConsentimiento) {
+    if ((data.esTerapias || data.requiereConsentimiento) && !data.tieneConsentimiento) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["tieneConsentimiento"],
