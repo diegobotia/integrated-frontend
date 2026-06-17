@@ -55,4 +55,4 @@ jobs:
       # Restart PM2 application on the server
       - name: Restart Application via PM2
         run: |
-          ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "cd ${{ secrets.FRONT_TARGET_DIR }} && npm install --production && pm2 restart front-centir || pm2 start npm --name 'front-centir' -- run start -- -p 3001"
+          ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "cd ${{ secrets.FRONT_TARGET_DIR }} && npm install --production && pm2 restart front-centir || pm2 start node_modules/next/dist/bin/next --name 'front-centir' -- start -p 3001"
