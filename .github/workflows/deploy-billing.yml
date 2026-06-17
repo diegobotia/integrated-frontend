@@ -1,0 +1,59 @@
+name: Manual SSH Deploy Frontend to Server
+
+on:
+  push:
+    branches:
+      - feature/billing_admission
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: SSH Deploy Frontend
+    runs-on: [self-hosted, centir-runner]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Set up Node.js environment
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # Create .env file for the frontend (required at build-time for NEXT_PUBLIC_ variables)
+      - name: Create .env file
+        run: |
+          echo "${{ secrets.FRONT_ENV_FILE }}" > .env
+
+      # Install dependencies and build Next.js application
+      - name: Install dependencies and build
+        run: |
+          npm install
+          npm run build
+
+      # Configure the SSH private key for connection
+      - name: Configure SSH Key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      # Deploy built files to the server using rsync
+      - name: Deploy to Server
+        run: |
+          # Ensure target directory exists
+          ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "mkdir -p ${{ secrets.FRONT_TARGET_DIR }}"
+          # Use rsync to transfer files
+          rsync -avz --delete \
+            --exclude '.git' \
+            --exclude 'node_modules' \
+            --exclude '.github' \
+            ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.FRONT_TARGET_DIR }}
+
+      # Restart PM2 application on the server
+      - name: Restart Application via PM2
+        run: |
+          ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "cd ${{ secrets.FRONT_TARGET_DIR }} && npm install --production && pm2 restart front-centir || pm2 start npm --name 'front-centir' -- run start -- -p 3001"
