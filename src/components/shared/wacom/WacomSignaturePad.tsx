@@ -27,20 +27,6 @@ interface WacomSignaturePadProps {
   label?: string;
 }
 
-function drawGuideLine(canvas: HTMLCanvasElement) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = "#e2e8f0";
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([5, 5]);
-  ctx.beginPath();
-  ctx.moveTo(35, canvas.height - 45);
-  ctx.lineTo(canvas.width - 35, canvas.height - 45);
-  ctx.stroke();
-  ctx.setLineDash([]);
-}
-
 export function WacomSignaturePad({
   onSave,
   onClear,
@@ -67,6 +53,9 @@ export function WacomSignaturePad({
   } = useWacomTablet({
     sdkReady: sdk.isLoaded,
     useMock: false,
+    onSignatureCaptured: (base64, pts) => {
+      onSave({ dataUrl: base64, points: pts });
+    }
   });
 
   const isConnecting = status === "connecting";
@@ -189,7 +178,12 @@ export function WacomSignaturePad({
   const handleLimpiar = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    drawGuideLine(canvas);
+    
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    
     fallbackPointsRef.current = [];
     fallbackStrokeIdRef.current = 0;
     if (isWacomAvailable && status === "capturing") {
@@ -293,12 +287,12 @@ export function WacomSignaturePad({
       </span>
       <Card className="border-slate-200/80 bg-white p-3 w-full">
         <div className="flex gap-3 w-full">
-          <div className="relative w-full rounded-lg border border-slate-200 bg-white overflow-hidden">
+          <div className="relative w-[640px] max-w-full rounded-lg border border-slate-200 bg-white overflow-hidden aspect-[1.6] mx-auto">
             <canvas
               ref={canvasRef}
-              width={775}
-              height={140}
-              className="block touch-none"
+              width={640}
+              height={400}
+              className="block touch-none w-full h-full object-contain"
               onMouseDown={startDrawingFallback}
               onMouseMove={drawFallback}
               onMouseUp={stopDrawingFallback}

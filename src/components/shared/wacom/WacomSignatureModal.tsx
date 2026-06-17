@@ -92,16 +92,6 @@ export function WacomSignatureModal({
     const ctx = canvas.getContext('2d')
     if (ctx) {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
-      
-      // Dibujar una línea guía sutil y elegante de firma
-      ctx.strokeStyle = '#e2e8f0'
-      ctx.lineWidth = 1.5
-      ctx.setLineDash([5, 5])
-      ctx.beginPath()
-      ctx.moveTo(35, canvas.height - 45)
-      ctx.lineTo(canvas.width - 35, canvas.height - 45)
-      ctx.stroke()
-      ctx.setLineDash([]) // Restaurar línea sólida
     }
     
     // Reiniciar puntos

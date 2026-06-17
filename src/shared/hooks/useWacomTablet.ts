@@ -23,8 +23,11 @@ export function useWacomTablet({ sdkReady, useMock = false, onSignatureCaptured 
 
   const tabletRef = useRef<any>(null)
   const usbInterfaceRef = useRef<any>(null)
+  const isDownRef = useRef<boolean>(false)
   const reportHandlerRef = useRef<any>(null)
   const capabilityRef = useRef<any>(null)
+  const lastPointRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
+  const clickBtnRef = useRef<number>(-1)
 
   const pointsRef = useRef<SignaturePoint[]>([])
   const strokeIdRef = useRef<number>(0)
@@ -80,6 +83,70 @@ export function useWacomTablet({ sdkReady, useMock = false, onSignatureCaptured 
     setStatusMessage('Tableta desconectada.')
   }
 
+  const drawSTUDisplay = async (tablet: any, capability: any, p: any) => {
+    const offCanvas = document.createElement('canvas')
+    offCanvas.width = capability.screenWidth
+    offCanvas.height = capability.screenHeight
+    const offCtx = offCanvas.getContext('2d')
+    const encodingMode = p.EncodingMode.EncodingMode_1bit;
+    
+    if (offCtx) {
+      offCtx.fillStyle = 'white'
+      offCtx.fillRect(0, 0, offCanvas.width, offCanvas.height)
+
+      // Replicate the buttons layout and math from demobuttons.html
+      const w2 = Math.floor(capability.screenWidth / 3)
+      const w3 = Math.floor(capability.screenWidth / 3)
+      const w1 = capability.screenWidth - w2 - w3
+      const y = Math.floor(capability.screenHeight * 6 / 7)
+      const h = capability.screenHeight - y
+
+      const buttons = [
+        { bounds: { x: 0, y, width: w1, height: h }, text: 'OK' },
+        { bounds: { x: w1, y, width: w2, height: h }, text: 'Limpiar' },
+        { bounds: { x: w1 + w2, y, width: w3, height: h }, text: 'Cancelar' }
+      ]
+
+      buttons.forEach(btn => {
+        // Draw button background (lightgrey)
+        offCtx.fillStyle = '#e2e8f0'
+        offCtx.fillRect(btn.bounds.x, btn.bounds.y, btn.bounds.width, btn.bounds.height)
+        
+        // Draw button border
+        offCtx.strokeStyle = 'black'
+        offCtx.lineWidth = 1
+        offCtx.strokeRect(btn.bounds.x, btn.bounds.y, btn.bounds.width, btn.bounds.height)
+        
+        // Draw button text centered
+        offCtx.fillStyle = 'black'
+        offCtx.font = '14px Arial'
+        offCtx.textAlign = 'center'
+        offCtx.textBaseline = 'middle'
+        offCtx.fillText(btn.text, btn.bounds.x + btn.bounds.width / 2, btn.bounds.y + btn.bounds.height / 2)
+      })
+
+      // Guide line (dashed, 15px above the buttons)
+      offCtx.beginPath()
+      offCtx.lineWidth = 1
+      offCtx.strokeStyle = 'black'
+      offCtx.setLineDash([3, 3])
+      offCtx.moveTo(20, y - 15)
+      offCtx.lineTo(capability.screenWidth - 20, y - 15)
+      offCtx.stroke()
+      offCtx.setLineDash([])
+
+      const canvasImage = offCanvas.toDataURL('image/jpeg')
+      const imgData = await new Promise((resolve, reject) => {
+        WacomGSS.STU.ProtocolHelper.resizeAndFlatten(
+          canvasImage, 0, 0, 0, 0,
+          capability.screenWidth, capability.screenHeight,
+          encodingMode, 1, false, 0, true
+        ).then(resolve, reject)
+      })
+      await tablet.writeImage(encodingMode, imgData)
+    }
+  }
+
   const checkServiceAndConnect = async () => {
     pointsRef.current = []
     strokeIdRef.current = 0
@@ -106,6 +173,13 @@ export function useWacomTablet({ sdkReady, useMock = false, onSignatureCaptured 
     setStatusMessage('Buscando servicio de firma Wacom...')
 
     try {
+      // El servicio SigCaptX puede tardar unos milisegundos/segundos en establecer la conexión WebSocket
+      let retries = 0;
+      while (!WacomGSS.STU.isServiceReady() && retries < 10) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        retries++;
+      }
+
       if (!WacomGSS.STU.isServiceReady()) {
         setStatus('error')
         setStatusMessage('El servicio SigCaptX no esta listo (puerto 9000).')
@@ -169,17 +243,13 @@ export function useWacomTablet({ sdkReady, useMock = false, onSignatureCaptured 
     const ctx = previewCanvas.getContext('2d')
     if (ctx) {
       ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height)
-      ctx.strokeStyle = '#e2e8f0'
-      ctx.lineWidth = 1
-      ctx.beginPath()
-      ctx.moveTo(30, previewCanvas.height - 40)
-      ctx.lineTo(previewCanvas.width - 30, previewCanvas.height - 40)
-      ctx.stroke()
     }
 
     pointsRef.current = []
-    strokeIdRef.current = 1
-    lastPenStateRef.current = 0
+    strokeIdRef.current = 0
+    isDownRef.current = false
+    lastPointRef.current = { x: 0, y: 0 }
+    clickBtnRef.current = -1
 
     if (useMock) {
       setStatus('capturing')
@@ -200,27 +270,45 @@ export function useWacomTablet({ sdkReady, useMock = false, onSignatureCaptured 
       const tablet = tabletRef.current
       const capability = capabilityRef.current
 
-      await tablet.setInkingMode(0x01)
+      const p = new WacomGSS.STU.Protocol()
+      const isOptionModeSupported = await tablet.isSupported(p.ReportId.ReportId_PenDataOptionMode)
+      
+      if (isOptionModeSupported) {
+        const productId = await tablet.getProductId()
+        let penDataOptionMode = p.PenDataOptionMode.PenDataOptionMode_None
+        
+        // Configuramos la alta resolución de escaneo según el modelo
+        if (productId === WacomGSS.STU.ProductId.ProductId_430 || 
+            productId === WacomGSS.STU.ProductId.ProductId_530 ||
+            productId === WacomGSS.STU.ProductId.ProductId_540) {
+          penDataOptionMode = p.PenDataOptionMode.PenDataOptionMode_TimeCountSequence
+        } else if (productId === WacomGSS.STU.ProductId.ProductId_520A) {
+          penDataOptionMode = p.PenDataOptionMode.PenDataOptionMode_TimeCount
+        }
+        
+        await tablet.setPenDataOptionMode(penDataOptionMode)
+      }
+
+      await drawSTUDisplay(tablet, capability, p)
+
+      // Habilitar tinta después de dibujar la pantalla
+      await tablet.setInkingMode(p.InkingMode.InkingMode_On)
 
       const reportHandler = new WacomGSS.STU.ProtocolHelper.ReportHandler()
 
       reportHandler.onReportPenData = (report: any) => {
         processPenData(report, capability, ctx)
-        pointsRef.current.push(buildPoint(report))
       }
       reportHandler.onReportPenDataOption = (report: any) => {
         processPenData(report, capability, ctx)
-        pointsRef.current.push(buildPoint(report))
       }
       reportHandler.onReportPenDataTimeCountSequence = (report: any) => {
         processPenData(report, capability, ctx)
-        pointsRef.current.push(buildPoint(report))
       }
       reportHandler.onReportPenDataEncrypted = (report: any) => {
         if (report.penData) {
           for (const pd of report.penData) {
             processPenData(pd, capability, ctx)
-            pointsRef.current.push(buildPoint(pd))
           }
         }
       }
@@ -228,7 +316,6 @@ export function useWacomTablet({ sdkReady, useMock = false, onSignatureCaptured 
         if (report.penData) {
           for (const pd of report.penData) {
             processPenData(pd, capability, ctx)
-            pointsRef.current.push(buildPoint(pd))
           }
         }
       }
@@ -251,50 +338,136 @@ export function useWacomTablet({ sdkReady, useMock = false, onSignatureCaptured 
     }
   }
 
-  const buildPoint = (data: any): SignaturePoint => {
-    const isPenDown = data.sw === 1
-    if (isPenDown && lastPenStateRef.current === 0) {
-      strokeIdRef.current += 1
-    }
-    lastPenStateRef.current = isPenDown ? 1 : 0
-    return {
-      x: data.x ?? 0,
-      y: data.y ?? 0,
-      pressure: data.pressure ?? 0,
-      time: Date.now(),
-      strokeId: strokeIdRef.current,
-    }
-  }
-
   const processPenData = (data: any, capability: any, ctx: CanvasRenderingContext2D | null) => {
-    if (!ctx || !capability || data.sw !== 1) return
+    if (!ctx || !capability) return
 
     const previewCanvas = previewCanvasRef.current
     if (!previewCanvas) return
 
-    const scaleX = previewCanvas.width / capability.screenWidth
-    const scaleY = previewCanvas.height / capability.screenHeight
-    const cx = (data.x ?? 0) * scaleX
-    const cy = (data.y ?? 0) * scaleY
+    // Calculate isDown2 using the Wacom ink threshold logic
+    const inkThreshold = { onPressureMark: 100, offPressureMark: 50 }
+    const isDown = isDownRef.current
+    const isDown2 = isDown 
+      ? !(data.pressure <= inkThreshold.offPressureMark) 
+      : (data.pressure > inkThreshold.onPressureMark)
 
-    ctx.strokeStyle = '#0f172a'
-    ctx.lineWidth = Math.max(1, ((data.pressure ?? 0) / 1024) * 4)
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
+    // Map raw digitizer coordinates to physical STU tablet screen coordinates
+    const screenX = Math.round((data.x * capability.screenWidth) / capability.tabletMaxX)
+    const screenY = Math.round((data.y * capability.screenHeight) / capability.tabletMaxY)
+    const nextPoint = { x: screenX, y: screenY }
 
-    const currentStroke = pointsRef.current.filter(p => p.strokeId === strokeIdRef.current)
-    if (currentStroke.length === 0) {
-      ctx.beginPath()
-      ctx.moveTo(cx, cy)
-    } else {
-      const prev = currentStroke[currentStroke.length - 1]
-      const px = prev.x * scaleX
-      const py = prev.y * scaleY
-      ctx.beginPath()
-      ctx.moveTo(px, py)
-      ctx.lineTo(cx, cy)
-      ctx.stroke()
+    // Button boundaries layout (across the bottom of the screen)
+    const w2 = Math.floor(capability.screenWidth / 3)
+    const w3 = Math.floor(capability.screenWidth / 3)
+    const w1 = capability.screenWidth - w2 - w3
+    const y = Math.floor(capability.screenHeight * 6 / 7)
+    const h = capability.screenHeight - y
+
+    const buttonBounds = [
+      { x: 0, y, width: w1, height: h }, // OK
+      { x: w1, y, width: w2, height: h }, // Limpiar
+      { x: w1 + w2, y, width: w3, height: h } // Cancelar
+    ]
+
+    let btn = -1
+    for (let i = 0; i < buttonBounds.length; i++) {
+      const bounds = buttonBounds[i]
+      if (nextPoint.x >= bounds.x && nextPoint.x <= bounds.x + bounds.width &&
+          nextPoint.y >= bounds.y && nextPoint.y <= bounds.y + bounds.height) {
+        btn = i
+        break
+      }
     }
+
+    // Button actions based on pen press/release transitions
+    if (isDown && !isDown2) {
+      // Release
+      if (btn !== -1 && clickBtnRef.current === btn) {
+        if (btn === 0) {
+          // OK button clicked
+          console.log('STU: OK Clicked')
+          if (onSignatureCaptured) {
+            const base64 = previewCanvas.toDataURL('image/png')
+            onSignatureCaptured(base64, pointsRef.current)
+          }
+        } else if (btn === 1) {
+          // Limpiar button clicked
+          console.log('STU: Clear Clicked')
+          ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height)
+          pointsRef.current = []
+          strokeIdRef.current = 1
+          isDownRef.current = false
+          lastPointRef.current = { x: 0, y: 0 }
+          clickBtnRef.current = -1
+
+          if (tabletRef.current) {
+            const p = new WacomGSS.STU.Protocol()
+            tabletRef.current.setClearScreen().then(() => {
+              drawSTUDisplay(tabletRef.current, capability, p)
+            }).catch((err: any) => {
+              console.error('Error clearing tablet screen:', err)
+            })
+          }
+        } else if (btn === 2) {
+          // Cancelar button clicked
+          console.log('STU: Cancel Clicked')
+          disconnectTablet()
+        }
+      }
+      clickBtnRef.current = -1
+    } else if (btn !== -1 && !isDown && isDown2) {
+      // Press
+      clickBtnRef.current = btn
+    }
+
+    // Drawing signature stroke (only if outside button bounds to avoid drawing inside the buttons)
+    if (btn === -1) {
+      if (!isDown && isDown2) {
+        lastPointRef.current = nextPoint
+      }
+
+      const dist = Math.pow(lastPointRef.current.x - nextPoint.x, 2) + Math.pow(lastPointRef.current.y - nextPoint.y, 2)
+
+      if ((isDown2 && dist > 10) || (isDown && !isDown2)) {
+        // Draw segment on preview canvas (scale physical coordinates to canvas size)
+        const scaleX = previewCanvas.width / capability.screenWidth
+        const scaleY = previewCanvas.height / capability.screenHeight
+
+        const startX = lastPointRef.current.x * scaleX
+        const startY = lastPointRef.current.y * scaleY
+        const endX = nextPoint.x * scaleX
+        const endY = nextPoint.y * scaleY
+
+        ctx.strokeStyle = '#0f172a'
+        ctx.lineWidth = 3.0 // Constant high-quality stroke width
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+
+        ctx.beginPath()
+        ctx.moveTo(startX, startY)
+        ctx.lineTo(endX, endY)
+        ctx.stroke()
+        ctx.closePath()
+
+        // Track new stroke id
+        if (!isDown && isDown2) {
+          strokeIdRef.current += 1
+        }
+
+        // Store captured point
+        pointsRef.current.push({
+          x: data.x ?? 0,
+          y: data.y ?? 0,
+          pressure: data.pressure ?? 0,
+          time: Date.now(),
+          strokeId: strokeIdRef.current
+        })
+
+        lastPointRef.current = nextPoint
+      }
+    }
+
+    isDownRef.current = isDown2
   }
 
   const simulateSignature = (previewCanvas: HTMLCanvasElement | null) => {
