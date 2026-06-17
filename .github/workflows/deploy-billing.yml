@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - feature/billing_admission
-  workflow_dispatch:
 
 jobs:
   deploy:
