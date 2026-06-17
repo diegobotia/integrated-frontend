@@ -6,6 +6,8 @@ export function useProcessingFilters(props: ProcessingFiltersBarProps) {
   const {
     invoiceId,
     onInvoiceIdChange,
+    adquirenteSearch,
+    onAdquirenteSearchChange,
     filterStatus,
     onFilterStatusChange,
     estadoOptions,
@@ -38,10 +40,17 @@ export function useProcessingFilters(props: ProcessingFiltersBarProps) {
     },
     {
       key: "invoiceId",
-      label: "CUFE / Nro Factura",
+      label: "Nro Factura",
       type: "text",
       value: invoiceId,
       onChange: onInvoiceIdChange,
+    },
+    {
+      key: "adquirenteSearch",
+      label: "Adquirente",
+      type: "text",
+      value: adquirenteSearch,
+      onChange: onAdquirenteSearchChange,
     },
     {
       key: "filterStatus",
@@ -73,6 +82,15 @@ export function useProcessingFilters(props: ProcessingFiltersBarProps) {
       label: `Buscar: ${searchQuery}`,
       onRemove: () => {
         onInvoiceIdChange("");
+      },
+    });
+  }
+  const adquirenteQuery = (adquirenteSearch || "").trim();
+  if (adquirenteQuery) {
+    chips.push({
+      label: `Adquirente: ${adquirenteQuery}`,
+      onRemove: () => {
+        onAdquirenteSearchChange("");
       },
     });
   }

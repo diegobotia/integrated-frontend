@@ -86,10 +86,7 @@ export function ProcessingTable({
       result.sort((a, b) => {
         let av: string | number = "";
         let bv: string | number = "";
-        if (sortCol === "id") {
-          av = a.id;
-          bv = b.id;
-        } else if (sortCol === "createdAt") {
+        if (sortCol === "createdAt") {
           av = a.createdAt;
           bv = b.createdAt;
         } else if (sortCol === "flujo") {
@@ -113,19 +110,27 @@ export function ProcessingTable({
     cancelTarget !== null && cancellingInvoiceId === cancelTarget.id;
 
   const dynamicColumns: DataTableColumn<ProcessingInvoice>[] = [];
-  if (col("id"))
+  if (col("adquirenteNombre"))
     dynamicColumns.push({
-      key: "id",
+      key: "adquirenteNombre",
       header: (
         <span className="text-left text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
-          CUFE
-          <SortIcon active={sortCol === "id"} dir={sortDir} />
+          Adquirente
         </span>
       ),
-      className:
-        "font-mono text-xs font-semibold text-primary cursor-pointer select-none",
-      render: (invoice: ProcessingInvoice) => invoice.id,
-      onSort: () => toggleSort("id"),
+      className: "text-xs",
+      render: (invoice: ProcessingInvoice) => invoice.adquirenteNombre,
+    });
+  if (col("adquirenteNumIdentificacion"))
+    dynamicColumns.push({
+      key: "adquirenteNumIdentificacion",
+      header: (
+        <span className="text-left text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+          Nro Identificación
+        </span>
+      ),
+      className: "text-xs font-mono",
+      render: (invoice: ProcessingInvoice) => invoice.adquirenteNumIdentificacion,
     });
   if (col("numeroFactura"))
     dynamicColumns.push({
@@ -317,14 +322,14 @@ export function ProcessingTable({
 
   if (isLoading) {
     return (
-      <Card className="flex flex-col flex-1 min-h-0 overflow-hidden border-border/40">
+      <Card className="flex flex-col flex-1 min-h-0 overflow-auto border-border/40">
         <TableSkeleton rows={pageSize} columns={columns.length} />
       </Card>
     );
   }
   return (
     <>
-      <Card className="flex flex-col flex-1 min-h-0 overflow-hidden border-border/40">
+      <Card className="flex flex-col flex-1 min-h-0 overflow-auto border-border/40">
         <DataTable
           items={processed}
           columns={columns}

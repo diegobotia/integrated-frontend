@@ -58,6 +58,8 @@ export interface ProcessingInvoice {
   amount: number;
   createdAt: string;
   estado: string;
+  adquirenteNombre: string;
+  adquirenteNumIdentificacion: string;
   steps: {
     dian: StepDetail;
     minsalud: StepDetail;

@@ -38,6 +38,7 @@ export const pacienteFormSchema = z.object({
   estrato: z.number().min(1, "Requerido"),
   idPaisOrigen: z.number().min(1, "Requerido"),
   idEntidad: z.string().nullable().optional(),
+  codDepartamento: z.string().min(1, "Requerido"),
   codMunicipio: z.string().min(1, "Requerido"),
   codZonaTerritorial: z.string().min(1, "Requerido"),
   detalle: z.string().trim().min(1, "Requerido").max(200, "Máximo 200 caracteres"),

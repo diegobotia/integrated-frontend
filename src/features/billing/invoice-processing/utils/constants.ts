@@ -60,7 +60,8 @@ export const STATUS_CONFIG: Record<string, StatusCfg> = {
 };
 
 export const HIDEABLE_COLS = [
-  { key: "id", label: "CUFE" },
+  { key: "adquirenteNombre", label: "Adquirente" },
+  { key: "adquirenteNumIdentificacion", label: "Nro Identificación" },
   { key: "numeroFactura", label: "Nro Factura" },
   { key: "createdAt", label: "Fecha" },
   { key: "flujo", label: "Flujo" },

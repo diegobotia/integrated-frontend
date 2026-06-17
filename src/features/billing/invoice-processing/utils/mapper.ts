@@ -35,6 +35,8 @@ export function facturaListItemToProcessingInvoice(item: FacturaListItem): Proce
     amount: Number(item.valorTotal) || 0,
     createdAt: item.fechaRecibo,
     estado: item.estado,
+    adquirenteNombre: item.adquirenteNombre ?? "",
+    adquirenteNumIdentificacion: item.adquirenteNumIdentificacion ?? "",
     steps,
   };
 }

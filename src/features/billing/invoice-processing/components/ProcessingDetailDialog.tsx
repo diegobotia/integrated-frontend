@@ -7,7 +7,7 @@ import { formatCOP, formatDate, cn } from "@/shared/lib/utils";
 import { STEP_CONFIG, STATUS_CONFIG, STATUS_ICON, STATUS_COLOR, STATUS_BORDER_L, OVERALL_BADGE_CLS, OVERALL_CIRCLE } from "@/features/billing/invoice-processing/utils/constants";
 import { overallStatus, formatElapsed, formatTimestamp } from "@/features/billing/invoice-processing/utils";
 import {
-  Badge, ScrollArea, Button, Dialog,
+  Badge, Button, Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -112,7 +112,7 @@ export function ProcessingDetailDialog({
     <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setTab("detalle"); }}>
       <DialogContent
         onOpenAutoFocus={(event) => event.preventDefault()}
-        className="max-w-md w-full h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] min-h-0 flex flex-col overflow-hidden p-0 gap-0 pt-4"
+        className="max-w-[90vw]  max-h-[calc(100dvh-2rem)] min-h-0 flex flex-col overflow-auto p-0 gap-0 pt-4"
       >
         {/* ══ HEADER ══ */}
         <DialogHeader className="shrink-0 px-5 pt-5 pb-0">
@@ -168,7 +168,7 @@ export function ProcessingDetailDialog({
 
         {/* ══ TAB: DETALLE ══ */}
         {tab === "detalle" && (
-          <ScrollArea className="flex-1 min-h-0">
+          <div className="overflow-auto max-h-[60vh]">
             <div className="px-5 py-5 flex flex-col gap-5">
 
               {/* ── Factura ── */}
@@ -228,7 +228,7 @@ export function ProcessingDetailDialog({
                     <div key={key} className="group flex items-center gap-3 px-3 py-2.5 bg-card">
                       <div className="flex-1 min-w-0">
                         <p className="text-[0.625rem] text-muted-foreground mb-0.5">{key}</p>
-                        <div className="flex justify-start items-center gap-2">
+                        <div className="flex justify-start items-center gap-2 min-w-0">
                           <p className="text-sm font-mono truncate text-foreground/80">{code}</p>
                           {ok && (
                             renderCopyButton(code, key.toLowerCase(), `Copiar ${key}`)
@@ -249,12 +249,12 @@ export function ProcessingDetailDialog({
                 </div>
               </section>
             </div>
-          </ScrollArea>
+          </div>
         )}
 
         {/* ══ TAB: FLUJO ══ */}
         {tab === "flujo" && (
-          <ScrollArea className="flex-1 min-h-0">
+          <div className="overflow-y-auto max-h-[65vh]">
             <div className="px-5 py-5 flex flex-col gap-4">
 
               {/* error banner */}
@@ -365,10 +365,10 @@ export function ProcessingDetailDialog({
                   <span className="text-xs font-mono font-bold tabular-nums">
                     {formatElapsed(totalElapsed)}
                   </span>
-                </div>
-              )}
+                  </div>
+                )}
             </div>
-          </ScrollArea>
+          </div>
         )}
 
         {showHistoryActions && (onDownloadPdf || onCancelDian) && (

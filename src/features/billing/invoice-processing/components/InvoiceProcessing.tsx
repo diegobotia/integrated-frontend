@@ -44,6 +44,7 @@ export function InvoiceProcessingClassicView() {
   };
 
   const [invoiceId, setInvoiceId] = useState("");
+  const [adquirenteSearch, setAdquirenteSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [dateFrom, setDateFrom] = useState<Date | undefined>();
   const [dateTo, setDateTo] = useState<Date | undefined>();
@@ -67,16 +68,24 @@ export function InvoiceProcessingClassicView() {
 
   const buildParams = useCallback(() => {
     const params: Record<string, unknown> = {};
-    if (filterStatus !== "all") params.estadoCodigo = filterStatus;
+    if (filterStatus !== "all") {
+      params.estadoCodigo = [filterStatus];
+    } else if (activeTab === "proceso") {
+      params.estadoCodigo = ["FACTURADA", "VALIDADA_MINSALUD"];
+    } else {
+      params.estadoCodigo = ["POR_RADICAR", "RADICADA", "ANULADA"];
+    }
     const search = (invoiceId || "").trim();
     if (search) params.search = search;
+    const adq = (adquirenteSearch || "").trim();
+    if (adq) params.adquirenteSearch = adq;
     if (dateFrom) params.fechaDesde = dateFrom.toISOString().substring(0, 10);
     if (dateTo) params.fechaHasta = dateTo.toISOString().substring(0, 10);
     params.page = page;
     params.size = pageSize;
     params.sort = "fechaRecibo,desc";
     return params;
-  }, [filterStatus, invoiceId, dateFrom, dateTo, page, pageSize]);
+  }, [filterStatus, activeTab, invoiceId, adquirenteSearch, dateFrom, dateTo, page, pageSize]);
 
   const { data: invoicesData, isLoading, isFetching } = useQuery({
     queryKey: ["invoices", buildParams()],
@@ -126,6 +135,7 @@ export function InvoiceProcessingClassicView() {
 
   const handleClearFilters = () => {
     setInvoiceId("");
+    setAdquirenteSearch("");
     setFilterStatus("all");
     setDateFrom(undefined);
     setDateTo(undefined);
@@ -166,8 +176,11 @@ export function InvoiceProcessingClassicView() {
 
   const handleTabChange = (tab: ActiveTab) => {
     setActiveTab(tab);
+    setFilterStatus("all");
+    setPage(0);
     setExpandedId(null);
     setSelectedInvoice(null);
+    setAdquirenteSearch("");
   };
 
   return (
@@ -203,6 +216,8 @@ export function InvoiceProcessingClassicView() {
             <ProcessingFiltersBar
               invoiceId={invoiceId}
               onInvoiceIdChange={(v) => handleFilterChange(setInvoiceId, v)}
+              adquirenteSearch={adquirenteSearch}
+              onAdquirenteSearchChange={(v) => handleFilterChange(setAdquirenteSearch, v)}
               filterStatus={filterStatus}
               onFilterStatusChange={(v) => handleFilterChange(setFilterStatus, v)}
               estadoOptions={estadoOptions}

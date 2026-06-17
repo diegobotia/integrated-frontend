@@ -40,6 +40,8 @@ export interface FacturaListItem {
   estado: string;
   fechaRecibo: string;
   cuentaMedicaId: string;
+  adquirenteNombre: string;
+  adquirenteNumIdentificacion: string;
 }
 
 export interface EstadoCatalogo {
@@ -49,8 +51,9 @@ export interface EstadoCatalogo {
 }
 
 export interface FacturasListParams {
-  estadoCodigo?: string;
+  estadoCodigo?: string[];
   search?: string;
+  adquirenteSearch?: string;
   fechaDesde?: string;
   fechaHasta?: string;
   page?: number;
@@ -72,8 +75,11 @@ export const invoiceService = {
   /** GET /api/v1/facturas — Lista facturas con filtros y paginación */
   async listarFacturas(params: FacturasListParams = {}): Promise<PaginatedFacturas> {
     const query = new URLSearchParams();
-    if (params.estadoCodigo) query.set("estadoCodigo", params.estadoCodigo);
+    if (params.estadoCodigo) {
+      params.estadoCodigo.forEach((codigo) => query.append("estadoCodigo", codigo));
+    }
     if (params.search) query.set("search", params.search);
+    if (params.adquirenteSearch) query.set("adquirenteSearch", params.adquirenteSearch);
     if (params.fechaDesde) query.set("fechaDesde", params.fechaDesde);
     if (params.fechaHasta) query.set("fechaHasta", params.fechaHasta);
     if (params.page !== undefined) query.set("page", String(params.page));
@@ -85,15 +91,15 @@ export const invoiceService = {
     const response = await apiClient<any>(url);
     const data = response.data;
     const arr: FacturaListItem[] = Array.isArray(data) ? data : (data?.content ?? []);
-    const count = arr.length;
+    const totalPages = Array.isArray(data) ? 1 : (data?.page?.totalPages ?? 1);
+    const totalElements = Array.isArray(data) ? arr.length : (data?.page?.totalElements ?? arr.length);
     const reqSize = params.size ?? 20;
     const reqPage = params.page ?? 0;
-    const totalPages = count < reqSize ? reqPage + 1 : reqPage + 2;
 
     return {
       content: arr,
       totalPages: Math.max(1, totalPages),
-      totalElements: 0,
+      totalElements,
       pageNumber: reqPage,
       pageSize: reqSize,
     };

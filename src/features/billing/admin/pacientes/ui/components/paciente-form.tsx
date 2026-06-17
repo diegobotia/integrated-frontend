@@ -94,6 +94,7 @@ export function PacienteForm({
     idPaisOrigen: 170, // default Colombia
     idEntidad: null as string | null,
     codMunicipio: "",
+    codDepartamento: "",
     codZonaTerritorial: "U", // default Urbana
     detalle: "",
     barrio: "",
@@ -102,7 +103,6 @@ export function PacienteForm({
   });
 
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
-  const [departamentoCode, setDepartamentoCode] = useState("");
   
   // Picker opens
   const [departamentoPickerOpen, setDepartamentoPickerOpen] = useState(false);
@@ -183,6 +183,7 @@ export function PacienteForm({
         estrato: Number(initialData.estrato) || 1,
         idPaisOrigen: Number(pais),
         idEntidad: initialData.idEntidad || null,
+        codDepartamento: deptCode,
         codMunicipio: munCode,
         codZonaTerritorial: zona,
         detalle: initialData.direccionDetalle || "",
@@ -190,8 +191,6 @@ export function PacienteForm({
         email: initialData.email || "",
         telefono: initialData.telefono || "",
       });
-
-      setDepartamentoCode(deptCode);
       if (initialData.fechaNacimiento) {
         const dateObj = isoToDate(initialData.fechaNacimiento);
         if (dateObj) {
@@ -232,18 +231,18 @@ export function PacienteForm({
 
   // Filtered municipalities
   const municipiosFiltrados = useMemo(() => {
-    if (!departamentoCode) return [];
+    if (!formData.codDepartamento) return [];
     const dept = options.departamentosConMunicipios.find(
-      (d) => d.codigo.toString() === departamentoCode
+      (d) => d.codigo.toString() === formData.codDepartamento
     );
     return dept?.municipio ?? [];
-  }, [options.departamentosConMunicipios, departamentoCode]);
+  }, [options.departamentosConMunicipios, formData.codDepartamento]);
 
   const selectedDepartamento = useMemo(() => {
     return options.departamentosConMunicipios.find(
-      (d) => d.codigo.toString() === departamentoCode
+      (d) => d.codigo.toString() === formData.codDepartamento
     );
-  }, [options.departamentosConMunicipios, departamentoCode]);
+  }, [options.departamentosConMunicipios, formData.codDepartamento]);
 
   const selectedMunicipio = useMemo(() => {
     return municipiosFiltrados.find(
@@ -416,7 +415,7 @@ export function PacienteForm({
                         aria-expanded={departamentoPickerOpen}
                         className={cn(
                           "h-9 w-full justify-between rounded-lg border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 hover:bg-slate-50",
-                          validationErrors.includes("codMunicipio") && "border-yellow-500 bg-yellow-50/30"
+                          validationErrors.includes("codDepartamento") && "border-yellow-500 bg-yellow-50/30"
                         )}
                       >
                         <span className="truncate">
@@ -440,7 +439,7 @@ export function PacienteForm({
                                 key={dept.codigo}
                                 value={`${dept.nombre} ${dept.codigo}`}
                                 onSelect={() => {
-                                  setDepartamentoCode(dept.codigo);
+                                  updateField("codDepartamento", dept.codigo);
                                   updateField("codMunicipio", "");
                                   setDepartamentoPickerOpen(false);
                                 }}
@@ -448,7 +447,7 @@ export function PacienteForm({
                                 <Check
                                   className={cn(
                                     "mr-2 h-4 w-4",
-                                    departamentoCode === dept.codigo ? "opacity-100" : "opacity-0"
+                                    formData.codDepartamento === dept.codigo ? "opacity-100" : "opacity-0"
                                   )}
                                 />
                                 {dept.nombre}
@@ -477,7 +476,7 @@ export function PacienteForm({
                         variant="outline"
                         role="combobox"
                         aria-expanded={municipioPickerOpen}
-                        disabled={!departamentoCode}
+                        disabled={!formData.codDepartamento}
                         className={cn(
                           "h-9 w-full justify-between rounded-lg border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 hover:bg-slate-50",
                           validationErrors.includes("codMunicipio") && "border-yellow-500 bg-yellow-50/30"
@@ -485,7 +484,7 @@ export function PacienteForm({
                       >
                         <span className="truncate">
                           {selectedMunicipio?.nombre ||
-                            (departamentoCode
+                            (formData.codDepartamento
                               ? "Seleccionar"
                               : "Elige primero un departamento")}
                         </span>

@@ -14,7 +14,7 @@ export interface StepCardProps {
 export type StepKey = (typeof STEP_CONFIG)[number]["key"];
 
 export type OverallStatus = "completed" | "error" | "processing" | "pending";
-export type SortCol = "id" | "createdAt" | "flujo";
+export type SortCol = "createdAt" | "flujo";
 
 export type StatusCfg = {
   ringClass: string;
@@ -54,6 +54,8 @@ export type TipoCedulaFilter = "all" | "CC" | "TI" | "CE" | "PA";
 export interface ProcessingFiltersBarProps {
   invoiceId: string;
   onInvoiceIdChange: (v: string) => void;
+  adquirenteSearch: string;
+  onAdquirenteSearchChange: (v: string) => void;
   filterStatus: string;
   onFilterStatusChange: (v: string) => void;
   estadoOptions: { value: string; label: string }[];
