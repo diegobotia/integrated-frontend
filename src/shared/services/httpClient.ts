@@ -1,5 +1,7 @@
 import axios, { AxiosError } from "axios";
 import { API_BASE_URL } from "@/shared/lib/api/config";
+import { decodeJwt } from "@/shared/lib/auth/jwt";
+import { supabase } from "@/shared/lib/supabase/client";
 import { cookieStorage } from "@/shared/lib/storage/cookieStorage";
 
 export interface ApiResponse<T> {
@@ -13,6 +15,8 @@ export class ApiError extends Error {
 
   constructor(
     public readonly status: number,
+    public readonly endpoint: string,
+    public readonly method: string,
     message: string,
     validationErrors?: Array<{ field: string; defaultMessage: string }>,
   ) {

@@ -11,6 +11,16 @@ const sleep = (ms: number) =>
     window.setTimeout(resolve, ms)
   })
 
+type AgendaAppointment =
+  | AgendaDay['appointments'][number]
+  | AgendaDay['therapyAppointments'][number]
+
+function isIndividualAppointment(
+  appointment: AgendaAppointment,
+): appointment is Appointment {
+  return !Array.isArray(appointment.patient)
+}
+
 function getAllMockAppointments(): Appointment[] {
   const byId = new Map<string, Appointment>()
 
@@ -19,7 +29,9 @@ function getAllMockAppointments(): Appointment[] {
   }
 
   for (const appointment of doctorUpcomingAppointmentsMock) {
-    byId.set(appointment.id, appointment)
+    if (isIndividualAppointment(appointment)) {
+      byId.set(appointment.id, appointment)
+    }
   }
 
   return [...byId.values()]
@@ -32,10 +44,14 @@ export class MockDoctorService implements DoctorService {
     const appointments = getAllMockAppointments().filter(
       (appointment) => appointment.date === selectedDate,
     )
+    const therapyAppointments = doctorAgendaDayMock.therapyAppointments.filter(
+      (appointment) => appointment.date === selectedDate,
+    )
 
     return structuredClone({
       date: selectedDate,
       appointments,
+      therapyAppointments,
     })
   }
 
@@ -59,7 +75,7 @@ export class MockDoctorService implements DoctorService {
     return structuredClone(summary)
   }
 
-  async getUpcomingAppointments(): Promise<Appointment[]> {
+  async getUpcomingAppointments(): Promise<AgendaAppointment[]> {
     await sleep(120)
     return structuredClone(doctorUpcomingAppointmentsMock)
   }

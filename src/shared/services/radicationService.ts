@@ -179,7 +179,7 @@ export const radicationService = {
     const token = tokenStorage.get();
 
     if (!token) {
-      handlers.onError?.(new ApiError(401, "No hay token de autenticación"));
+      handlers.onError?.(new ApiError(401, '', '', "No hay token de autenticación"));
       return () => {};
     }
 
@@ -216,12 +216,14 @@ export const radicationService = {
 
           throw new ApiError(
             response.status,
+            ENDPOINTS.rpa.eventosByEjecucionId(id),
+            "GET",
             readMessageFromResponse(body, response.status),
           );
         }
 
         if (!response.body) {
-          throw new ApiError(500, "No fue posible abrir el stream de eventos");
+          throw new ApiError(500, '', '', "No fue posible abrir el stream de eventos");
         }
 
         const reader = response.body.getReader();

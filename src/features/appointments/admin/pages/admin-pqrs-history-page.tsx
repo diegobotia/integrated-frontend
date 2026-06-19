@@ -1,10 +1,5 @@
-import { SectionPlaceholder } from '@/features/appointments/components/common/section-placeholder'
+import { AdminPqrsHistoryShell } from '@/features/appointments/admin/components/admin-pqrs-history-shell'
 
 export function AdminPqrsHistoryPage() {
-  return (
-    <SectionPlaceholder
-      title="Administracion - Historial de PQRS"
-      description="Ruta base para consultar, filtrar y hacer seguimiento al historial de solicitudes PQRS."
-    />
-  )
+  return <AdminPqrsHistoryShell />
 }

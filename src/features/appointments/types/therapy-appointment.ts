@@ -55,6 +55,7 @@ export interface TherapyAppointmentSummary {
 }
 
 export interface TherapyAppointmentFormContext {
+  patientId: string
   searchData: TherapyPatientSearchFormData
   patientData: TherapyPatientPersonalData
   therapyType: string

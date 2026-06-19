@@ -76,6 +76,26 @@ export async function getProfile(): Promise<{
   }
 }
 
+async function getCurrentUserProfileFromBackend(): Promise<BackendAuthMeProfile | null> {
+  try {
+    const response = await apiClient<Partial<BackendAuthMeProfile>>("/api/v1/auth/me");
+    const id = typeof response.data?.id === "string" ? response.data.id.trim() : "";
+    if (!id) {
+      return null;
+    }
+
+    return {
+      id,
+      role: response.data?.role ?? null,
+      roleNombre: response.data?.roleNombre ?? null,
+      name: response.data?.name ?? null,
+      email: response.data?.email ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 // ─── Auth Service ─────────────────────────────────────────────────────────────
 
 export const authService = {
