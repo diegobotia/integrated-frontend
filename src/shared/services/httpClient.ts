@@ -1,8 +1,10 @@
-import axios, { AxiosError } from "axios";
+import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { API_BASE_URL } from "@/shared/lib/api/config";
-import { decodeJwt } from "@/shared/lib/auth/jwt";
-import { supabase } from "@/shared/lib/supabase/client";
 import { cookieStorage } from "@/shared/lib/storage/cookieStorage";
+
+interface CustomInternalAxiosRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+}
 
 export interface ApiResponse<T> {
   data: T;
@@ -11,12 +13,13 @@ export interface ApiResponse<T> {
 }
 
 export class ApiError extends Error {
-  public readonly validationErrors?: Array<{ field: string; defaultMessage: string }>;
+  public readonly validationErrors?: Array<{
+    field: string;
+    defaultMessage: string;
+  }>;
 
   constructor(
     public readonly status: number,
-    public readonly endpoint: string,
-    public readonly method: string,
     message: string,
     validationErrors?: Array<{ field: string; defaultMessage: string }>,
   ) {
@@ -36,8 +39,10 @@ export const tokenStorage = {
     cookieStorage.removeItem(TOKEN_KEY);
     cookieStorage.removeItem(REFRESH_TOKEN_KEY);
   },
-  getRefreshToken: (): string | null => cookieStorage.getItem(REFRESH_TOKEN_KEY),
-  setRefreshToken: (token: string): void => cookieStorage.setItem(REFRESH_TOKEN_KEY, token),
+  getRefreshToken: (): string | null =>
+    cookieStorage.getItem(REFRESH_TOKEN_KEY),
+  setRefreshToken: (token: string): void =>
+    cookieStorage.setItem(REFRESH_TOKEN_KEY, token),
 };
 
 export const axiosClient = axios.create({
@@ -63,10 +68,10 @@ axiosClient.interceptors.request.use(
 let isRefreshing = false;
 let failedQueue: Array<{
   resolve: (value: string | null) => void;
-  reject: (reason: any) => void;
+  reject: (reason: unknown) => void;
 }> = [];
 
-const processQueue = (error: any, token: string | null = null) => {
+const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue.forEach((prom) => {
     if (error) {
       prom.reject(error);
@@ -81,7 +86,7 @@ const processQueue = (error: any, token: string | null = null) => {
 axiosClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config;
+    const originalRequest = error.config as CustomInternalAxiosRequestConfig | undefined;
     if (!originalRequest) {
       return Promise.reject(error);
     }
@@ -89,41 +94,48 @@ axiosClient.interceptors.response.use(
     const status = error.response?.status;
 
     // Check if 401 and not already retrying
-    // @ts-ignore
     if (status === 401 && !originalRequest._retry) {
       const refreshToken = tokenStorage.getRefreshToken();
 
       if (isRefreshing) {
-        return new Promise((resolve, reject) => {
+        return new Promise<string | null>((resolve, reject) => {
           failedQueue.push({ resolve, reject });
         })
           .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
+            if (originalRequest.headers && token) {
+              originalRequest.headers.Authorization = `Bearer ${token}`;
+            }
             return axiosClient(originalRequest);
           })
           .catch((err) => Promise.reject(err));
       }
 
       if (refreshToken) {
-        // @ts-ignore
         originalRequest._retry = true;
         isRefreshing = true;
         try {
-          const response = await axios.post(`${API_BASE_URL}/api/v1/auth/refresh`, {
-            refreshToken,
-          });
+          const response = await axios.post(
+            `${API_BASE_URL}/api/v1/auth/refresh`,
+            {
+              refreshToken,
+            },
+          );
           const { accessToken, refreshToken: newRefreshToken } = response.data;
-          
+
           tokenStorage.set(accessToken);
           if (newRefreshToken) {
             tokenStorage.setRefreshToken(newRefreshToken);
           }
           if (typeof window !== "undefined") {
-            window.dispatchEvent(new CustomEvent("auth-token-changed", { detail: accessToken }));
+            window.dispatchEvent(
+              new CustomEvent("auth-token-changed", { detail: accessToken }),
+            );
           }
-          
+
           processQueue(null, accessToken);
-          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+          if (originalRequest.headers) {
+            originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+          }
           return axiosClient(originalRequest);
         } catch (refreshError) {
           processQueue(refreshError, null);
@@ -132,7 +144,13 @@ axiosClient.interceptors.response.use(
           if (typeof window !== "undefined") {
             window.dispatchEvent(new Event("auth-logout"));
           }
-          const message = (refreshError as any).response?.data?.message || "Sesión expirada";
+          let message = "Sesión expirada";
+          if (axios.isAxiosError(refreshError)) {
+            const resData = refreshError.response?.data as Record<string, unknown> | undefined;
+            if (resData && typeof resData.message === "string") {
+              message = resData.message;
+            }
+          }
           return Promise.reject(new ApiError(401, message));
         } finally {
           isRefreshing = false;
@@ -142,16 +160,26 @@ axiosClient.interceptors.response.use(
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("auth-logout"));
         }
-        const data = error.response?.data as Record<string, unknown> | undefined;
-        const message = (data?.message as string) || (data?.error as string) || "No autorizado";
+        const data = error.response?.data as
+          | Record<string, unknown>
+          | undefined;
+        const message =
+          (data?.message as string) ||
+          (data?.error as string) ||
+          "No autorizado";
         return Promise.reject(new ApiError(401, message));
       }
     }
 
     // Extract default error message from Spring Boot backend
-    const data = error.response?.data as any;
-    const message = data?.message || data?.error || error.message || "Request failed";
-    const apiError = new ApiError(status || 500, message, data?.errors);
+    const data = error.response?.data as Record<string, unknown> | undefined;
+    const message =
+      (data?.message as string) || (data?.error as string) || error.message || "Request failed";
+    const apiError = new ApiError(
+      status || 500,
+      message,
+      data?.errors as Array<{ field: string; defaultMessage: string }> | undefined,
+    );
     return Promise.reject(apiError);
   },
 );
@@ -163,7 +191,7 @@ export async function apiClient<T = unknown>(
 ): Promise<ApiResponse<T>> {
   const { method = "GET", headers, body } = init;
 
-  let requestData: any = undefined;
+  let requestData: unknown = undefined;
   if (body) {
     if (typeof body === "string") {
       try {
@@ -179,8 +207,8 @@ export async function apiClient<T = unknown>(
   try {
     const response = await axiosClient.request({
       url: endpoint,
-      method: method as any,
-      headers: headers as any,
+      method: method,
+      headers: headers as Record<string, string>,
       data: requestData,
     });
 
@@ -189,12 +217,18 @@ export async function apiClient<T = unknown>(
       status: response.status,
       ok: true,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof ApiError) {
       throw error;
     }
-    const status = error.status || error.response?.status || 500;
-    const message = error.message || "Error de red";
-    throw new ApiError(status, message);
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status || 500;
+      const resData = error.response?.data as Record<string, unknown> | undefined;
+      const message =
+        (resData?.message as string) || (resData?.error as string) || error.message || "Error de red";
+      throw new ApiError(status, message);
+    }
+    const message = error instanceof Error ? error.message : "Error de red";
+    throw new ApiError(500, message);
   }
 }

@@ -1,5 +1,5 @@
 "use client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
+import { Card, CardContent } from "@/components/ui";
 import { WacomSignaturePad } from "@/components/shared/wacom/WacomSignaturePad";
 import type { SignaturePadData } from "@/components/shared/wacom/WacomSignaturePad";
 import { useAdmissionStore } from "@/features/billing/admission/store/admission.store";
@@ -15,10 +15,6 @@ export function StepFirma({ validationErrors = [] }: StepFirmaProps) {
   const setFirmaIds = useAdmissionStore((s) => s.setFirmaIds);
   const setFormularioPacienteRequisitosMedicosData = useAdmissionStore(
     (s) => s.setFormularioPacienteRequisitosMedicosData,
-  );
-  
-  const isReuse = useAdmissionStore(
-    (s) => s.accountDecision === "reuse" && Boolean(s.selectedMedicalAccountId),
   );
 
   const signatureValue: SignaturePadData | null =

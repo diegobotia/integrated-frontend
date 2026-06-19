@@ -4,7 +4,7 @@ import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   HistoriaClinica, ControlConsulta, Antecedente,
-  Solicitud, FormulaMedica, Indicacion, MedicoOpcion, JuntaMedica, Constancia,
+  Solicitud, FormulaMedica, Indicacion, MedicoOpcion, JuntaMedica,
 } from '@/features/hce/types/historia'
 import axios from 'axios'
 import { tokenStorage } from '@/shared/services/httpClient'

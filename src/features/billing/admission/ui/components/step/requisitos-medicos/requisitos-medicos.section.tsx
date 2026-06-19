@@ -19,7 +19,7 @@ import {
 } from "@/components/ui";
 import { FilePickerCard } from "../../FilePickerCard";
 import { getEntidadLabel } from "@/shared/lib/utils/entidad";
-import { admissionService, dataUrlToFile, jsonToFile } from "@/shared/services/admissionService";
+import { admissionService } from "@/shared/services/admissionService";
 import type { FormularioPacienteRequisitosMedicosData } from "../../../../types/form.types";
 import { useEffect, useMemo, useRef } from "react";
 import type { MouseEvent } from "react";

@@ -79,7 +79,7 @@ async function handleResponse<T>(
       (response.status === 401
         ? buildUnauthorizedMessage()
         : `Request failed with status ${response.status} (${context.method} ${context.endpoint})`);
-    throw new ApiError(response.status, context.endpoint, context.method, message);
+    throw new ApiError(response.status, message);
   }
 
   return { data: body as T, status: response.status, ok: true };

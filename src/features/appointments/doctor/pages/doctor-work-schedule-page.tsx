@@ -326,14 +326,15 @@ export function DoctorWorkSchedulePage() {
         }
 
         setIsResolvingDoctorId(true)
-        const profile = await authService.getCurrentUserProfileFromBackend()
+        const profile = await authService.getProfile()
         if (!isMounted) {
           return
         }
         setIsResolvingDoctorId(false)
 
         if (profile?.id) {
-          setDoctorId((current) => (current === profile.id ? current : profile.id))
+          const profileId = profile.id
+          setDoctorId((current) => (current === profileId ? current : profileId))
           return
         }
 

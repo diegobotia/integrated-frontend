@@ -5,8 +5,7 @@ import Link from 'next/link'
 import {
   HistoriaClinica, ControlConsulta, Antecedente,
   Solicitud, FormulaMedica, Indicacion, JuntaMedica, MedicoOpcion,
-  historiaVacia, controlVacio, Constancia
-} from '@/features/hce/types/historia'
+  historiaVacia, controlVacio} from '@/features/hce/types/historia'
 import { historiaApi, controlApi, admisionApi, medicoApi } from '@/features/hce/lib/api'
 import { Field } from '@/features/hce/components/Field'
 import { useAuth } from '@/features/login/context/AuthContext'
