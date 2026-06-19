@@ -1,5 +1,5 @@
 import { ENDPOINTS } from '@/shared/lib/api/config'
-import { apiClient } from '@/shared/services/httpClient'
+import { appointmentsApiClient } from '@/features/appointments/services/appointmentsClient'
 import type {
   PqrsPageResponseContract,
   PqrsResponseContract,
@@ -27,12 +27,12 @@ export class AdminPqrsHttpService implements AdminPqrsService {
   async searchPqrs(filters: AdminPqrsSearchFilters): Promise<AdminPqrsPage> {
     const params = mapSearchFiltersToQueryParams(filters)
     const endpoint = withQueryParams(ENDPOINTS.appointments.adminPqrs.search, params)
-    const response = await apiClient<PqrsPageResponseContract>(endpoint)
+    const response = await appointmentsApiClient<PqrsPageResponseContract>(endpoint)
     return mapPqrsPageToModel(response.data)
   }
 
   async getPqrsById(id: string): Promise<AdminPqrsDetail> {
-    const response = await apiClient<PqrsResponseContract>(
+    const response = await appointmentsApiClient<PqrsResponseContract>(
       ENDPOINTS.appointments.adminPqrs.byId(id),
     )
     return mapPqrsResponseToDetail(response.data)
@@ -43,7 +43,7 @@ export class AdminPqrsHttpService implements AdminPqrsService {
     status: AdminPqrsStatus,
   ): Promise<AdminPqrsDetail> {
     const payload = mapUpdateStatusToRequest(status)
-    const response = await apiClient<PqrsResponseContract>(
+    const response = await appointmentsApiClient<PqrsResponseContract>(
       ENDPOINTS.appointments.adminPqrs.updateStatus(id),
       {
         method: 'PATCH',

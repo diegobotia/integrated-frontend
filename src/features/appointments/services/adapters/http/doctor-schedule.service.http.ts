@@ -1,5 +1,5 @@
 import { ENDPOINTS } from '@/shared/lib/api/config'
-import { apiClient } from '@/shared/services/httpClient'
+import { appointmentsApiClient } from '@/features/appointments/services/appointmentsClient'
 import type {
   BackendDoctorAvailabilityByDateSlotContract,
   BackendDoctorAvailabilityRangeResponseContract,
@@ -39,7 +39,7 @@ export class DoctorScheduleHttpService implements DoctorScheduleService {
   async getOwnSchedule(query: DoctorOwnScheduleQuery): Promise<DoctorOwnSchedule> {
     const params = mapOwnScheduleQueryToQueryParams(query)
     const endpoint = withQueryParams(ENDPOINTS.appointments.me.schedule, params)
-    const response = await apiClient<BackendDoctorOwnScheduleResponseContract>(
+    const response = await appointmentsApiClient<BackendDoctorOwnScheduleResponseContract>(
       endpoint,
     )
     return mapOwnScheduleContractToModel(response.data)
@@ -53,7 +53,7 @@ export class DoctorScheduleHttpService implements DoctorScheduleService {
       ENDPOINTS.appointments.schedules.doctorTemplates(query.doctorId),
       params,
     )
-    const response = await apiClient<BackendDoctorScheduleTemplateContract[]>(
+    const response = await appointmentsApiClient<BackendDoctorScheduleTemplateContract[]>(
       endpoint,
     )
     return response.data.map(mapScheduleTemplateContractToModel)
@@ -70,7 +70,7 @@ export class DoctorScheduleHttpService implements DoctorScheduleService {
       ),
       params,
     )
-    const response = await apiClient<BackendDoctorScheduleTemplateContract>(
+    const response = await appointmentsApiClient<BackendDoctorScheduleTemplateContract>(
       endpoint,
     )
     return mapScheduleTemplateContractToModel(response.data)
@@ -84,7 +84,7 @@ export class DoctorScheduleHttpService implements DoctorScheduleService {
       ENDPOINTS.appointments.schedules.doctorAvailabilityByDate(query.doctorId),
       params,
     )
-    const response = await apiClient<BackendDoctorAvailabilityByDateSlotContract[]>(
+    const response = await appointmentsApiClient<BackendDoctorAvailabilityByDateSlotContract[]>(
       endpoint,
     )
     return mapAvailabilityByDateContractToModel(response.data)
@@ -99,7 +99,7 @@ export class DoctorScheduleHttpService implements DoctorScheduleService {
       params,
     )
     const response =
-      await apiClient<BackendDoctorAvailabilityRangeResponseContract>(endpoint)
+      await appointmentsApiClient<BackendDoctorAvailabilityRangeResponseContract>(endpoint)
     return mapAvailabilityRangeContractToModel(response.data)
   }
 }

@@ -1,3 +1,8 @@
+export const APPOINTMENTS_API_URL =
+  process.env.NEXT_PUBLIC_APPOINTMENTS_API_URL ??
+  process.env.NEXT_PUBLIC_API_URL ??
+  "";
+
 export const APPOINTMENTS_ENDPOINTS = {
   createBloqueo: "/api/v1/admin/appointments/bloqueo",
   list: "/api/v1/appointments",

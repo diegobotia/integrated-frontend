@@ -1,6 +1,6 @@
 import { ENDPOINTS } from '@/shared/lib/api/config'
 import { admissionService } from '@/shared/services/admissionService'
-import { apiClient } from '@/shared/services/httpClient'
+import { appointmentsApiClient } from '@/features/appointments/services/appointmentsClient'
 import { APPOINTMENTS_ENDPOINTS } from '@/features/appointments/services/endpoints'
 import type {
   BackendAdminSpecialistPageContract,
@@ -138,7 +138,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
   }): Promise<AdvisorDoctorOption[]> {
     const params = mapListAvailableDoctorsQueryToQueryParams(input)
     const endpoint = withQueryParams(ENDPOINTS.appointments.advisor.doctors, params)
-    const response = await apiClient<BackendDoctorAvailableContract[]>(endpoint)
+    const response = await appointmentsApiClient<BackendDoctorAvailableContract[]>(endpoint)
     return response.data.map(mapDoctorContractToModel)
   }
 
@@ -155,7 +155,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
       params,
     )
     const response =
-      await apiClient<BackendDoctorAvailabilityRangeResponseContract>(endpoint)
+      await appointmentsApiClient<BackendDoctorAvailabilityRangeResponseContract>(endpoint)
     return mapAvailabilityRangeContractToModel(response.data)
   }
 
@@ -169,7 +169,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
       ENDPOINTS.appointments.schedules.doctorAvailabilityByDate(input.doctorId),
       params,
     )
-    const response = await apiClient<BackendDoctorAvailabilityByDateSlotContract[]>(
+    const response = await appointmentsApiClient<BackendDoctorAvailabilityByDateSlotContract[]>(
       endpoint,
     )
     return mapAvailabilityByDateContractToModel(response.data)
@@ -188,7 +188,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
       ),
       params,
     )
-    const response = await apiClient<BackendScheduleTemplateContract>(endpoint)
+    const response = await appointmentsApiClient<BackendScheduleTemplateContract>(endpoint)
     return mapScheduleContractToModel(response.data)
   }
 
@@ -201,7 +201,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
       ENDPOINTS.appointments.schedules.doctorTemplates(input.doctorId),
       params,
     )
-    const response = await apiClient<BackendScheduleTemplateContract[]>(endpoint)
+    const response = await appointmentsApiClient<BackendScheduleTemplateContract[]>(endpoint)
     return response.data.map(mapScheduleContractToModel)
   }
 
@@ -210,7 +210,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
   ): Promise<AdvisorCreatedAppointment> {
     const payload: BackendCreateManualAppointmentRequestContract =
       mapCreateManualAppointmentInputToRequest(input)
-    const response = await apiClient<BackendAppointmentResponseContract>(
+    const response = await appointmentsApiClient<BackendAppointmentResponseContract>(
       ENDPOINTS.appointments.advisor.createManual,
       {
         method: 'POST',
@@ -225,7 +225,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
   ): Promise<AdvisorCreatedAppointment> {
     const payload: BackendCreateBloqueoRequestContract =
       mapCreateBloqueoInputToRequest(input)
-    const response = await apiClient<BackendAppointmentResponseContract>(
+    const response = await appointmentsApiClient<BackendAppointmentResponseContract>(
       APPOINTMENTS_ENDPOINTS.createBloqueo,
       {
         method: 'POST',
@@ -240,7 +240,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
   ): Promise<AdvisorCreatedAppointment> {
     const payload: BackendCreateAdministrativeAppointmentRequestContract =
       mapCreateAdministrativeAppointmentInputToRequest(input)
-    const response = await apiClient<BackendAppointmentResponseContract>(
+    const response = await appointmentsApiClient<BackendAppointmentResponseContract>(
       ENDPOINTS.appointments.advisor.createAdministrative,
       {
         method: 'POST',
@@ -260,7 +260,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
       params.set('codTipoIdentificacion', input.codTipoIdentificacion.trim())
     }
     try {
-      const response = await apiClient<BackendPatientSummaryContract>(
+      const response = await appointmentsApiClient<BackendPatientSummaryContract>(
         `${ENDPOINTS.appointments.staffPatients.search}?${params.toString()}`,
       )
       return mapPatientSummaryToModel(response.data)
@@ -301,7 +301,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
     if (input.active !== undefined) params.set('active', String(input.active))
     params.set('page', String(input.page ?? 0))
     params.set('size', String(input.size ?? 20))
-    const response = await apiClient<BackendAdminSpecialistPageContract>(
+    const response = await appointmentsApiClient<BackendAdminSpecialistPageContract>(
       `${ENDPOINTS.appointments.adminSpecialists.search}?${params.toString()}`,
     )
     return response.data
@@ -317,7 +317,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
     specialty: string
     active: boolean
   }> {
-    const response = await apiClient<BackendAdminSpecialistSummaryContract>(
+    const response = await appointmentsApiClient<BackendAdminSpecialistSummaryContract>(
       ENDPOINTS.appointments.adminSpecialists.byId(specialistId),
     )
     return response.data
@@ -328,14 +328,14 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
   ): Promise<AppointmentPage> {
     const params = mapAppointmentListFiltersToQueryParams(filters)
     const endpoint = withQueryParams(APPOINTMENTS_ENDPOINTS.list, params)
-    const response = await apiClient<BackendAppointmentPageResponseContract>(endpoint)
+    const response = await appointmentsApiClient<BackendAppointmentPageResponseContract>(endpoint)
     return mapAppointmentPageToModel(response.data)
   }
 
   async confirmAppointment(
     appointmentId: string,
   ): Promise<AdvisorCreatedAppointment> {
-    const response = await apiClient<BackendAppointmentResponseContract>(
+    const response = await appointmentsApiClient<BackendAppointmentResponseContract>(
       APPOINTMENTS_ENDPOINTS.lifecycle.confirm(appointmentId),
       { method: 'PATCH' },
     )
@@ -345,7 +345,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
   async checkInAppointment(
     appointmentId: string,
   ): Promise<AdvisorCreatedAppointment> {
-    const response = await apiClient<BackendAppointmentResponseContract>(
+    const response = await appointmentsApiClient<BackendAppointmentResponseContract>(
       APPOINTMENTS_ENDPOINTS.lifecycle.checkIn(appointmentId),
       { method: 'PATCH' },
     )
@@ -353,7 +353,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
   }
 
   async markNoShow(appointmentId: string): Promise<AdvisorCreatedAppointment> {
-    const response = await apiClient<BackendAppointmentResponseContract>(
+    const response = await appointmentsApiClient<BackendAppointmentResponseContract>(
       APPOINTMENTS_ENDPOINTS.lifecycle.noShow(appointmentId),
       { method: 'PATCH' },
     )
@@ -363,7 +363,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
   async completeAppointment(
     appointmentId: string,
   ): Promise<AdvisorCreatedAppointment> {
-    const response = await apiClient<BackendAppointmentResponseContract>(
+    const response = await appointmentsApiClient<BackendAppointmentResponseContract>(
       APPOINTMENTS_ENDPOINTS.lifecycle.complete(appointmentId),
       { method: 'PATCH' },
     )
@@ -375,7 +375,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
     input: CancelAppointmentInput,
   ): Promise<AdvisorCreatedAppointment> {
     const payload = mapCancelAppointmentInputToRequest(input)
-    const response = await apiClient<BackendAppointmentResponseContract>(
+    const response = await appointmentsApiClient<BackendAppointmentResponseContract>(
       APPOINTMENTS_ENDPOINTS.lifecycle.cancel(appointmentId),
       {
         method: 'PATCH',
@@ -390,7 +390,7 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
     input: RescheduleAppointmentInput,
   ): Promise<AdvisorCreatedAppointment> {
     const payload = mapRescheduleAppointmentInputToRequest(input)
-    const response = await apiClient<BackendAppointmentResponseContract>(
+    const response = await appointmentsApiClient<BackendAppointmentResponseContract>(
       APPOINTMENTS_ENDPOINTS.lifecycle.reschedule(appointmentId),
       {
         method: 'PATCH',
