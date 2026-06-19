@@ -1,6 +1,5 @@
 import { ApiError, type ApiResponse, tokenStorage } from "@/shared/services/httpClient";
 import { decodeJwt } from "@/shared/lib/auth/jwt";
-import { supabase } from "@/shared/lib/supabase/client";
 import { APPOINTMENTS_API_URL } from "@/features/appointments/services/endpoints";
 
 function buildHeaders(token: string | null, extra?: HeadersInit): Headers {
@@ -15,23 +14,7 @@ function buildHeaders(token: string | null, extra?: HeadersInit): Headers {
 }
 
 async function syncToken(): Promise<string | null> {
-  const cookieToken = tokenStorage.get();
-  if (typeof window === "undefined") {
-    return cookieToken;
-  }
-  try {
-    const { data } = await supabase.auth.getSession();
-    const sessionToken = data.session?.access_token ?? null;
-    if (sessionToken) {
-      if (sessionToken !== cookieToken) {
-        tokenStorage.set(sessionToken);
-      }
-      return sessionToken;
-    }
-  } catch {
-    /* fallback to cookie token */
-  }
-  return cookieToken;
+  return tokenStorage.get();
 }
 
 function buildUnauthorizedMessage(): string {
