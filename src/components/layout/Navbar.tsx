@@ -70,11 +70,13 @@ const NAV_GROUPS: Record<string, NavTab[]> = {
     { title: "Dashboard", url: "/hce", icon: Activity },
     { title: "Nueva Historia", url: "/hce/nueva", icon: FileText },
   ],
-  citas: [
+  agendas: [
     { title: "Agenda del Día", url: "/appointments/doctor/agenda/day", icon: Calendar },
     { title: "Agenda del Mes", url: "/appointments/doctor/agenda/month", icon: Calendar },
-    { title: "Horario", url: "/appointments/doctor/schedule", icon: Calendar },
-    { title: "Agendar Cita", url: "/appointments/admin/custom-appointment", icon: Calendar },
+    { title: "Horario Laboral", url: "/appointments/doctor/schedule", icon: Calendar },
+  ],
+  citas: [
+    { title: "Agendar Cita", url: "/appointments/advisor/custom-appointment", icon: Calendar },
   ],
 };
 
@@ -83,7 +85,7 @@ const GROUP_LABELS: Record<string, string> = {
   admisiones: "Admisiones",
   admin: "Administración",
   hce: "Historia Clínica",
-  citas: "Citas",
+  agendas: "Agenda",
 };
 
 function isPathActive(pathname: string, tab: NavTab): boolean {

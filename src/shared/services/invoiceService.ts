@@ -38,7 +38,7 @@ export const invoiceService = {
 
     if (!response.ok) {
       if (response.status === 401) tokenStorage.remove();
-      throw new ApiError(response.status, `Error al descargar ZIP: ${response.status}`);
+      throw new ApiError(response.status, `/api/v1/facturas/${numeroFactura}/descargar`, 'GET', `Error al descargar ZIP: ${response.status}`);
     }
     return response.blob();
   },

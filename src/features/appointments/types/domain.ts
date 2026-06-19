@@ -1,9 +1,20 @@
 export type AppointmentStatus =
-  | 'CANCELLED'
-  | 'FINISHED'
-  | 'IN_ROOM'
   | 'SCHEDULED'
+  | 'PENDIENTE_CONFIRMACION_GRUPO'
+  | 'FINISHED'
   | 'CONFIRMED'
+  | 'CANCELLED'
+  | 'CHECKED_IN'
+  | 'COMPLETED'
+
+export type AppointmentType =
+  | 'PRESENCIAL'
+  | 'JUNTA_MEDICA'
+  | 'TERAPIA_FISICA'
+  | 'TERAPIA_OCUPACIONAL'
+  | 'STAFF'
+  | 'BLOQUEO'
+  
 
 export interface Specialty {
   id: string
@@ -42,9 +53,21 @@ export interface Appointment {
   status: AppointmentStatus
 }
 
+export interface TherapyAppointment {
+  id: string
+  doctorId: string
+  patient: Patient[]
+  date: string
+  startTime: string
+  endTime: string
+  appointmentType: string
+  status: AppointmentStatus
+}
+
 export interface AgendaDay {
   date: string
   appointments: Appointment[]
+  therapyAppointments: TherapyAppointment[]
 }
 
 export interface MonthDaySummary {
