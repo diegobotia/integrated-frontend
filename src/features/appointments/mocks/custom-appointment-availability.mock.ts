@@ -48,6 +48,11 @@ export const customAppointmentAvailabilitySlotsMock: AvailabilityTimeSlotRecord[
       slots: ['07:00', '09:00'],
     },
     {
+      doctorId: 'doc-fisiatria-01',
+      date: '2026-06-05',
+      slots: ['09:00', '10:00', '13:00'],
+    },
+    {
       doctorId: 'doc-dolor-02',
       date: '2026-05-22',
       slots: ['13:00', '13:30', '14:30', '16:00'],
@@ -60,12 +65,17 @@ export const customAppointmentAvailabilitySlotsMock: AvailabilityTimeSlotRecord[
     {
       doctorId: 'doc-dolor-02',
       date: '2026-06-05',
-      slots: ['13:00', '14:00', '15:30'],
+      slots: ['09:00', '13:00', '14:00', '15:30'],
     },
     {
       doctorId: 'doc-dolor-02',
       date: '2026-07-01',
       slots: ['09:00', '09:30', '11:00'],
+    },
+    {
+      doctorId: 'doc-dolor-02',
+      date: '2026-06-11',
+      slots: ['09:30', '11:30'],
     },
     {
       doctorId: 'doc-psiquiatria-03',

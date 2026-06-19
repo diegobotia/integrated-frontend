@@ -1,4 +1,4 @@
-import { ApiError, tokenStorage } from "@/shared/services/httpClient";
+import { ApiError, apiClient, tokenStorage } from "@/shared/services/httpClient";
 import { supabase } from "@/shared/lib/supabase/client";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -8,9 +8,23 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface BackendAuthMeProfile {
+  id: string;
+  role?: string | null;
+  roleNombre?: string | null;
+  name?: string | null;
+  email?: string | null;
+}
+
 export async function getInfoByUserId(
   userId: string,
 ): Promise<{ role: string | null; name: string | null; esta_activo: boolean } | null> {
+  // Log current stored token and Supabase session for debugging
+  // eslint-disable-next-line no-console
+  console.debug('getInfoByUserId: tokenStorage jwt =', tokenStorage.get())
+  // eslint-disable-next-line no-console
+  supabase.auth.getSession().then(s => console.debug('getInfoByUserId: supabase session =', s)).catch(() => {})
+
   const { data, error } = await supabase
     .schema("core")
     .from("profiles")
@@ -35,6 +49,26 @@ function isInvalidRefreshToken(error: { message?: string } | null | undefined): 
   return message.includes("invalid refresh token") || message.includes("refresh token not found");
 }
 
+async function getCurrentUserProfileFromBackend(): Promise<BackendAuthMeProfile | null> {
+  try {
+    const response = await apiClient<Partial<BackendAuthMeProfile>>("/api/v1/auth/me");
+    const id = typeof response.data?.id === "string" ? response.data.id.trim() : "";
+    if (!id) {
+      return null;
+    }
+
+    return {
+      id,
+      role: response.data?.role ?? null,
+      roleNombre: response.data?.roleNombre ?? null,
+      name: response.data?.name ?? null,
+      email: response.data?.email ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 // ─── Auth Service ─────────────────────────────────────────────────────────────
 
 export const authService = {
@@ -46,12 +80,22 @@ export const authService = {
     const { data, error } = await supabase.auth.signInWithPassword(credentials);
 
     if (error) {
-      throw new ApiError(401, "Correo o contraseña inválidos");
+      throw new ApiError(
+        401,
+        "/supabase/auth/sign-in-with-password",
+        "POST",
+        "Correo o contraseña inválidos",
+      );
     }
 
     const token = data.session?.access_token;
     if (!token) {
-      throw new ApiError(500, "No se pudo crear la sesión de usuario");
+      throw new ApiError(
+        500,
+        "/supabase/auth/sign-in-with-password",
+        "POST",
+        "No se pudo crear la sesión de usuario",
+      );
     }
 
     tokenStorage.set(token);
@@ -60,6 +104,9 @@ export const authService = {
 
   /** Fetches user information for a user id from core.profiles. */
   getInfoByUserId,
+
+  /** Resolves authenticated staff profile id from backend `/api/v1/auth/me`. */
+  getCurrentUserProfileFromBackend,
 
   /** Restores the current Supabase session token, if any. */
   async getSessionToken(): Promise<string | null> {

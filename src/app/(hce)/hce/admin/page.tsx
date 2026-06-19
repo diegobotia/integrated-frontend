@@ -8,9 +8,14 @@ import axios from 'axios'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
-const authHeaders = () => ({
-  headers: { Authorization: `Bearer ${tokenStorage.get()}` }
-})
+const authHeaders = () => {
+  const token = tokenStorage.get()
+  // eslint-disable-next-line no-console
+  console.debug('admin page: auth token =', token)
+  return {
+    headers: { Authorization: `Bearer ${token}` }
+  }
+}
 
 interface Medico {
   id: string

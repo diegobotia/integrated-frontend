@@ -13,7 +13,7 @@ export default function AppointmentsHomePage() {
 
     switch (role) {
       case "asesor":
-        router.replace("/appointments/admin/custom-appointment");
+        router.replace("/appointments/advisor/custom-appointment");
         break;
       case "medico":
         router.replace("/appointments/doctor/agenda/day");
