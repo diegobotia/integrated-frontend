@@ -25,7 +25,7 @@ export interface BackendDoctorAppointmentContract {
   patientId: string | null
   medicoId: string
   sedeId: number
-  secondaryMedicoId?: string | null
+  additionalMedicoIds: string[]
   scheduleId?: string | null
   appointmentDate: string
   appointmentTime: string

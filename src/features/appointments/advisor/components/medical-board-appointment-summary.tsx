@@ -31,6 +31,11 @@ export function MedicalBoardAppointmentSummary({
     day: 'numeric',
   }).format(new Date(`${availabilityContext.slot.date}T00:00:00`))
 
+  const allDoctorNames = useMemo(() => {
+    const names = [availabilityContext.primaryDoctorName, ...availabilityContext.additionalDoctorNames]
+    return names.filter(Boolean)
+  }, [availabilityContext])
+
   const handleConfirm = async () => {
     setErrorMessage('')
     setResultMessage('')
@@ -51,7 +56,7 @@ export function MedicalBoardAppointmentSummary({
       await advisorAppointmentService.createManualAppointment({
         patientId: formContext.patientId,
         doctorId: availabilityContext.primaryDoctorId,
-        secondaryDoctorId: availabilityContext.secondaryDoctorId,
+        additionalMedicoIds: availabilityContext.additionalMedicoIds,
         sedeId,
         scheduleId: availabilityContext.scheduleId,
         appointmentDate: availabilityContext.slot.date,
@@ -101,13 +106,9 @@ export function MedicalBoardAppointmentSummary({
             <dt className="font-medium text-slate-900">Sede</dt>
             <dd>{formContext.venue}</dd>
           </div>
-          <div>
-            <dt className="font-medium text-slate-900">Especialista principal</dt>
-            <dd>{availabilityContext.primaryDoctorName}</dd>
-          </div>
-          <div>
-            <dt className="font-medium text-slate-900">Segundo especialista</dt>
-            <dd>{availabilityContext.secondaryDoctorName}</dd>
+          <div className="md:col-span-2">
+            <dt className="font-medium text-slate-900">Especialistas</dt>
+            <dd>{allDoctorNames.join(', ')}</dd>
           </div>
           <div>
             <dt className="font-medium text-slate-900">Fecha</dt>

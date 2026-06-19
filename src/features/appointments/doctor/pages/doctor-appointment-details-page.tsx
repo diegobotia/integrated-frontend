@@ -24,7 +24,7 @@ function buildLoadingAppointmentMock(input: {
     patientId: 'paciente-mock',
     doctorId: 'medico-mock',
     sedeId: input.sedeId,
-    secondaryDoctorId: null,
+    additionalMedicoIds: [],
     scheduleId: null,
     appointmentDate: input.date,
     appointmentTime: '08:00',

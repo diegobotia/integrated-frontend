@@ -1,11 +1,14 @@
 import { ENDPOINTS } from '@/shared/lib/api/config'
 import { admissionService } from '@/shared/services/admissionService'
 import { apiClient } from '@/shared/services/httpClient'
+import { APPOINTMENTS_ENDPOINTS } from '@/features/appointments/services/endpoints'
 import type {
   BackendAdminSpecialistPageContract,
   BackendAdminSpecialistSummaryContract,
+  BackendAppointmentPageResponseContract,
   BackendAppointmentResponseContract,
   BackendCreateAdministrativeAppointmentRequestContract,
+  BackendCreateBloqueoRequestContract,
   BackendCreateManualAppointmentRequestContract,
   BackendDoctorAvailabilityByDateSlotContract,
   BackendDoctorAvailabilityRangeResponseContract,
@@ -15,22 +18,30 @@ import type {
 } from '@/features/appointments/services/contracts/advisor-appointment.contracts'
 import type { AdvisorAppointmentService } from '@/features/appointments/services/contracts/advisor-appointment.service'
 import {
+  mapAppointmentPageToModel,
   mapAppointmentResponseToModel,
+  mapCancelAppointmentInputToRequest,
   mapCreateAdministrativeAppointmentInputToRequest,
+  mapCreateBloqueoInputToRequest,
   mapCreateManualAppointmentInputToRequest,
   mapDoctorAvailabilityByDateQueryToQueryParams,
   mapDoctorAvailabilityRangeQueryToQueryParams,
   mapDoctorContractToModel,
+  mapAppointmentListFiltersToQueryParams,
   mapAvailabilityByDateContractToModel,
   mapAvailabilityRangeContractToModel,
   mapListAvailableDoctorsQueryToQueryParams,
   mapPacienteToCustomAppointmentRecord,
   mapPatientSummaryToModel,
+  mapRescheduleAppointmentInputToRequest,
   mapScheduleByDayQueryToQueryParams,
   mapScheduleContractToModel,
   mapScheduleTemplatesQueryToQueryParams,
 } from '@/features/appointments/services/mappers/advisor-appointment.mappers'
 import type {
+  AdminCreateBloqueoInput,
+  AppointmentListFilters,
+  AppointmentPage,
   AdvisorCreatedAppointment,
   AdvisorCreateAdministrativeAppointmentInput,
   AdvisorCreateManualAppointmentInput,
@@ -41,6 +52,8 @@ import type {
   AdvisorPatientRecord,
   AdvisorPatientSearchInput,
   AdvisorScheduleTemplate,
+  CancelAppointmentInput,
+  RescheduleAppointmentInput,
 } from '@/features/appointments/types/advisor-appointment.model'
 
 function withQueryParams(path: string, params: URLSearchParams): string {
@@ -207,6 +220,21 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
     return mapAppointmentResponseToModel(response.data)
   }
 
+  async createBloqueo(
+    input: AdminCreateBloqueoInput,
+  ): Promise<AdvisorCreatedAppointment> {
+    const payload: BackendCreateBloqueoRequestContract =
+      mapCreateBloqueoInputToRequest(input)
+    const response = await apiClient<BackendAppointmentResponseContract>(
+      APPOINTMENTS_ENDPOINTS.createBloqueo,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    )
+    return mapAppointmentResponseToModel(response.data)
+  }
+
   async createAdministrativeAppointment(
     input: AdvisorCreateAdministrativeAppointmentInput,
   ): Promise<AdvisorCreatedAppointment> {
@@ -293,6 +321,83 @@ export class AdvisorAppointmentHttpService implements AdvisorAppointmentService 
       ENDPOINTS.appointments.adminSpecialists.byId(specialistId),
     )
     return response.data
+  }
+
+  async listAppointments(
+    filters: AppointmentListFilters,
+  ): Promise<AppointmentPage> {
+    const params = mapAppointmentListFiltersToQueryParams(filters)
+    const endpoint = withQueryParams(APPOINTMENTS_ENDPOINTS.list, params)
+    const response = await apiClient<BackendAppointmentPageResponseContract>(endpoint)
+    return mapAppointmentPageToModel(response.data)
+  }
+
+  async confirmAppointment(
+    appointmentId: string,
+  ): Promise<AdvisorCreatedAppointment> {
+    const response = await apiClient<BackendAppointmentResponseContract>(
+      APPOINTMENTS_ENDPOINTS.lifecycle.confirm(appointmentId),
+      { method: 'PATCH' },
+    )
+    return mapAppointmentResponseToModel(response.data)
+  }
+
+  async checkInAppointment(
+    appointmentId: string,
+  ): Promise<AdvisorCreatedAppointment> {
+    const response = await apiClient<BackendAppointmentResponseContract>(
+      APPOINTMENTS_ENDPOINTS.lifecycle.checkIn(appointmentId),
+      { method: 'PATCH' },
+    )
+    return mapAppointmentResponseToModel(response.data)
+  }
+
+  async markNoShow(appointmentId: string): Promise<AdvisorCreatedAppointment> {
+    const response = await apiClient<BackendAppointmentResponseContract>(
+      APPOINTMENTS_ENDPOINTS.lifecycle.noShow(appointmentId),
+      { method: 'PATCH' },
+    )
+    return mapAppointmentResponseToModel(response.data)
+  }
+
+  async completeAppointment(
+    appointmentId: string,
+  ): Promise<AdvisorCreatedAppointment> {
+    const response = await apiClient<BackendAppointmentResponseContract>(
+      APPOINTMENTS_ENDPOINTS.lifecycle.complete(appointmentId),
+      { method: 'PATCH' },
+    )
+    return mapAppointmentResponseToModel(response.data)
+  }
+
+  async cancelAppointment(
+    appointmentId: string,
+    input: CancelAppointmentInput,
+  ): Promise<AdvisorCreatedAppointment> {
+    const payload = mapCancelAppointmentInputToRequest(input)
+    const response = await apiClient<BackendAppointmentResponseContract>(
+      APPOINTMENTS_ENDPOINTS.lifecycle.cancel(appointmentId),
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+    )
+    return mapAppointmentResponseToModel(response.data)
+  }
+
+  async rescheduleAppointment(
+    appointmentId: string,
+    input: RescheduleAppointmentInput,
+  ): Promise<AdvisorCreatedAppointment> {
+    const payload = mapRescheduleAppointmentInputToRequest(input)
+    const response = await apiClient<BackendAppointmentResponseContract>(
+      APPOINTMENTS_ENDPOINTS.lifecycle.reschedule(appointmentId),
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+    )
+    return mapAppointmentResponseToModel(response.data)
   }
 }
 

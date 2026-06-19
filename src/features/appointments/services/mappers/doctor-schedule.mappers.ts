@@ -100,7 +100,7 @@ export function mapDoctorAppointmentContractToModel(
     patientId: contract.patientId,
     doctorId: contract.medicoId,
     sedeId: contract.sedeId,
-    secondaryDoctorId: contract.secondaryMedicoId ?? null,
+    additionalMedicoIds: contract.additionalMedicoIds ?? [],
     scheduleId: contract.scheduleId ?? null,
     appointmentDate: contract.appointmentDate,
     appointmentTime: contract.appointmentTime,

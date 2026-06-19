@@ -13,6 +13,7 @@ export type AdvisorAppointmentType =
   | 'TERAPIA_FISICA'
   | 'TERAPIA_OCUPACIONAL'
   | 'STAFF'
+  | 'BLOQUEO'
 
 export type AdvisorDoctorScheduleDayOfWeek =
   | 'MONDAY'
@@ -64,16 +65,16 @@ export interface AdvisorCreateManualAppointmentInput {
   appointmentTime: string
   appointmentType: AdvisorAppointmentType
   reason?: string
-  secondaryDoctorId?: string | null
+  additionalMedicoIds?: string[]
 }
 
 export interface AdvisorCreatedAppointment {
   id: string
   patientId: string | null
   doctorId: string
-  secondaryDoctorId?: string | null
+  additionalMedicoIds: string[]
   sedeId: number
-  scheduleId: string
+  scheduleId: string | null
   appointmentDate: string
   appointmentTime: string
   durationMinutes: number
@@ -90,6 +91,15 @@ export interface AdvisorCreatedAppointment {
   updatedAt: string | null
 }
 
+export interface AdminCreateBloqueoInput {
+  patientId: string
+  doctorId: string
+  sedeId: number
+  appointmentDate: string
+  appointmentTime: string
+  reason?: string
+}
+
 export interface AdvisorCreateAdministrativeAppointmentInput {
   participantDoctorIds: string[]
   sedeId: number
@@ -97,6 +107,39 @@ export interface AdvisorCreateAdministrativeAppointmentInput {
   appointmentTime: string
   durationMinutes?: number
   reason?: string
+}
+
+export interface CancelAppointmentInput {
+  reason: string
+}
+
+export interface RescheduleAppointmentInput {
+  medicoId: string
+  sedeId: number
+  scheduleId: string
+  appointmentDate: string
+  appointmentTime: string
+  reason?: string
+}
+
+export interface AppointmentListFilters {
+  sedeId?: number
+  medicoId?: string
+  patientId?: string
+  status?: string
+  bookingChannel?: string
+  fromDate?: string
+  toDate?: string
+  page?: number
+  size?: number
+}
+
+export interface AppointmentPage {
+  content: AdvisorCreatedAppointment[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
 }
 
 export type AdvisorPatientSearchInput =

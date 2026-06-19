@@ -10,6 +10,9 @@ import {
   mapSedeIdToVenueLabel,
 } from '@/features/appointments/services/mappers/advisor-appointment.mappers'
 import type {
+  AdminCreateBloqueoInput,
+  AppointmentListFilters,
+  AppointmentPage,
   AdvisorCreatedAppointment,
   AdvisorCreateAdministrativeAppointmentInput,
   AdvisorCreateManualAppointmentInput,
@@ -20,6 +23,8 @@ import type {
   AdvisorPatientRecord,
   AdvisorPatientSearchInput,
   AdvisorScheduleTemplate,
+  CancelAppointmentInput,
+  RescheduleAppointmentInput,
 } from '@/features/appointments/types/advisor-appointment.model'
 
 const MOCK_LATENCY_MS = 180
@@ -240,7 +245,7 @@ export class AdvisorAppointmentMockService implements AdvisorAppointmentService 
       id: `advisor-appt-${Date.now()}`,
       patientId: input.patientId,
       doctorId: input.doctorId,
-      secondaryDoctorId: input.secondaryDoctorId ?? null,
+      additionalMedicoIds: input.additionalMedicoIds ?? [],
       sedeId: input.sedeId,
       scheduleId: input.scheduleId,
       appointmentDate: input.appointmentDate,
@@ -262,6 +267,35 @@ export class AdvisorAppointmentMockService implements AdvisorAppointmentService 
     }
   }
 
+  async createBloqueo(
+    input: AdminCreateBloqueoInput,
+  ): Promise<AdvisorCreatedAppointment> {
+    await sleep(MOCK_LATENCY_MS + 120)
+
+    return {
+      id: `bloqueo-${Date.now()}`,
+      patientId: input.patientId,
+      doctorId: input.doctorId,
+      additionalMedicoIds: [],
+      sedeId: input.sedeId,
+      scheduleId: null,
+      appointmentDate: input.appointmentDate,
+      appointmentTime: normalizeTimeToHHmmss(input.appointmentTime),
+      durationMinutes: 30,
+      appointmentType: 'BLOQUEO',
+      status: 'SCHEDULED',
+      bookingChannel: 'STAFF',
+      n8nConversationId: null,
+      reason: input.reason ?? null,
+      notes: null,
+      medicoDisplayName: null,
+      patientDisplayName: null,
+      administrative: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: null,
+    }
+  }
+
   async createAdministrativeAppointment(
     input: AdvisorCreateAdministrativeAppointmentInput,
   ): Promise<AdvisorCreatedAppointment> {
@@ -271,7 +305,7 @@ export class AdvisorAppointmentMockService implements AdvisorAppointmentService 
       id: `admin-appt-${Date.now()}`,
       patientId: null,
       doctorId: input.participantDoctorIds[0] ?? '',
-      secondaryDoctorId: input.participantDoctorIds[1] ?? null,
+      additionalMedicoIds: input.participantDoctorIds.slice(1),
       sedeId: input.sedeId,
       scheduleId: '',
       appointmentDate: input.appointmentDate,
@@ -370,6 +404,157 @@ export class AdvisorAppointmentMockService implements AdvisorAppointmentService 
       registro: 'MED002',
       specialty: 'Dolor',
       active: true,
+    }
+  }
+
+  async listAppointments(
+    _filters: AppointmentListFilters,
+  ): Promise<AppointmentPage> {
+    await sleep(MOCK_LATENCY_MS)
+    return {
+      content: [],
+      page: 0,
+      size: 20,
+      totalElements: 0,
+      totalPages: 0,
+    }
+  }
+
+  async confirmAppointment(
+    appointmentId: string,
+  ): Promise<AdvisorCreatedAppointment> {
+    await sleep(MOCK_LATENCY_MS)
+    return {
+      id: appointmentId,
+      patientId: null,
+      doctorId: '',
+      additionalMedicoIds: [],
+      sedeId: 1,
+      scheduleId: null,
+      appointmentDate: '',
+      appointmentTime: '',
+      durationMinutes: 30,
+      appointmentType: 'PRESENCIAL',
+      status: 'CONFIRMED',
+      bookingChannel: 'STAFF',
+      administrative: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: null,
+    }
+  }
+
+  async checkInAppointment(
+    appointmentId: string,
+  ): Promise<AdvisorCreatedAppointment> {
+    await sleep(MOCK_LATENCY_MS)
+    return {
+      id: appointmentId,
+      patientId: null,
+      doctorId: '',
+      additionalMedicoIds: [],
+      sedeId: 1,
+      scheduleId: null,
+      appointmentDate: '',
+      appointmentTime: '',
+      durationMinutes: 30,
+      appointmentType: 'PRESENCIAL',
+      status: 'CHECKED_IN',
+      bookingChannel: 'STAFF',
+      administrative: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: null,
+    }
+  }
+
+  async markNoShow(appointmentId: string): Promise<AdvisorCreatedAppointment> {
+    await sleep(MOCK_LATENCY_MS)
+    return {
+      id: appointmentId,
+      patientId: null,
+      doctorId: '',
+      additionalMedicoIds: [],
+      sedeId: 1,
+      scheduleId: null,
+      appointmentDate: '',
+      appointmentTime: '',
+      durationMinutes: 30,
+      appointmentType: 'PRESENCIAL',
+      status: 'NO_SHOW',
+      bookingChannel: 'STAFF',
+      administrative: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: null,
+    }
+  }
+
+  async completeAppointment(
+    appointmentId: string,
+  ): Promise<AdvisorCreatedAppointment> {
+    await sleep(MOCK_LATENCY_MS)
+    return {
+      id: appointmentId,
+      patientId: null,
+      doctorId: '',
+      additionalMedicoIds: [],
+      sedeId: 1,
+      scheduleId: null,
+      appointmentDate: '',
+      appointmentTime: '',
+      durationMinutes: 30,
+      appointmentType: 'PRESENCIAL',
+      status: 'COMPLETED',
+      bookingChannel: 'STAFF',
+      administrative: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: null,
+    }
+  }
+
+  async cancelAppointment(
+    appointmentId: string,
+    _input: CancelAppointmentInput,
+  ): Promise<AdvisorCreatedAppointment> {
+    await sleep(MOCK_LATENCY_MS)
+    return {
+      id: appointmentId,
+      patientId: null,
+      doctorId: '',
+      additionalMedicoIds: [],
+      sedeId: 1,
+      scheduleId: null,
+      appointmentDate: '',
+      appointmentTime: '',
+      durationMinutes: 30,
+      appointmentType: 'PRESENCIAL',
+      status: 'CANCELLED',
+      bookingChannel: 'STAFF',
+      administrative: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: null,
+    }
+  }
+
+  async rescheduleAppointment(
+    appointmentId: string,
+    _input: RescheduleAppointmentInput,
+  ): Promise<AdvisorCreatedAppointment> {
+    await sleep(MOCK_LATENCY_MS)
+    return {
+      id: appointmentId,
+      patientId: null,
+      doctorId: '',
+      additionalMedicoIds: [],
+      sedeId: 1,
+      scheduleId: null,
+      appointmentDate: '',
+      appointmentTime: '',
+      durationMinutes: 30,
+      appointmentType: 'PRESENCIAL',
+      status: 'SCHEDULED',
+      bookingChannel: 'STAFF',
+      administrative: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: null,
     }
   }
 }

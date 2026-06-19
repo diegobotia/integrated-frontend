@@ -1,5 +1,6 @@
 import { ENDPOINTS } from '@/shared/lib/api/config'
 import { apiClient } from '@/shared/services/httpClient'
+import { APPOINTMENTS_ENDPOINTS } from '@/features/appointments/services/endpoints'
 import type {
   PublishSchedulePlanRequestContract,
   SchedulePlanPageResponseContract,
@@ -78,6 +79,21 @@ export class AdminSchedulePlanHttpService implements AdminSchedulePlanService {
     return mapPlanResponseToModel(response.data)
   }
 
+  async updatePlan(
+    planId: string,
+    input: AdminCreateSchedulePlanDraftForm,
+  ): Promise<AdminSchedulePlan> {
+    const payload = mapCreateDraftFormToRequest(input)
+    const response = await apiClient<SchedulePlanResponseContract>(
+      APPOINTMENTS_ENDPOINTS.adminSchedulePlans.update(planId),
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      },
+    )
+    return mapPlanResponseToModel(response.data)
+  }
+
   async addBlock(
     planId: string,
     input: AdminCreateSchedulePlanBlockForm,
@@ -108,6 +124,28 @@ export class AdminSchedulePlanHttpService implements AdminSchedulePlanService {
       },
     )
     return mapPlanResponseToModel(response.data)
+  }
+
+  async unpublishPlan(planId: string): Promise<AdminSchedulePlan> {
+    const response = await apiClient<SchedulePlanResponseContract>(
+      APPOINTMENTS_ENDPOINTS.adminSchedulePlans.unpublish(planId),
+      { method: 'POST' },
+    )
+    return mapPlanResponseToModel(response.data)
+  }
+
+  async deleteSlot(planId: string, slotId: string): Promise<void> {
+    await apiClient<void>(
+      APPOINTMENTS_ENDPOINTS.adminSchedulePlans.deleteSlot(planId, slotId),
+      { method: 'DELETE' },
+    )
+  }
+
+  async deleteBlock(planId: string, blockId: string): Promise<void> {
+    await apiClient<void>(
+      APPOINTMENTS_ENDPOINTS.adminSchedulePlans.deleteBlock(planId, blockId),
+      { method: 'DELETE' },
+    )
   }
 }
 

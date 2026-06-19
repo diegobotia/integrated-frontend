@@ -1,14 +1,21 @@
 import type {
+  BackendAppointmentPageResponseContract,
   BackendAppointmentResponseContract,
+  BackendCancelAppointmentRequestContract,
+  BackendCreateBloqueoRequestContract,
   BackendCreateManualAppointmentRequestContract,
   BackendCreateAdministrativeAppointmentRequestContract,
   BackendDoctorAvailabilityByDateSlotContract,
   BackendDoctorAvailabilityRangeResponseContract,
   BackendDoctorAvailableContract,
   BackendPatientSummaryContract,
+  BackendRescheduleAppointmentRequestContract,
   BackendScheduleTemplateContract,
 } from '@/features/appointments/services/contracts/advisor-appointment.contracts'
 import type {
+  AdminCreateBloqueoInput,
+  AppointmentListFilters,
+  AppointmentPage,
   AdvisorCreatedAppointment,
   AdvisorCreateAdministrativeAppointmentInput,
   AdvisorCreateManualAppointmentInput,
@@ -17,6 +24,8 @@ import type {
   AdvisorDoctorOption,
   AdvisorDoctorScheduleDayOfWeek,
   AdvisorScheduleTemplate,
+  CancelAppointmentInput,
+  RescheduleAppointmentInput,
 } from '@/features/appointments/types/advisor-appointment.model'
 import type {
   CustomAppointmentPatientRecord,
@@ -270,13 +279,26 @@ export function mapCreateManualAppointmentInputToRequest(
     patientId: input.patientId,
     doctorId: input.doctorId,
     sedeId: input.sedeId,
-    secondaryDoctorId: input.secondaryDoctorId ?? null,
+    additionalMedicoIds: input.additionalMedicoIds ?? [],
     scheduleId: input.scheduleId,
     appointmentDate: input.appointmentDate,
     appointmentTime: mapTimeToBackendFormat(input.appointmentTime),
     appointmentType: input.appointmentType,
     reason: input.reason?.trim() || undefined,
     bookingChannel: 'STAFF',
+  }
+}
+
+export function mapCreateBloqueoInputToRequest(
+  input: AdminCreateBloqueoInput,
+): BackendCreateBloqueoRequestContract {
+  return {
+    patientId: input.patientId,
+    medicoId: input.doctorId,
+    sedeId: input.sedeId,
+    appointmentDate: input.appointmentDate,
+    appointmentTime: mapTimeToBackendFormat(input.appointmentTime),
+    reason: input.reason?.trim() || undefined,
   }
 }
 
@@ -300,9 +322,9 @@ export function mapAppointmentResponseToModel(
     id: contract.id,
     patientId: contract.patientId,
     doctorId: contract.medicoId,
-    secondaryDoctorId: contract.secondaryMedicoId ?? null,
+    additionalMedicoIds: contract.additionalMedicoIds ?? [],
     sedeId: contract.sedeId,
-    scheduleId: contract.scheduleId,
+    scheduleId: contract.scheduleId ?? null,
     appointmentDate: contract.appointmentDate,
     appointmentTime: contract.appointmentTime,
     durationMinutes: contract.durationMinutes,
@@ -357,4 +379,55 @@ export function mapMedicalBoardPatientDisplayName(patient: PacienteFull): string
   const parsed = splitPatientName(buildPatientFullName(patient))
   const joined = `${parsed.firstName} ${parsed.lastName}`.trim()
   return joined
+}
+
+export function mapCancelAppointmentInputToRequest(
+  input: CancelAppointmentInput,
+): BackendCancelAppointmentRequestContract {
+  return {
+    reason: input.reason.trim(),
+  }
+}
+
+export function mapRescheduleAppointmentInputToRequest(
+  input: RescheduleAppointmentInput,
+): BackendRescheduleAppointmentRequestContract {
+  return {
+    medicoId: input.medicoId,
+    sedeId: input.sedeId,
+    scheduleId: input.scheduleId,
+    appointmentDate: input.appointmentDate,
+    appointmentTime: mapTimeToBackendFormat(input.appointmentTime),
+    reason: input.reason?.trim() || undefined,
+  }
+}
+
+export function mapAppointmentListFiltersToQueryParams(
+  filters: AppointmentListFilters,
+): URLSearchParams {
+  const params = new URLSearchParams()
+
+  if (filters.sedeId != null) params.set('sedeId', String(filters.sedeId))
+  if (filters.medicoId?.trim()) params.set('medicoId', filters.medicoId.trim())
+  if (filters.patientId?.trim()) params.set('patientId', filters.patientId.trim())
+  if (filters.status?.trim()) params.set('status', filters.status.trim())
+  if (filters.bookingChannel?.trim()) params.set('bookingChannel', filters.bookingChannel.trim())
+  if (filters.fromDate?.trim()) params.set('fromDate', filters.fromDate.trim())
+  if (filters.toDate?.trim()) params.set('toDate', filters.toDate.trim())
+  if (filters.page != null) params.set('page', String(filters.page))
+  if (filters.size != null) params.set('size', String(filters.size))
+
+  return params
+}
+
+export function mapAppointmentPageToModel(
+  contract: BackendAppointmentPageResponseContract,
+): AppointmentPage {
+  return {
+    content: contract.content.map(mapAppointmentResponseToModel),
+    page: contract.page,
+    size: contract.size,
+    totalElements: contract.totalElements,
+    totalPages: contract.totalPages,
+  }
 }

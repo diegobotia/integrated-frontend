@@ -4,6 +4,7 @@ export type BackendAdvisorAppointmentType =
   | 'TERAPIA_FISICA'
   | 'TERAPIA_OCUPACIONAL'
   | 'STAFF'
+  | 'BLOQUEO'
 
 export type BackendAdvisorDoctorScheduleDayOfWeek =
   | 'MONDAY'
@@ -64,7 +65,7 @@ export interface BackendCreateManualAppointmentRequestContract {
   patientId: string
   doctorId: string
   sedeId: number
-  secondaryDoctorId?: string | null
+  additionalMedicoIds: string[]
   scheduleId: string
   appointmentDate: string
   appointmentTime: string
@@ -80,6 +81,15 @@ export interface BackendCreateAdministrativeAppointmentRequestContract {
   appointmentDate: string
   appointmentTime: string
   durationMinutes?: number
+  reason?: string
+}
+
+export interface BackendCreateBloqueoRequestContract {
+  patientId: string
+  medicoId: string
+  sedeId: number
+  appointmentDate: string
+  appointmentTime: string
   reason?: string
 }
 
@@ -117,8 +127,8 @@ export interface BackendAppointmentResponseContract {
   patientId: string | null
   medicoId: string
   sedeId: number
-  secondaryMedicoId?: string | null
-  scheduleId: string
+  additionalMedicoIds: string[]
+  scheduleId: string | null
   appointmentDate: string
   appointmentTime: string
   durationMinutes: number
@@ -133,4 +143,37 @@ export interface BackendAppointmentResponseContract {
   administrative: boolean
   createdAt: string
   updatedAt: string | null
+}
+
+export interface BackendCancelAppointmentRequestContract {
+  reason: string
+}
+
+export interface BackendRescheduleAppointmentRequestContract {
+  medicoId: string
+  sedeId: number
+  scheduleId: string
+  appointmentDate: string
+  appointmentTime: string
+  reason?: string
+}
+
+export interface BackendAppointmentListQueryContract {
+  sedeId?: number
+  medicoId?: string
+  patientId?: string
+  status?: string
+  bookingChannel?: string
+  fromDate?: string
+  toDate?: string
+  page?: number
+  size?: number
+}
+
+export interface BackendAppointmentPageResponseContract {
+  content: BackendAppointmentResponseContract[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
 }

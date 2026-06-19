@@ -25,7 +25,7 @@ export interface DoctorScheduleAppointment {
   patientId: string | null
   doctorId: string
   sedeId: number
-  secondaryDoctorId?: string | null
+  additionalMedicoIds: string[]
   scheduleId?: string | null
   appointmentDate: string
   appointmentTime: string

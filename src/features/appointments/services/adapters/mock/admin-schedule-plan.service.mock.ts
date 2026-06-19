@@ -269,6 +269,71 @@ class AdminSchedulePlanMockService implements AdminSchedulePlanService {
     this.plans[index] = published
     return published
   }
+
+  async updatePlan(
+    planId: string,
+    input: AdminCreateSchedulePlanDraftForm,
+  ): Promise<AdminSchedulePlan> {
+    await delay()
+    const index = this.plans.findIndex((plan) => plan.id === planId)
+    if (index < 0) {
+      throw new Error('Plan no encontrado en mock')
+    }
+
+    const updated: AdminSchedulePlan = {
+      ...this.plans[index],
+      specialistId: input.specialistId,
+      sedeId: input.sedeId,
+      startDate: input.startDate,
+      endDate: input.endDate,
+      slots: input.slots.map((slot) => ({
+        ...slot,
+        id: slot.id ?? crypto.randomUUID(),
+        active: true,
+      })),
+    }
+    this.plans[index] = updated
+    return updated
+  }
+
+  async unpublishPlan(planId: string): Promise<AdminSchedulePlan> {
+    await delay()
+    const index = this.plans.findIndex((plan) => plan.id === planId)
+    if (index < 0) {
+      throw new Error('Plan no encontrado en mock')
+    }
+    const updated: AdminSchedulePlan = {
+      ...this.plans[index],
+      published: false,
+      activeVersion: false,
+    }
+    this.plans[index] = updated
+    return updated
+  }
+
+  async deleteSlot(planId: string, slotId: string): Promise<void> {
+    await delay()
+    const index = this.plans.findIndex((plan) => plan.id === planId)
+    if (index < 0) {
+      throw new Error('Plan no encontrado en mock')
+    }
+    this.plans[index] = {
+      ...this.plans[index],
+      slots: this.plans[index].slots.filter((slot) => slot.id !== slotId),
+    }
+  }
+
+  async deleteBlock(planId: string, blockId: string): Promise<void> {
+    await delay()
+    const index = this.plans.findIndex((plan) => plan.id === planId)
+    if (index < 0) {
+      throw new Error('Plan no encontrado en mock')
+    }
+    this.plans[index] = {
+      ...this.plans[index],
+      blocks: this.plans[index].blocks.filter((block) => block.id !== blockId),
+    }
+  }
 }
 
 export const adminSchedulePlanMockService = new AdminSchedulePlanMockService()

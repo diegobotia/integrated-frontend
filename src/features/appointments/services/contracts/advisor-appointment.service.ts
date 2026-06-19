@@ -1,4 +1,7 @@
 import type {
+  AdminCreateBloqueoInput,
+  AppointmentListFilters,
+  AppointmentPage,
   AdvisorCreatedAppointment,
   AdvisorCreateAdministrativeAppointmentInput,
   AdvisorCreateManualAppointmentInput,
@@ -9,6 +12,8 @@ import type {
   AdvisorPatientRecord,
   AdvisorPatientSearchInput,
   AdvisorScheduleTemplate,
+  CancelAppointmentInput,
+  RescheduleAppointmentInput,
 } from '@/features/appointments/types/advisor-appointment.model'
 
 export interface AdvisorAppointmentService {
@@ -50,6 +55,8 @@ export interface AdvisorAppointmentService {
   createManualAppointment(
     input: AdvisorCreateManualAppointmentInput,
   ): Promise<AdvisorCreatedAppointment>
+
+  createBloqueo(input: AdminCreateBloqueoInput): Promise<AdvisorCreatedAppointment>
 
   createAdministrativeAppointment(
     input: AdvisorCreateAdministrativeAppointmentInput,
@@ -95,4 +102,26 @@ export interface AdvisorAppointmentService {
     specialty: string
     active: boolean
   }>
+
+  listAppointments(
+    filters: AppointmentListFilters,
+  ): Promise<AppointmentPage>
+
+  confirmAppointment(appointmentId: string): Promise<AdvisorCreatedAppointment>
+
+  checkInAppointment(appointmentId: string): Promise<AdvisorCreatedAppointment>
+
+  markNoShow(appointmentId: string): Promise<AdvisorCreatedAppointment>
+
+  completeAppointment(appointmentId: string): Promise<AdvisorCreatedAppointment>
+
+  cancelAppointment(
+    appointmentId: string,
+    input: CancelAppointmentInput,
+  ): Promise<AdvisorCreatedAppointment>
+
+  rescheduleAppointment(
+    appointmentId: string,
+    input: RescheduleAppointmentInput,
+  ): Promise<AdvisorCreatedAppointment>
 }

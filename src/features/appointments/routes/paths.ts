@@ -5,6 +5,7 @@ export const appPaths = {
     workSchedule: '/appointments/doctor/schedule',
   },
   admin: {
+    bloqueo: '/appointments/admin/bloqueo',
     pqrsHistory: '/appointments/admin/pqrs-history',
     schedules: '/appointments/admin/schedules',
     schedulesCreate: '/appointments/admin/schedules/create',

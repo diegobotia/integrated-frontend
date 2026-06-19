@@ -6,6 +6,14 @@ export type AppointmentStatus =
   | 'CANCELLED'
   | 'CHECKED_IN'
   | 'COMPLETED'
+
+export type AppointmentType =
+  | 'PRESENCIAL'
+  | 'JUNTA_MEDICA'
+  | 'TERAPIA_FISICA'
+  | 'TERAPIA_OCUPACIONAL'
+  | 'STAFF'
+  | 'BLOQUEO'
   
 
 export interface Specialty {

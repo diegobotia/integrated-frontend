@@ -122,8 +122,8 @@ const EMPTY_MEDICAL_BOARD_FORM_CONTEXT: MedicalBoardAppointmentFormContext = {
 const EMPTY_MEDICAL_BOARD_AVAILABILITY_CONTEXT: MedicalBoardAppointmentAvailabilityContext = {
   primaryDoctorId: '',
   primaryDoctorName: '',
-  secondaryDoctorId: '',
-  secondaryDoctorName: '',
+  additionalMedicoIds: [],
+  additionalDoctorNames: [],
   scheduleId: '',
   slot: {
     date: '',

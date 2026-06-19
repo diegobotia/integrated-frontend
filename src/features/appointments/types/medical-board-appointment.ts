@@ -16,8 +16,8 @@ export interface MedicalBoardSharedSlot {
 export interface MedicalBoardAppointmentAvailabilityContext {
   primaryDoctorId: string
   primaryDoctorName: string
-  secondaryDoctorId: string
-  secondaryDoctorName: string
+  additionalMedicoIds: string[]
+  additionalDoctorNames: string[]
   scheduleId: string
   slot: MedicalBoardSharedSlot
 }

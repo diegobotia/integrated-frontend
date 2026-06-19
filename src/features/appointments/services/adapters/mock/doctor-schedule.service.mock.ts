@@ -167,7 +167,7 @@ function buildOwnSchedule(query: DoctorOwnScheduleQuery): DoctorOwnSchedule {
       patientId: appointment.patient.id,
       doctorId: appointment.doctorId,
       sedeId: query.sedeId,
-      secondaryDoctorId: null,
+      additionalMedicoIds: [],
       scheduleId: `schedule-${index + 1}`,
       appointmentDate: rangeDates[index % rangeDates.length] ?? fromDate,
       appointmentTime: `${appointment.startTime}:00`,

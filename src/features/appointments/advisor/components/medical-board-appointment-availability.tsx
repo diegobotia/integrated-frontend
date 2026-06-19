@@ -16,6 +16,8 @@ interface MedicalBoardAppointmentAvailabilityProps {
   onContinue: (context: MedicalBoardAppointmentAvailabilityContext) => void
 }
 
+const MAX_ADDITIONAL_DOCTORS = 3
+
 function toSlotKey(slot: { date: string; time: string }): string {
   return `${slot.date}|${slot.time.slice(0, 5)}`
 }
@@ -30,7 +32,7 @@ export function MedicalBoardAppointmentAvailability({
     [],
   )
   const [primaryDoctorId, setPrimaryDoctorId] = useState('')
-  const [secondaryDoctorId, setSecondaryDoctorId] = useState('')
+  const [additionalDoctorIds, setAdditionalDoctorIds] = useState<string[]>([''])
   const [selectedMonth, setSelectedMonth] = useState('')
   const [selectedDate, setSelectedDate] = useState('')
   const [selectedTime, setSelectedTime] = useState('')
@@ -103,8 +105,25 @@ export function MedicalBoardAppointmentAvailability({
     }
   }, [advisorAppointmentService, resolvedSedeId])
 
+  const resolvedAdditionalIds = useMemo(
+    () => additionalDoctorIds.filter((id) => id.trim() !== ''),
+    [additionalDoctorIds],
+  )
+
+  const allDoctorIds = useMemo(
+    () => [primaryDoctorId, ...resolvedAdditionalIds].filter((id) => id),
+    [primaryDoctorId, resolvedAdditionalIds],
+  )
+
+  const uniqueDoctorCount = useMemo(
+    () => new Set(allDoctorIds).size,
+    [allDoctorIds],
+  )
+
+  const allDifferent = allDoctorIds.length === uniqueDoctorCount
+
   useEffect(() => {
-    if (!primaryDoctorId || !secondaryDoctorId || primaryDoctorId === secondaryDoctorId) {
+    if (!primaryDoctorId || resolvedAdditionalIds.length === 0 || !allDifferent) {
       setSharedSlots([])
       setSelectedMonth('')
       setSelectedDate('')
@@ -126,30 +145,38 @@ export function MedicalBoardAppointmentAvailability({
       setSelectedDate('')
       setSelectedTime('')
       try {
-        const [primarySlots, secondarySlots] = await Promise.all([
-          advisorAppointmentService.getDoctorAvailabilityRange({
-            doctorId: primaryDoctorId,
-            sedeId: resolvedSedeId,
-            startDate: new Date().toISOString().slice(0, 10),
-          }),
-          advisorAppointmentService.getDoctorAvailabilityRange({
-            doctorId: secondaryDoctorId,
-            sedeId: resolvedSedeId,
-            startDate: new Date().toISOString().slice(0, 10),
-          }),
-        ])
+        const results = await Promise.all(
+          allDoctorIds.map((doctorId) =>
+            advisorAppointmentService.getDoctorAvailabilityRange({
+              doctorId,
+              sedeId: resolvedSedeId,
+              startDate: new Date().toISOString().slice(0, 10),
+            }),
+          ),
+        )
 
         if (!mounted) {
           return
         }
 
-        const secondaryKeys = new Set(secondarySlots.map(toSlotKey))
-        const intersection = primarySlots
-          .filter((slot) => secondaryKeys.has(toSlotKey(slot)))
-          .sort((a, b) =>
-            `${a.date}|${a.time}`.localeCompare(`${b.date}|${b.time}`),
-          )
-        setSharedSlots(intersection)
+        if (results.length === 0) {
+          setSharedSlots([])
+          return
+        }
+
+        let intersection = results[0].map((s) => ({ date: s.date, time: s.time }))
+        for (let i = 1; i < results.length; i++) {
+          const otherKeys = new Set(results[i].map(toSlotKey))
+          intersection = intersection.filter((slot) => otherKeys.has(toSlotKey(slot)))
+        }
+
+        const fullSlots = results[0].filter((slot) =>
+          intersection.some(
+            (inter) => inter.date === slot.date && inter.time.slice(0, 5) === slot.time.slice(0, 5),
+          ),
+        )
+
+        setSharedSlots(fullSlots)
       } catch (error) {
         if (!mounted) {
           return
@@ -172,7 +199,7 @@ export function MedicalBoardAppointmentAvailability({
     return () => {
       mounted = false
     }
-  }, [advisorAppointmentService, primaryDoctorId, resolvedSedeId, secondaryDoctorId])
+  }, [advisorAppointmentService, allDoctorIds, allDifferent, primaryDoctorId, resolvedAdditionalIds, resolvedSedeId])
 
   const availableDates = useMemo(
     () => [...new Set(sharedSlots.map((slot) => slot.date))],
@@ -247,24 +274,47 @@ export function MedicalBoardAppointmentAvailability({
     () => doctorOptions.find((doctor) => doctor.id === primaryDoctorId) ?? null,
     [doctorOptions, primaryDoctorId],
   )
-  const secondaryDoctor = useMemo(
-    () => doctorOptions.find((doctor) => doctor.id === secondaryDoctorId) ?? null,
-    [doctorOptions, secondaryDoctorId],
+
+  const additionalDoctors = useMemo(
+    () =>
+      resolvedAdditionalIds
+        .map((id) => doctorOptions.find((d) => d.id === id))
+        .filter(Boolean) as Array<{ id: string; fullName: string }>,
+    [doctorOptions, resolvedAdditionalIds],
   )
 
   const canContinue = Boolean(
     primaryDoctor &&
-      secondaryDoctor &&
-      primaryDoctor.id !== secondaryDoctor.id &&
+      resolvedAdditionalIds.length > 0 &&
+      allDifferent &&
       selectedDate &&
       selectedTime &&
       !isResolvingSchedule,
   )
+
   const hasNoSharedAvailability =
-    Boolean(primaryDoctorId && secondaryDoctorId) &&
-    primaryDoctorId !== secondaryDoctorId &&
+    allDoctorIds.length >= 2 &&
+    allDifferent &&
     !isLoadingSharedSlots &&
     sharedSlots.length === 0
+
+  const handleAddDoctor = () => {
+    if (additionalDoctorIds.length < MAX_ADDITIONAL_DOCTORS) {
+      setAdditionalDoctorIds((prev) => [...prev, ''])
+    }
+  }
+
+  const handleRemoveDoctor = (index: number) => {
+    setAdditionalDoctorIds((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const handleAdditionalDoctorChange = (index: number, value: string) => {
+    setAdditionalDoctorIds((prev) =>
+      prev.map((id, i) => (i === index ? value : id)),
+    )
+  }
+
+  const availableAdditionalSlots = MAX_ADDITIONAL_DOCTORS - additionalDoctorIds.length
 
   return (
     <section className="mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -282,7 +332,7 @@ export function MedicalBoardAppointmentAvailability({
         Disponibilidad compartida para junta medica
       </h1>
       <p className="mt-2 text-sm text-slate-600">
-        Selecciona dos especialistas y un horario donde ambos tengan disponibilidad.
+        Selecciona los especialistas (2 a 4) y un horario donde todos tengan disponibilidad.
       </p>
 
       <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 md:grid-cols-2">
@@ -302,55 +352,87 @@ export function MedicalBoardAppointmentAvailability({
         </p>
       ) : null}
 
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        <label className="space-y-1">
-          <span className="text-sm font-medium text-slate-700">Especialista principal *</span>
-          <select
-            value={primaryDoctorId}
-            onChange={(event) => {
-              setPrimaryDoctorId(event.target.value)
-              setSelectedTime('')
-            }}
-            disabled={isLoadingDoctors || resolvedSedeId == null}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2 disabled:bg-slate-100"
-          >
-            <option value="">
-              {isLoadingDoctors ? 'Cargando especialistas...' : 'Seleccionar especialista'}
-            </option>
-            {doctorOptions.map((doctor) => (
-              <option key={doctor.id} value={doctor.id}>
-                {doctor.fullName}
+      <div className="mt-6 space-y-4">
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="space-y-1">
+            <span className="text-sm font-medium text-slate-700">Especialista principal *</span>
+            <select
+              value={primaryDoctorId}
+              onChange={(event) => {
+                setPrimaryDoctorId(event.target.value)
+                setSelectedTime('')
+              }}
+              disabled={isLoadingDoctors || resolvedSedeId == null}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2 disabled:bg-slate-100"
+            >
+              <option value="">
+                {isLoadingDoctors ? 'Cargando especialistas...' : 'Seleccionar especialista'}
               </option>
-            ))}
-          </select>
-        </label>
+              {doctorOptions.map((doctor) => (
+                <option key={doctor.id} value={doctor.id}>
+                  {doctor.fullName}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
-        <label className="space-y-1">
-          <span className="text-sm font-medium text-slate-700">Segundo especialista *</span>
-          <select
-            value={secondaryDoctorId}
-            onChange={(event) => {
-              setSecondaryDoctorId(event.target.value)
-              setSelectedTime('')
-            }}
-            disabled={isLoadingDoctors || resolvedSedeId == null}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2 disabled:bg-slate-100"
-          >
-            <option value="">
-              {isLoadingDoctors ? 'Cargando especialistas...' : 'Seleccionar especialista'}
-            </option>
-            {doctorOptions.map((doctor) => (
-              <option key={doctor.id} value={doctor.id}>
-                {doctor.fullName}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-slate-700">
+              Especialistas adicionales *
+            </span>
+            {availableAdditionalSlots > 0 ? (
+              <button
+                type="button"
+                onClick={handleAddDoctor}
+                className="rounded-lg border border-brand-300 px-3 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50"
+              >
+                Agregar especialista
+              </button>
+            ) : null}
+          </div>
+
+          {additionalDoctorIds.map((doctorId, index) => (
+            <div key={index} className="flex items-center gap-2">
+              <select
+                value={doctorId}
+                onChange={(event) => {
+                  handleAdditionalDoctorChange(index, event.target.value)
+                  setSelectedTime('')
+                }}
+                disabled={isLoadingDoctors || resolvedSedeId == null}
+                className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-brand-200 transition focus:border-brand-500 focus:ring-2 disabled:bg-slate-100"
+              >
+                <option value="">
+                  {isLoadingDoctors ? 'Cargando especialistas...' : 'Seleccionar especialista'}
+                </option>
+                {doctorOptions
+                  .filter((d) => d.id !== primaryDoctorId && !additionalDoctorIds.some((id, i) => i !== index && id === d.id))
+                  .map((doctor) => (
+                    <option key={doctor.id} value={doctor.id}>
+                      {doctor.fullName}
+                    </option>
+                  ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  handleRemoveDoctor(index)
+                  setSelectedTime('')
+                }}
+                className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50"
+              >
+                Quitar
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {primaryDoctorId && secondaryDoctorId && primaryDoctorId === secondaryDoctorId ? (
+      {allDoctorIds.length >= 2 && !allDifferent ? (
         <p className="mt-3 text-sm text-amber-700">
-          Selecciona dos especialistas diferentes para continuar.
+          Todos los especialistas deben ser diferentes.
         </p>
       ) : null}
 
@@ -361,14 +443,14 @@ export function MedicalBoardAppointmentAvailability({
       {hasNoSharedAvailability ? (
         <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           No se encontraron coincidencias de horarios entre los especialistas seleccionados.
-          Intenta con otra combinación de médicos.
+          Intenta con otra combinacion de medicos.
         </p>
       ) : null}
 
-      {nearestAvailableDate ? (
+      {nearestAvailableDate && allDifferent && allDoctorIds.length >= 2 ? (
         <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-800">
           <p>
-            Fecha sugerida mas próxima para ambos especialistas:{' '}
+            Fecha sugerida mas proxima para todos los especialistas:{' '}
             <span className="font-semibold">{nearestAvailableDate}</span>
           </p>
           <button
@@ -387,9 +469,9 @@ export function MedicalBoardAppointmentAvailability({
 
       <section className="mt-6 space-y-3">
         <h2 className="text-lg font-semibold text-slate-900">Dia compartido *</h2>
-        {!primaryDoctor || !secondaryDoctor ? (
+        {allDoctorIds.length < 2 ? (
           <p className="text-sm text-slate-600">
-            Selecciona ambos especialistas para ver los días compartidos.
+            Selecciona todos los especialistas para ver los dias compartidos.
           </p>
         ) : !selectedMonth ? (
           <p className="text-sm text-slate-600">
@@ -446,11 +528,11 @@ export function MedicalBoardAppointmentAvailability({
         <h2 className="text-lg font-semibold text-slate-900">Hora compartida *</h2>
         {!selectedDate ? (
           <p className="text-sm text-slate-600">
-            Selecciona un día para ver horarios disponibles para ambos especialistas.
+            Selecciona un dia para ver horarios disponibles para todos los especialistas.
           </p>
         ) : availableTimes.length === 0 ? (
           <p className="text-sm text-amber-700">
-            No hay horarios compartidos para el día seleccionado.
+            No hay horarios compartidos para el dia seleccionado.
           </p>
         ) : (
           <div className="flex flex-wrap gap-2">
@@ -479,7 +561,7 @@ export function MedicalBoardAppointmentAvailability({
         <button
           type="button"
           onClick={async () => {
-            if (!canContinue || !primaryDoctor || !secondaryDoctor || resolvedSedeId == null) {
+            if (!canContinue || !primaryDoctor || resolvedSedeId == null) {
               return
             }
             try {
@@ -494,8 +576,8 @@ export function MedicalBoardAppointmentAvailability({
               onContinue({
                 primaryDoctorId: primaryDoctor.id,
                 primaryDoctorName: primaryDoctor.fullName,
-                secondaryDoctorId: secondaryDoctor.id,
-                secondaryDoctorName: secondaryDoctor.fullName,
+                additionalMedicoIds: resolvedAdditionalIds,
+                additionalDoctorNames: additionalDoctors.map((d) => d.fullName),
                 scheduleId: schedule.id,
                 slot: {
                   date: selectedDate,
@@ -515,7 +597,7 @@ export function MedicalBoardAppointmentAvailability({
           disabled={!canContinue}
           className="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-brand-300"
         >
-          {isResolvingSchedule ? 'Validando agenda...' : 'Continuar a confirmación'}
+          {isResolvingSchedule ? 'Validando agenda...' : 'Continuar a confirmacion'}
         </button>
       </div>
     </section>
