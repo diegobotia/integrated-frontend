@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/shared/services/httpClient";
-import { getEntidadCodigoByErpId } from "@/features/billing/radication/service/rpaEntityCode";
 import type {
   BotEjecucionEstado,
   BotEjecucionResponse,
@@ -113,16 +112,34 @@ export function useRpaExecution(pollingIntervalMs = 4000): UseRpaExecutionResult
       stopPolling();
       setIsPolling(true);
 
+      let consecutiveFailures = 0;
+      const MAX_POLL_FAILURES = 5;
+
       const poll = async () => {
         try {
           const next = await radicationService.getExecution(executionId);
           updateExecution(next);
+          consecutiveFailures = 0;
 
           if (isTerminalState(next.estado)) {
             stopPolling();
           }
         } catch (error) {
+          consecutiveFailures++;
           setErrorMessage(normalizeErrorMessage(error));
+
+          if (consecutiveFailures >= MAX_POLL_FAILURES) {
+            stopPolling();
+            const current = latestExecutionRef.current;
+            if (current) {
+              updateExecution({
+                ...current,
+                estado: "FAILED",
+                detalleError: "El backend no responde.",
+                fechaFin: new Date().toISOString(),
+              });
+            }
+          }
         }
       };
 
@@ -174,17 +191,12 @@ export function useRpaExecution(pollingIntervalMs = 4000): UseRpaExecutionResult
 
   const startExecution = useCallback(
     async ({ erpId, facturaIds }: StartRpaExecutionParams) => {
-      const trimmedFacturas = facturaIds
-        .map((facturaId) => facturaId.trim())
+      const cufes = facturaIds
+        .map((cufe) => cufe.trim())
         .filter(Boolean);
 
-      if (trimmedFacturas.length === 0) {
+      if (cufes.length === 0) {
         throw new Error("Debes seleccionar al menos una factura.");
-      }
-
-      const entidadCodigo = getEntidadCodigoByErpId(erpId);
-      if (!entidadCodigo) {
-        throw new Error("Esta entidad aún no está habilitada para radicación RPA.");
       }
 
       setIsStarting(true);
@@ -194,11 +206,11 @@ export function useRpaExecution(pollingIntervalMs = 4000): UseRpaExecutionResult
 
       try {
         const next = await radicationService.startExecution({
-          entidadCodigo,
-          facturas: trimmedFacturas,
+          nitEntidad: erpId,
+          cufes,
         });
 
-        setTrackedFacturaIds(trimmedFacturas);
+        setTrackedFacturaIds(cufes);
         updateExecution(next);
         startStreaming(next.id);
       } catch (error) {

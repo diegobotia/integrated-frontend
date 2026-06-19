@@ -76,19 +76,15 @@ export function EntidadFormDialog({
   useEffect(() => {
     if (open && entidad) {
       form.reset({
-        num_identificacion: entidad.num_identificacion ?? "",
-        digito_verificacion: entidad.digito_verificacion ?? "",
-        razon_social: entidad.razon_social,
-        id_tipo_usuario: entidad.id_tipo_usuario ?? "",
-        cod_responsabilidad_tributaria: entidad.cod_responsabilidad_tributaria ?? "",
-        tipo_facturacion: entidad.tipo_facturacion ?? "ACUMULADO",
-        cod_departamento: entidad.direccion?.cod_municipio
-          ? departamentos.find((d) =>
-              d.municipios?.some((m) => m.cod === entidad.direccion?.cod_municipio),
-            )?.codigo ?? ""
-          : "",
-        cod_municipio: entidad.direccion?.cod_municipio ?? "",
-        cod_zona_territorial: entidad.direccion?.cod_zona_territorial ?? "",
+        num_identificacion: entidad.numIdentificacion ?? "",
+        digito_verificacion: entidad.digitoVerificacion ?? "",
+        razon_social: entidad.razonSocial,
+        id_tipo_usuario: entidad.tipoUsuario?.cod ?? "",
+        cod_responsabilidad_tributaria: entidad.tipoResponsabilidadTributaria?.codigo ?? "",
+        tipo_facturacion: entidad.tipoFacturacion ?? "ACUMULADO",
+        cod_departamento: entidad.direccion?.codDepartamento ?? "",
+        cod_municipio: entidad.direccion?.codMunicipio ?? "",
+        cod_zona_territorial: entidad.direccion?.codZonaTerritorial ?? "",
         detalle: entidad.direccion?.detalle ?? "",
         barrio: entidad.direccion?.barrio ?? "",
         email: entidad.contacto?.email ?? "",
@@ -97,7 +93,7 @@ export function EntidadFormDialog({
     } else if (open && mode === "create") {
       form.reset(defaultValues);
     }
-  }, [open, mode, entidad, form, departamentos]);
+  }, [open, mode, entidad, form]);
 
   const handleSubmit = form.handleSubmit(async (values) => {
     setIsSaving(true);
@@ -125,9 +121,9 @@ export function EntidadFormDialog({
       );
       onSaved?.();
       onOpenChange(false);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error saving entidad:", error);
-      toast.error("No se pudo guardar la entidad");
+      toast.error(error?.message ?? "No se pudo guardar la entidad");
     } finally {
       setIsSaving(false);
     }

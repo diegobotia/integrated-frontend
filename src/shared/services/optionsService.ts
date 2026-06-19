@@ -1,9 +1,9 @@
-import { supabase } from "@/shared/lib/supabase/client";
+import { axiosClient } from "@/shared/services/httpClient";
+import { ENDPOINTS } from "@/shared/lib/api/config";
 import { toTitleCaseEs } from "@/shared/lib/utils/string";
 import {
   DepartamentoConMunicipios,
   Municipio,
-  RawDepartamentoConMunicipios,
   TipoIdentificacion,
   Escolaridad,
   Genero,
@@ -13,308 +13,42 @@ import {
   Pais,
   TipoUsuario,
   ZonaTerritorial,
-  TipoRecaudo
+  TipoRecaudo,
 } from "@/shared/types/global.types";
 
-export const optionsService = {
-  async getDepartamentosConMunicipios(): Promise<DepartamentoConMunicipios[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("departamento")
-      .select(`
-      codigo,
-      nombre,
-      municipio:municipio_cod_departamento_fkey (
-        cod,
-        nombre
-      )
-    `)
-      .order("nombre", { ascending: true });
+// ─── Backend response shapes ───────────────────────────────────────────────────
 
-    if (!error) {
-      return normalizeDepartamentos(
-        (data ?? []) as RawDepartamentoConMunicipios[],
-      );
-    }
-
-    console.error("Error fetching departamentos con municipios:", {
-      coreError: error,
-    });
-
-    return [];
-  },
-
-  async getTiposIdentificacion(): Promise<TipoIdentificacion[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("tipo_identificacion")
-      .select("codigo, descripcion");
-
-    if (error) {
-      console.error("Error fetching tipos de identificación:", {
-        coreError: error,
-      });
-      return [];
-    }
-
-    const PRIORITY = ["13", "22", "12", "11", "41", "48"];
-
-    return (data ?? [])
-      .filter((t) => PRIORITY.includes(t.codigo))
-      .sort((a, b) => PRIORITY.indexOf(a.codigo) - PRIORITY.indexOf(b.codigo));
-  },
-
-  async getGeneros(): Promise<Genero[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("generos")
-      .select("id, descripcion");
-
-    if (error) {
-      console.error("Error fetching generos:", {
-        coreError: error,
-      });
-      return [];
-    }
-
-    return data;
-  },
-
-  async getEstadosCivil(): Promise<EstadoCivil[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("estados_civil")
-      .select("id, descripcion");
-
-    if (error) {
-      console.error("Error fetching estados civil:", {
-        coreError: error,
-      });
-      return [];
-    }
-
-    return data;
-  },
-
-  async getOcupaciones(): Promise<Ocupacion[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("ocupaciones")
-      .select("id, descripcion");
-
-    if (error) {
-      console.error("Error fetching ocupaciones:", {
-        coreError: error,
-      });
-      return [];
-    }
-
-    return data;
-  },
-
-  async getGruposSanguineos(): Promise<GrupoSanguineo[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("grupos_sanguineos")
-      .select("id, descripcion");
-
-    if (error) {
-      console.error("Error fetching grupos sanguineos:", {
-        coreError: error,
-      });
-      return [];
-    }
-
-    return data;
-  },
-
-  async getEscolaridades(): Promise<Escolaridad[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("escolaridades")
-      .select("id, descripcion");
-
-    if (error) {
-      console.error("Error fetching escolaridades:", {
-        coreError: error,
-      });
-      return [];
-    }
-
-    return data;
-  },
-
-  async getPaises(): Promise<Pais[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("paises")
-      .select("id, descripcion");
-
-    if (error) {
-      console.error("Error fetching paises:", {
-        coreError: error,
-      });
-      return [];
-    }
-
-    return data;
-  },
-
-  async getTiposUsuario(): Promise<TipoUsuario[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("tipo_usuario")
-      .select("cod, descripcion");
-
-    if (error) {
-      console.error("Error fetching tipos de usuario:", {
-        coreError: error,
-      });
-      return [];
-    }
-
-    return data;
-  },
-
-   async getEntidades(): Promise<any[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("entidades")
-      .select(`id, razon_social, cobertura:cod_cobertura_salud(descripcion)`);
-
-    if (error) {
-      console.error("Error fetching entidades:", {
-        admisionError: error,
-      });
-      return [];
-    }
-
-    return data;
-  },
-
-  async getZonasTerritoriales(): Promise<ZonaTerritorial[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("zonas_territoriales")
-      .select("cod, descripcion");
-
-    if (error) {
-      console.error("Error fetching zonas territoriales:", {
-        coreError: error,
-      });
-      return [];
-    }
-
-    return data;
-  },
-
-  async getParentescos(): Promise<{ id: string; descripcion: string }[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("parentescos")
-      .select("id, nombre")
-      .order("nombre", { ascending: true });
-
-    if (error) {
-      console.error("Error fetching parentescos:", { coreError: error });
-      return [];
-    }
-
-    return (data ?? []).map((row: { id: string; nombre: string }) => ({
-      id: row.id,
-      descripcion: row.nombre,
-    }));
-  },
-
-  async getTiposRecaudo(): Promise<TipoRecaudo[]> {
-    const { data, error } = await supabase
-      .schema("core")
-      .from("tipo_recaudo")
-      .select("codigo, descripcion")
-      .order("descripcion", { ascending: true });
-
-    if (error) {
-      console.error("Error fetching tipos de recaudo:", {
-        admisionError: error,
-      });
-      return [];
-    }
-
-    return data;
-  },
-};
-
-function isMunicipio(value: unknown): value is Municipio {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-
-  //
-  const maybeMunicipio = value as Record<string, unknown>;
-  return (
-    (typeof maybeMunicipio.cod === "number" ||
-      typeof maybeMunicipio.cod === "string") &&
-    typeof maybeMunicipio.nombre === "string"
-  );
+interface BackendDepartamento {
+  codigo: string;
+  nombre: string;
+  municipios: Array<{ cod: string; nombre: string; codDepartamento: string }>;
 }
 
-/*
-  Dado que la estructura de datos de municipios puede ser inconsistente (puede ser un array, 
-  un objeto con claves dinámicas, o incluso anidado), esta función recursiva intenta extraer todos 
-  los objetos de municipio sin importar cómo estén estructurados. Luego, se utiliza un Map para 
-  eliminar duplicados basados en el código del municipio.
-*/
-function collectMunicipios(input: unknown): Municipio[] {
-  if (!input) {
-    return [];
-  }
-
-  if (Array.isArray(input)) {
-    return input.flatMap((item) => collectMunicipios(item));
-  }
-
-  if (isMunicipio(input)) {
-    return [input];
-  }
-
-  if (typeof input === "object") {
-    return Object.values(input as Record<string, unknown>).flatMap((item) =>
-      collectMunicipios(item),
-    );
-  }
-
-  return [];
+interface CoberturaSalud {
+  cod: string;
+  descripcion: string;
 }
 
-/*
-  Esta función toma los datos crudos de departamentos con municipios, utiliza `collectMunicipios` para extraer 
-  todos los municipios, y luego elimina duplicados utilizando un Map basado en el código del municipio. 
-  Esto asegura que incluso si la estructura de datos es inconsistente, se obtendrá una lista limpia de departamentos 
-  con municipios únicos.
-*/
-function normalizeDepartamentos(
-  rows: RawDepartamentoConMunicipios[],
+
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function normalizeDepartamentosFromApi(
+  rows: BackendDepartamento[],
 ): DepartamentoConMunicipios[] {
-  const normalized = rows.map((departamento) => {
-    const municipios = collectMunicipios(departamento.municipio);
-    const uniqueMunicipios = Array.from(
-      new Map(
-        municipios.map((municipio) => [municipio.cod.toString(), municipio]),
-      ).values(),
-    );
-    const sortedMunicipios = uniqueMunicipios
-      .map((municipio) => ({
-        ...municipio,
-        nombre: toTitleCaseEs(municipio.nombre),
+  const normalized = rows.map((dep) => {
+    const municipios: Municipio[] = (dep.municipios ?? [])
+      .map((m) => ({
+        cod: m.cod,
+        nombre: toTitleCaseEs(m.nombre),
       }))
-      .sort((a, b) =>
-        a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }),
-      );
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }));
 
     return {
-      codigo: departamento.codigo,
-      nombre: toTitleCaseEs(departamento.nombre),
-      municipio: sortedMunicipios,
+      codigo: dep.codigo,
+      nombre: toTitleCaseEs(dep.nombre),
+      // The canonical type uses 'municipio' (array) as the field name
+      municipio: municipios,
     };
   });
 
@@ -322,3 +56,232 @@ function normalizeDepartamentos(
     a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }),
   );
 }
+
+// ─── Options Service ──────────────────────────────────────────────────────────
+
+export const optionsService = {
+  /** UC-OPT-01: GET /api/v1/catalogos/departamentos */
+  async getDepartamentosConMunicipios(): Promise<DepartamentoConMunicipios[]> {
+    try {
+      const { data } = await axiosClient.get<BackendDepartamento[]>(
+        ENDPOINTS.catalogos.departamentos,
+      );
+      return normalizeDepartamentosFromApi(data ?? []);
+    } catch (error) {
+      console.error("Error fetching departamentos con municipios:", error);
+      return [];
+    }
+  },
+
+  /** UC-OPT-02: GET /api/v1/catalogos/tipos-identificacion */
+  async getTiposIdentificacion(): Promise<TipoIdentificacion[]> {
+    try {
+      const { data } = await axiosClient.get<TipoIdentificacion[]>(
+        ENDPOINTS.catalogos.tiposIdentificacion,
+      );
+
+      // Maintain priority ordering from the original service
+      const PRIORITY = ["13", "22", "12", "11", "41", "48"];
+      return (data ?? [])
+        .filter((t) => PRIORITY.includes(t.codigo))
+        .sort((a, b) => PRIORITY.indexOf(a.codigo) - PRIORITY.indexOf(b.codigo));
+    } catch (error) {
+      console.error("Error fetching tipos de identificación:", error);
+      return [];
+    }
+  },
+
+  /** UC-OPT-03: GET /api/v1/catalogos/generos */
+  async getGeneros(): Promise<Genero[]> {
+    try {
+      const { data } = await axiosClient.get<Genero[]>(ENDPOINTS.catalogos.generos);
+      return data ?? [];
+    } catch (error) {
+      console.error("Error fetching generos:", error);
+      return [];
+    }
+  },
+
+  /** UC-OPT-04: GET /api/v1/catalogos/estados-civil */
+  async getEstadosCivil(): Promise<EstadoCivil[]> {
+    try {
+      const { data } = await axiosClient.get<EstadoCivil[]>(
+        ENDPOINTS.catalogos.estadosCivil,
+      );
+      return data ?? [];
+    } catch (error) {
+      console.error("Error fetching estados civil:", error);
+      return [];
+    }
+  },
+
+  /** UC-OPT-05: GET /api/v1/catalogos/ocupaciones */
+  async getOcupaciones(): Promise<Ocupacion[]> {
+    try {
+      const { data } = await axiosClient.get<Ocupacion[]>(
+        ENDPOINTS.catalogos.ocupaciones,
+      );
+      return data ?? [];
+    } catch (error) {
+      console.error("Error fetching ocupaciones:", error);
+      return [];
+    }
+  },
+
+  /** UC-OPT-06: GET /api/v1/catalogos/grupos-sanguineos */
+  async getGruposSanguineos(): Promise<GrupoSanguineo[]> {
+    try {
+      const { data } = await axiosClient.get<GrupoSanguineo[]>(
+        ENDPOINTS.catalogos.gruposSanguineos,
+      );
+      return data ?? [];
+    } catch (error) {
+      console.error("Error fetching grupos sanguineos:", error);
+      return [];
+    }
+  },
+
+  /** UC-OPT-07: GET /api/v1/catalogos/escolaridades */
+  async getEscolaridades(): Promise<Escolaridad[]> {
+    try {
+      const { data } = await axiosClient.get<Escolaridad[]>(
+        ENDPOINTS.catalogos.escolaridades,
+      );
+      return data ?? [];
+    } catch (error) {
+      console.error("Error fetching escolaridades:", error);
+      return [];
+    }
+  },
+
+  /** UC-OPT-08: GET /api/v1/catalogos/paises */
+  async getPaises(): Promise<Pais[]> {
+    try {
+      const { data } = await axiosClient.get<Pais[]>(ENDPOINTS.catalogos.paises);
+      return data ?? [];
+    } catch (error) {
+      console.error("Error fetching paises:", error);
+      return [];
+    }
+  },
+
+  /** UC-OPT-09: GET /api/v1/catalogos/tipos-usuario */
+  async getTiposUsuario(): Promise<TipoUsuario[]> {
+    try {
+      const { data } = await axiosClient.get<TipoUsuario[]>(
+        ENDPOINTS.catalogos.tiposUsuario,
+      );
+      return data ?? [];
+    } catch (error) {
+      console.error("Error fetching tipos de usuario:", error);
+      return [];
+    }
+  },
+
+  /**
+   * UC-OPT-10: GET /api/v1/entidades?size=1000
+   *
+   * Adaptation required:
+   * - Backend returns paginated `Page<EntidadDetalleDto>` → extract `content[]`
+   * - Backend field names are camelCase (razonSocial, codCobertura)
+   * - Frontend consumers expect snake_case (razon_social) + nested cobertura object
+   * - We fetch coberturasSalud in parallel and resolve descriptions by code
+   */
+  async getEntidades(excluirParticular: boolean = false): Promise<
+    { id: string; razon_social: string; cobertura: { descripcion: string } | null }[]
+  > {
+    try {
+      const params: Record<string, any> = {};
+      if (excluirParticular) {
+        params.excluirParticular = true;
+      }
+
+      const [entidadesRes, coberturasRes] = await Promise.all([
+        axiosClient.get<any>(
+          ENDPOINTS.entidades.list,
+          { params }
+        ),
+        axiosClient
+          .get<CoberturaSalud[]>(ENDPOINTS.catalogos.coberturasSalud)
+          .catch(() => ({ data: [] as CoberturaSalud[] })),
+      ]);
+
+      const rawData = entidadesRes.data;
+      const list = Array.isArray(rawData) ? rawData : (rawData?.content ?? []);
+
+      const coberturaMap = new Map<string, string>(
+        (coberturasRes.data ?? []).map((c) => [c.cod, c.descripcion]),
+      );
+
+      return list.map((e: any) => ({
+        id: e.id,
+        razon_social: e.razonSocial || e.razon_social,
+        cobertura: e.codCobertura || e.cod_cobertura
+          ? { descripcion: coberturaMap.get(e.codCobertura || e.cod_cobertura) ?? (e.codCobertura || e.cod_cobertura) }
+          : null,
+      }));
+    } catch (error) {
+      console.error("Error fetching entidades:", error);
+      return [];
+    }
+  },
+
+  async getEntidadParticular(): Promise<{ id: string; razon_social: string } | null> {
+    try {
+      const { data } = await axiosClient.get<any>(ENDPOINTS.entidades.particular);
+      if (data) {
+        return {
+          id: data.id,
+          razon_social: data.razonSocial || data.razon_social || "Particular",
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error("Error fetching particular entidad:", error);
+      return null;
+    }
+  },
+
+  /** UC-OPT-11: GET /api/v1/catalogos/zonas-territoriales */
+  async getZonasTerritoriales(): Promise<ZonaTerritorial[]> {
+    try {
+      const { data } = await axiosClient.get<ZonaTerritorial[]>(
+        ENDPOINTS.catalogos.zonasTerritoriales,
+      );
+      return data ?? [];
+    } catch (error) {
+      console.error("Error fetching zonas territoriales:", error);
+      return [];
+    }
+  },
+
+  /** UC-OPT-12: GET /api/v1/catalogos/parentescos — backend returns { id, nombre } */
+  async getParentescos(): Promise<{ id: string; descripcion: string }[]> {
+    try {
+      const { data } = await axiosClient.get<{ id: string; nombre: string }[]>(
+        ENDPOINTS.catalogos.parentescos,
+      );
+      // Map 'nombre' → 'descripcion' to match existing consumers
+      return (data ?? []).map((row) => ({
+        id: row.id,
+        descripcion: row.nombre,
+      }));
+    } catch (error) {
+      console.error("Error fetching parentescos:", error);
+      return [];
+    }
+  },
+
+  /** UC-OPT-13: GET /api/v1/catalogos/tipos-recaudo */
+  async getTiposRecaudo(): Promise<TipoRecaudo[]> {
+    try {
+      const { data } = await axiosClient.get<TipoRecaudo[]>(
+        ENDPOINTS.catalogos.tiposRecaudo,
+      );
+      return data ?? [];
+    } catch (error) {
+      console.error("Error fetching tipos de recaudo:", error);
+      return [];
+    }
+  },
+};

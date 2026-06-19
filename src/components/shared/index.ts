@@ -10,3 +10,4 @@ export * from './badge/StatusBadge';
 export * from './table/DataTable';
 export * from './table/TableSkeleton';
 export * from './table/DataTable.types';
+export * from './wacom';

@@ -10,6 +10,10 @@ export interface AttentionsTableProps {
 
   /** Callback invocado tras emitir una factura exitosamente */
   onBilled?: (attentionId: string, numeroFactura: string) => void;
+
+  serverPage?: number;
+  serverPageCount?: number;
+  onServerPageChange?: (page: number) => void;
 }
 
 export interface MedicalAttention {
@@ -21,12 +25,23 @@ export interface MedicalAttention {
   diagnosis?: string;
   totalAmount: number;
   status?: string;
+  codMedioPago?: number | null;
+  idBanco?: string | null;
+  referencia?: string | null;
+  urlComprobante?: string | null;
+  nota?: string | null;
+  numAutorizacion?: string | null;
+  autorizacionArchivoId?: string | null;
+  firmaAsistenciaArchivoId?: string | null;
+  consentimientoArchivoId?: string | null;
+  tipoRecaudoDescripcion?: string | null;
+  valorRecaudo?: number | null;
   [key: string]: any;
 }
 
-export type InvoiceProcessStep = "dian" | "minsalud" | "ready";
+export type InvoiceProcessStep = "dian" | "minsalud" | "porRadicar";
 export type StepStatus = "pending" | "processing" | "completed" | "error";
-export type SortCol = "patientName" | "patientId" | "entidadName" | "date" | "totalAmount" | "status";
+export type SortCol = "patientName" | "patientId" | "entidadName" | "date" | "totalAmount";
 
 export interface StepDetail {
   status: StepStatus;
@@ -44,10 +59,13 @@ export interface ProcessingInvoice {
   entidadName: string;
   amount: number;
   createdAt: string;
+  estado: string;
+  adquirenteNombre: string;
+  adquirenteNumIdentificacion: string;
   steps: {
     dian: StepDetail;
     minsalud: StepDetail;
-    ready: StepDetail;
+    porRadicar: StepDetail;
   };
 }
 

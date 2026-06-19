@@ -5,7 +5,6 @@ import {
     Servicio,
     BotEjecucionEstado,
 } from "@/features/billing/radication/types/radication.types";
-import { diagnosticosH } from "@/features/billing/radication/service/mockConstants";
 import { AlertCircle, CheckCircle2, Clock3, Bot } from "lucide-react";
 import { EstadoBadgeCfg } from "@/features/billing/radication/types/radication.types";
 
@@ -52,7 +51,7 @@ export function toFacturaLoteFromRadicacion(
         cufe: f.cufe,
         cuv: f.cuv,
         codigoIPS: `IPS-${erpId.toUpperCase().slice(0, 4)}-${String((key % 999) + 1).padStart(3, "0")}`,
-        diagnostico: diagnosticosH[key % diagnosticosH.length],
+        diagnostico: "Diagnóstico no disponible",
         servicios: generateServicios(key, numeroCups, f.monto),
     };
 }
@@ -78,7 +77,7 @@ export function rpaEstadoBadge(estado: BotEjecucionEstado): EstadoBadgeCfg {
         return {
             variant: "pending",
             icon: React.createElement(Clock3, { className: "h-3 w-3" }),
-            label: "Completado c/stop",
+            label: "Pendiente de finalizar",
         };
     }
 
@@ -102,7 +101,7 @@ export function rpaEstadoBadge(estado: BotEjecucionEstado): EstadoBadgeCfg {
         return {
             variant: "success",
             icon: React.createElement(CheckCircle2, { className: "h-3 w-3" }),
-            label: "Captcha OK",
+            label: "Verificaci\u00f3n completada",
         };
     }
 
@@ -118,13 +117,13 @@ export function rpaEstadoBadge(estado: BotEjecucionEstado): EstadoBadgeCfg {
         return {
             variant: "pending",
             icon: React.createElement(Clock3, { className: "h-3 w-3" }),
-            label: "Captcha",
+            label: "Esperando verificaci\u00f3n",
         };
     }
 
     return {
         variant: "pending",
         icon: React.createElement(Bot, { className: "h-3 w-3" }),
-        label: "En curso",
+        label: "En ejecuci\u00f3n",
     };
 }

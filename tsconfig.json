@@ -17,7 +17,6 @@
     ],
     "module": "ESNext",
     "esModuleInterop": true,
-    "skipLibCheck": true,
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,

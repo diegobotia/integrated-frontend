@@ -13,10 +13,11 @@ export type FormularioClasificacionNormativa = {
  * Step 1: Detalles del Procedimiento
  */
 export type FormularioDetallesProcedimiento = {
-  codigoInterno: string; // unique
-  nombreInterno: string; // unique
-  detalles: string; // description/notes
-  tieneSesiones: boolean; // se agenda en varias sesiones
+  codigoInterno: string;
+  nombreInterno: string;
+  detalles: string;
+  tieneSesiones: boolean;
+  requiereConsentimiento: boolean;
 };
 
 /**

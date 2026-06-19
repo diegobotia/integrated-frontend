@@ -1,101 +1,124 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useCallback } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ProcessingInvoice } from "@/features/billing/medical-accounts/types/attentions.types";
 import { HIDEABLE_COLS } from "@/features/billing/invoice-processing/utils/constants";
-import { overallStatus } from "@/features/billing/invoice-processing/utils";
 import { ProcessingFiltersBar } from "@/features/billing/invoice-processing/components/ProcessingFiltersBar";
 import { ProcessingTable } from "@/features/billing/invoice-processing/components/ProcessingTable";
 import { ProcessingDetailDialog } from "@/features/billing/invoice-processing/components/ProcessingDetailDialog";
-import type { HideableKey, TipoCedulaFilter } from "@/features/billing/invoice-processing/types/invoice.types";
+import type { HideableKey } from "@/features/billing/invoice-processing/types/invoice.types";
 import { cn } from "@/shared/lib/utils";
 import { invoiceService } from "@/shared/services/invoiceService";
+import { facturaListItemToProcessingInvoice } from "@/features/billing/invoice-processing/utils/mapper";
 
 type ActiveTab = "proceso" | "historial";
 
-interface InvoiceProcessingClassicViewProps {
-  invoices: ProcessingInvoice[];
-  isLoading?: boolean;
-  onRefresh?: () => void | Promise<void>;
-}
+export function InvoiceProcessingClassicView() {
+  const queryClient = useQueryClient();
 
-function normalizeDoc(doc: string) {
-  return doc.replace(/\s+/g, "").toUpperCase();
-}
-
-export function InvoiceProcessingClassicView({
-  invoices,
-  isLoading,
-  onRefresh,
-}: InvoiceProcessingClassicViewProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>("proceso");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedInvoice, setSelectedInvoice] = useState<ProcessingInvoice | null>(null);
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
   const [cancellingInvoiceId, setCancellingInvoiceId] = useState<string | null>(null);
+  const [validatingMinsaludId, setValidatingMinsaludId] = useState<string | null>(null);
+
+  const handleValidateMinsalud = async (invoice: ProcessingInvoice) => {
+    setValidatingMinsaludId(invoice.id);
+    const toastId = toast.loading(`Validando RIPS en MinSalud para factura ${invoice.attentionId}...`);
+    try {
+      await invoiceService.validarRips(invoice.id);
+      toast.success(`Validación MinSalud exitosa para factura ${invoice.attentionId}`, { id: toastId });
+      await queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      if (selectedInvoice && selectedInvoice.id === invoice.id) {
+        setSelectedInvoice(null);
+      }
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "Intente nuevamente";
+      toast.error(`Error al validar en MinSalud: ${errMsg}`, { id: toastId });
+    } finally {
+      setValidatingMinsaludId(null);
+    }
+  };
 
   const [invoiceId, setInvoiceId] = useState("");
-  const [cedula, setCedula] = useState("");
-  const [filterTipoCedula, setFilterTipoCedula] = useState<TipoCedulaFilter>("all");
-  const [filterEntidad, setFilterEntidad] = useState("all");
+  const [adquirenteSearch, setAdquirenteSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [dateFrom, setDateFrom] = useState<Date | undefined>();
   const [dateTo, setDateTo] = useState<Date | undefined>();
   const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useState(0);
 
   const [visibleCols, setVisibleCols] = useState<Set<HideableKey>>(
     () => new Set(HIDEABLE_COLS.map((c) => c.key as HideableKey))
   );
 
-  const filteredInvoices = useMemo(() => {
-    return invoices.filter((inv) => {
-      const searchQuery = (invoiceId || cedula || "").trim();
-      if (searchQuery) {
-        const qLower = searchQuery.toLowerCase();
-        const qDoc = normalizeDoc(searchQuery).replace(/^[A-Z]+-?/, "");
-        const invoiceMatch = inv.id.toLowerCase().includes(qLower);
-        const patientMatch = inv.patientName.toLowerCase().includes(qLower);
-        const doc = normalizeDoc(inv.patientId).replace(/^[A-Z]+-?/, "");
-        const documentMatch = doc.includes(qDoc);
-        if (!invoiceMatch && !patientMatch && !documentMatch) return false;
-      }
+  const { data: catalogo = [] } = useQuery({
+    queryKey: ["catalogoEstados"],
+    queryFn: invoiceService.getCatalogoEstados,
+    staleTime: 5 * 60 * 1000,
+  });
 
-      if (filterTipoCedula !== "all") {
-        const doc = normalizeDoc(inv.patientId);
-        if (!doc.startsWith(`${filterTipoCedula}-`) && !doc.startsWith(filterTipoCedula)) return false;
-      }
+  const estadoOptions = useMemo(
+    () => catalogo.map((e) => ({ value: e.codigo, label: e.descripcion })),
+    [catalogo]
+  );
 
-      if (filterEntidad !== "all" && inv.entidadName !== filterEntidad) return false;
-      if (filterStatus !== "all" && overallStatus(inv) !== filterStatus) return false;
+  const buildParams = useCallback(() => {
+    const params: Record<string, unknown> = {};
+    if (filterStatus !== "all") {
+      params.estadoCodigo = [filterStatus];
+    } else if (activeTab === "proceso") {
+      params.estadoCodigo = ["FACTURADA", "VALIDADA_MINSALUD"];
+    } else {
+      params.estadoCodigo = ["POR_RADICAR", "RADICADA", "ANULADA"];
+    }
+    const search = (invoiceId || "").trim();
+    if (search) params.search = search;
+    const adq = (adquirenteSearch || "").trim();
+    if (adq) params.adquirenteSearch = adq;
+    if (dateFrom) params.fechaDesde = dateFrom.toISOString().substring(0, 10);
+    if (dateTo) params.fechaHasta = dateTo.toISOString().substring(0, 10);
+    params.page = page;
+    params.size = pageSize;
+    params.sort = "fechaRecibo,desc";
+    return params;
+  }, [filterStatus, activeTab, invoiceId, adquirenteSearch, dateFrom, dateTo, page, pageSize]);
 
-      if (dateFrom) {
-        const from = new Date(dateFrom);
-        from.setHours(0, 0, 0, 0);
-        if (new Date(inv.createdAt) < from) return false;
-      }
+  const { data: invoicesData, isLoading, isFetching } = useQuery({
+    queryKey: ["invoices", buildParams()],
+    queryFn: () => invoiceService.listarFacturas(buildParams() as Parameters<typeof invoiceService.listarFacturas>[0]),
+    select: (data) => ({
+      invoices: data.content.map(facturaListItemToProcessingInvoice),
+      totalPages: data.totalPages,
+    }),
+  });
 
-      if (dateTo) {
-        const to = new Date(dateTo);
-        to.setHours(23, 59, 59, 999);
-        if (new Date(inv.createdAt) > to) return false;
-      }
-
-      return true;
-    });
-  }, [invoices, invoiceId, cedula, filterTipoCedula, filterEntidad, filterStatus, dateFrom, dateTo]);
+  const invoices = invoicesData?.invoices ?? [];
+  const totalPages = invoicesData?.totalPages ?? 0;
 
   const inProcessInvoices = useMemo(
-    () => filteredInvoices.filter((inv) => overallStatus(inv) !== "completed"),
-    [filteredInvoices]
+    () => invoices.filter((inv) => inv.estado === "FACTURADA" || inv.estado === "VALIDADA_MINSALUD"),
+    [invoices]
   );
 
   const historyInvoices = useMemo(
-    () => filteredInvoices.filter((inv) => overallStatus(inv) === "completed"),
-    [filteredInvoices]
+    () => invoices.filter((inv) => inv.estado === "POR_RADICAR" || inv.estado === "RADICADA" || inv.estado === "ANULADA"),
+    [invoices]
   );
 
   const scopedInvoices = activeTab === "proceso" ? inProcessInvoices : historyInvoices;
+
+  const handlePageChange = useCallback((newPage: number) => {
+    setPage(newPage);
+  }, []);
+
+  const handleFilterChange = useCallback((setter: (v: any) => void, value: any) => {
+    setter(value);
+    setPage(0);
+  }, []);
 
   const handleToggleCol = (key: HideableKey) => {
     setVisibleCols((prev) => {
@@ -112,12 +135,11 @@ export function InvoiceProcessingClassicView({
 
   const handleClearFilters = () => {
     setInvoiceId("");
-    setCedula("");
-    setFilterTipoCedula("all");
-    setFilterEntidad("all");
+    setAdquirenteSearch("");
     setFilterStatus("all");
     setDateFrom(undefined);
     setDateTo(undefined);
+    setPage(0);
     setExpandedId(null);
   };
 
@@ -126,16 +148,17 @@ export function InvoiceProcessingClassicView({
   };
 
   const handleRefresh = async () => {
-    await onRefresh?.();
+    await queryClient.invalidateQueries({ queryKey: ["invoices"] });
   };
 
   const handleDownload = async (invoice: ProcessingInvoice) => {
     setDownloadingInvoiceId(invoice.id);
     try {
-      await invoiceService.downloadZipToFile(invoice.id);
-      toast.success(`ZIP descargado: ${invoice.id}`);
-    } catch (err: any) {
-      toast.error("Error al descargar el ZIP", { description: "Intente nuevamente." });
+      await invoiceService.downloadPdfToFile(invoice.id);
+      toast.success(`PDF descargado: ${invoice.attentionId}`);
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "Intente nuevamente.";
+      toast.error("Error al descargar el PDF", { description: errMsg });
     } finally {
       setDownloadingInvoiceId(null);
     }
@@ -144,11 +167,8 @@ export function InvoiceProcessingClassicView({
   const handleCancelDian = async (invoice: ProcessingInvoice) => {
     setCancellingInvoiceId(invoice.id);
     try {
-      // Demo-only feedback until backend endpoint is connected.
       await new Promise((resolve) => setTimeout(resolve, 500));
-      toast.success(`Factura ${invoice.id} cancelada ante la DIAN`, {
-        description: `Paciente: ${invoice.patientName}`,
-      });
+      toast.success(`Factura ${invoice.attentionId} cancelada ante la DIAN`);
     } finally {
       setCancellingInvoiceId(null);
     }
@@ -156,8 +176,11 @@ export function InvoiceProcessingClassicView({
 
   const handleTabChange = (tab: ActiveTab) => {
     setActiveTab(tab);
+    setFilterStatus("all");
+    setPage(0);
     setExpandedId(null);
     setSelectedInvoice(null);
+    setAdquirenteSearch("");
   };
 
   return (
@@ -175,12 +198,6 @@ export function InvoiceProcessingClassicView({
               )}
             >
               Facturas en Proceso
-              <span className={cn(
-                "ml-1 rounded-full px-1.5 py-0.5 text-[0.625rem]",
-                activeTab === "proceso"
-                  ? "bg-primary-foreground/20 text-primary-foreground"
-                  : "bg-background text-muted-foreground"
-              )}>{inProcessInvoices.length}</span>
             </button>
             <button
               onClick={() => handleTabChange("historial")}
@@ -192,39 +209,28 @@ export function InvoiceProcessingClassicView({
               )}
             >
               Historial
-              <span className={cn(
-                "ml-1 rounded-full px-1.5 py-0.5 text-[0.625rem]",
-                activeTab === "historial"
-                  ? "bg-primary-foreground/20 text-primary-foreground"
-                  : "bg-background text-muted-foreground"
-              )}>{historyInvoices.length}</span>
             </button>
           </div>
 
           <div className="min-w-0 flex-1">
             <ProcessingFiltersBar
               invoiceId={invoiceId}
-              onInvoiceIdChange={setInvoiceId}
-              cedula={cedula}
-              onCedulaChange={setCedula}
-              filterTipoCedula={filterTipoCedula}
-              onTipoCedulaChange={setFilterTipoCedula}
-              filterEntidad={filterEntidad}
-              onFilterEntidadChange={setFilterEntidad}
+              onInvoiceIdChange={(v) => handleFilterChange(setInvoiceId, v)}
+              adquirenteSearch={adquirenteSearch}
+              onAdquirenteSearchChange={(v) => handleFilterChange(setAdquirenteSearch, v)}
               filterStatus={filterStatus}
-              onFilterStatusChange={setFilterStatus}
+              onFilterStatusChange={(v) => handleFilterChange(setFilterStatus, v)}
+              estadoOptions={estadoOptions}
               dateFrom={dateFrom}
-              onDateFromChange={setDateFrom}
+              onDateFromChange={(d) => handleFilterChange(setDateFrom, d)}
               dateTo={dateTo}
-              onDateToChange={setDateTo}
+              onDateToChange={(d) => handleFilterChange(setDateTo, d)}
               pageSize={pageSize}
-              onPageSizeChange={setPageSize}
+              onPageSizeChange={(n) => handleFilterChange(setPageSize, n)}
               visibleCols={visibleCols}
               onToggleCol={handleToggleCol}
               onRefresh={handleRefresh}
               onLimpiar={handleClearFilters}
-              filteredCount={filteredInvoices.length}
-              totalCount={invoices.length}
             />
           </div>
         </div>
@@ -238,13 +244,18 @@ export function InvoiceProcessingClassicView({
         onViewDetail={(invoice) => setSelectedInvoice(invoice)}
         onDownloadPdf={handleDownload}
         onCancelDian={handleCancelDian}
+        onValidateMinsalud={handleValidateMinsalud}
+        validatingMinsaludId={validatingMinsaludId}
         historyMode={activeTab === "historial"}
         downloadingInvoiceId={downloadingInvoiceId}
         cancellingInvoiceId={cancellingInvoiceId}
         onResetFilters={handleClearFilters}
         pageSize={pageSize}
         visibleCols={visibleCols}
-        isLoading={isLoading}
+        isLoading={isLoading || isFetching}
+        serverPage={page}
+        serverPageCount={totalPages}
+        onServerPageChange={handlePageChange}
       />
 
       <ProcessingDetailDialog
@@ -253,6 +264,8 @@ export function InvoiceProcessingClassicView({
         showHistoryActions={activeTab === "historial"}
         onDownloadPdf={handleDownload}
         onCancelDian={handleCancelDian}
+        onValidateMinsalud={handleValidateMinsalud}
+        validatingMinsaludId={validatingMinsaludId}
         downloadingInvoiceId={downloadingInvoiceId}
         cancellingInvoiceId={cancellingInvoiceId}
         onOpenChange={(open) => {

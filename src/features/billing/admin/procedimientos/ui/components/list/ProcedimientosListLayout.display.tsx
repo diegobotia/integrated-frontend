@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useProcedimientosList } from "@/features/billing/admin/shared/hooks/useProcedimientosList";
 import { procedimientosService } from "@/features/billing/admin/shared/service/procedimientos.service";
@@ -27,6 +27,11 @@ export function ProcedimientosListLayoutDisplay() {
     entidad: "__all__",
   });
   const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    setPage(0);
+  }, [filters]);
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [tarifasDialogOpen, setTarifasDialogOpen] = useState(false);
   const [dialogMode, setDialogMode] = useState<"edit" | "detail">("edit");
@@ -38,9 +43,9 @@ export function ProcedimientosListLayoutDisplay() {
     router.push("/admin/procedimientos/nuevo");
   };
 
-  const handleToggleActivo = async (procedimientoId: string, activo: boolean) => {
+  const handleToggleActivo = async (procedimientoId: string, _activo: boolean) => {
     try {
-      await procedimientosService.toggleProcedimientoActivo(procedimientoId, activo);
+      await procedimientosService.toggleProcedimientoActivo(procedimientoId);
       listLogic.refetch();
     } catch (error) {
       console.error("Error toggling procedimiento activo:", error);

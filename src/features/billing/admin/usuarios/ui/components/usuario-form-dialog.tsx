@@ -22,9 +22,9 @@ import {
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
-  FormMessage,
+  Label,
 } from "@/components/ui";
+import { cn } from "@/shared/lib/utils";
 import { usuarioFormSchema, usuarioEditFormSchema } from "../../utils/validations/usuarios.schemas";
 import type { Usuario, Rol, UsuarioFormValues, UsuarioEditFormValues } from "../../types/usuarios.types";
 
@@ -37,6 +37,19 @@ type UsuarioFormDialogProps = {
   onSaved?: () => void;
   onSave?: (values: UsuarioFormValues | UsuarioEditFormValues, usuarioId?: string) => Promise<void>;
 };
+
+function fieldError(form: { formState: { isSubmitted: boolean; errors: Record<string, unknown> } }, name: string): string {
+  if (!form.formState.isSubmitted) return "";
+  return form.formState.errors[name] ? "border-yellow-500 bg-yellow-50/30" : "";
+}
+
+function fieldErrorByValue(form: { formState: { isSubmitted: boolean }; getValues: (name: string) => unknown }, name: string): string {
+  if (!form.formState.isSubmitted) return "";
+  const value = form.getValues(name);
+  if (typeof value === "string" && !value.trim()) return "border-yellow-500 bg-yellow-50/30";
+  if (value === undefined || value === null || value === "") return "border-yellow-500 bg-yellow-50/30";
+  return "";
+}
 
 export function UsuarioFormDialog({
   open,
@@ -69,7 +82,7 @@ export function UsuarioFormDialog({
           }
         : {
             name: usuario?.name ?? "",
-            role_id: usuario?.role_id ?? "",
+            role_id: usuario?.role?.id ?? "",
           },
   });
 
@@ -82,7 +95,7 @@ export function UsuarioFormDialog({
       if (mode === "edit" && usuario) {
         form.reset({
           name: usuario.name ?? "",
-          role_id: usuario.role_id,
+          role_id: usuario.role?.id ?? "",
         });
       } else if (mode === "create") {
         form.reset({
@@ -101,7 +114,39 @@ export function UsuarioFormDialog({
     }
   }, [open, mode, usuario]);
 
+  useEffect(() => {
+    if (!isMedico) {
+      form.clearErrors(["nombre", "apellido", "numDoc", "tipoDoc", "registro", "especialidad"]);
+    } else {
+      form.clearErrors("name");
+    }
+  }, [isMedico, form]);
+
   const handleSubmit = form.handleSubmit(async (values) => {
+    let hasErrors = false;
+
+    if (mode === "create") {
+      if (isMedico) {
+        if (!values.nombre?.trim()) { form.setError("nombre", { message: "Requerido" }); hasErrors = true; }
+        if (!values.apellido?.trim()) { form.setError("apellido", { message: "Requerido" }); hasErrors = true; }
+        if (!values.numDoc?.trim()) { form.setError("numDoc", { message: "Requerido" }); hasErrors = true; }
+        if (!values.tipoDoc) { form.setError("tipoDoc", { message: "Requerido" }); hasErrors = true; }
+      } else {
+        if (!values.name?.trim()) { form.setError("name", { message: "Requerido" }); hasErrors = true; }
+      }
+    }
+
+    if (hasErrors) {
+      setIsSaving(false);
+      return;
+    }
+
+    if (isMedico && mode === "create") {
+      const n = (values.nombre ?? "").trim();
+      const a = (values.apellido ?? "").trim();
+      values.name = `${n} ${a}`.trim();
+    }
+
     setIsSaving(true);
     try {
       await onSave?.(values, usuario?.id);
@@ -112,9 +157,10 @@ export function UsuarioFormDialog({
       );
       onSaved?.();
       onOpenChange(false);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error saving usuario:", error);
-      toast.error("No se pudo guardar el usuario");
+      const errorMessage = error?.message || "No se pudo guardar el usuario";
+      toast.error(errorMessage);
     } finally {
       setIsSaving(false);
     }
@@ -142,15 +188,15 @@ export function UsuarioFormDialog({
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <Label>Email</Label>
                     <FormControl>
                       <Input
                         placeholder="usuario@clinica.com"
                         type="email"
+                        className={cn(fieldError(form, "email"))}
                         {...field}
                       />
                     </FormControl>
-                    <FormMessage />
                   </FormItem>
                 )}
               />
@@ -161,13 +207,10 @@ export function UsuarioFormDialog({
               name="role_id"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Rol</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
+                  <Label>Rol</Label>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className={cn(fieldError(form, "role_id"))}>
                         <SelectValue placeholder="Selecciona un rol" />
                       </SelectTrigger>
                     </FormControl>
@@ -179,7 +222,6 @@ export function UsuarioFormDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -192,11 +234,14 @@ export function UsuarioFormDialog({
                     name="nombre"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Nombres</FormLabel>
+                        <Label>Nombres</Label>
                         <FormControl>
-                          <Input placeholder="Juan Carlos" {...field} />
+                          <Input
+                            placeholder="Juan Carlos"
+                            className={cn(fieldErrorByValue(form, "nombre"))}
+                            {...field}
+                          />
                         </FormControl>
-                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -205,11 +250,14 @@ export function UsuarioFormDialog({
                     name="apellido"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Apellidos</FormLabel>
+                        <Label>Apellidos</Label>
                         <FormControl>
-                          <Input placeholder="Pérez" {...field} />
+                          <Input
+                            placeholder="Pérez"
+                            className={cn(fieldErrorByValue(form, "apellido"))}
+                            {...field}
+                          />
                         </FormControl>
-                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -221,11 +269,11 @@ export function UsuarioFormDialog({
                     name="tipoDoc"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Tipo Doc.</FormLabel>
+                        <Label>Tipo Doc.</Label>
                         <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="CC" />
+                            <SelectTrigger className={cn(fieldErrorByValue(form, "tipoDoc"))}>
+                              <SelectValue placeholder="Selecciona" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -235,7 +283,6 @@ export function UsuarioFormDialog({
                             <SelectItem value="12">TI</SelectItem>
                           </SelectContent>
                         </Select>
-                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -244,11 +291,14 @@ export function UsuarioFormDialog({
                     name="numDoc"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>N° Documento</FormLabel>
+                        <Label>N° Documento</Label>
                         <FormControl>
-                          <Input placeholder="1234567890" {...field} />
+                          <Input
+                            placeholder="1234567890"
+                            className={cn(fieldErrorByValue(form, "numDoc"))}
+                            {...field}
+                          />
                         </FormControl>
-                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -260,11 +310,14 @@ export function UsuarioFormDialog({
                     name="registro"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Registro Médico</FormLabel>
+                        <Label>Registro Médico</Label>
                         <FormControl>
-                          <Input placeholder="RM-001" {...field} />
+                          <Input
+                            placeholder="RM-001"
+                            className={cn(fieldErrorByValue(form, "registro"))}
+                            {...field}
+                          />
                         </FormControl>
-                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -273,11 +326,14 @@ export function UsuarioFormDialog({
                     name="especialidad"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Especialidad</FormLabel>
+                        <Label>Especialidad</Label>
                         <FormControl>
-                          <Input placeholder="Fisiatria" {...field} />
+                          <Input
+                            placeholder="Fisiatria"
+                            className={cn(fieldErrorByValue(form, "especialidad"))}
+                            {...field}
+                          />
                         </FormControl>
-                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -289,11 +345,14 @@ export function UsuarioFormDialog({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nombre</FormLabel>
+                    <Label>Nombre</Label>
                     <FormControl>
-                      <Input placeholder="Juan Pérez" {...field} />
+              <Input
+                placeholder="Juan Pérez"
+                className={cn(fieldErrorByValue(form, "name"))}
+                {...field}
+              />
                     </FormControl>
-                    <FormMessage />
                   </FormItem>
                 )}
               />
@@ -305,18 +364,18 @@ export function UsuarioFormDialog({
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Contraseña Temporal</FormLabel>
+                    <Label>Contraseña Temporal</Label>
                     <FormControl>
                       <Input
                         placeholder="••••••••"
                         type="password"
+                        className={cn(fieldError(form, "password"))}
                         {...field}
                       />
                     </FormControl>
                     <p className="text-xs text-muted-foreground mt-1">
                       El usuario deberá cambiar esta contraseña al primer ingreso.
                     </p>
-                    <FormMessage />
                   </FormItem>
                 )}
               />

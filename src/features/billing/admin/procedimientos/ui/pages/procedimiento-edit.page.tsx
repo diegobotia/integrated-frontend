@@ -68,6 +68,7 @@ export function ProcedimientoEditPage({ procedimientoId }: ProcedimientoEditPage
         nombre_interno: formData.detallesProcedimientoData.nombreInterno || "",
         detalle: formData.detallesProcedimientoData.detalles || "",
         tiene_sesiones: formData.detallesProcedimientoData.tieneSesiones,
+        requiere_consentimiento: formData.detallesProcedimientoData.requiereConsentimiento,
         cod_servicio: formData.clasificacionNormativaData.cod_servicio || "",
         cups: formData.clasificacionNormativaData.cupsSeleccionado?.cups
           ? String(formData.clasificacionNormativaData.cupsSeleccionado.cups)

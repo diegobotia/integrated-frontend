@@ -35,6 +35,7 @@ export function ReuseAccountSection({
     : 0;
 
   useEffect(() => {
+    if (!entidad || !procedimiento) return;
     if (initializedRef.current) return;
     initializedRef.current = true;
 
@@ -44,7 +45,8 @@ export function ReuseAccountSection({
     onChange("valorCopago", null);
     onChange("tieneSoporteFisico", false);
     onChange("tieneSoporte", true);
-    onChange("tieneConsentimiento", true);
+    onChange("tieneConsentimiento", false);
+    onChange("requiereConsentimiento", true);
 
     if (entidad) {
       onChange("entidad", entidad.id);

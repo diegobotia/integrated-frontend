@@ -31,6 +31,7 @@ const DetallesProcedimientoSchema = z.object({
     .min(1, "Detalles son requeridos")
     .min(10, "Detalles deben tener al menos 10 caracteres"),
   tieneSesiones: z.boolean(),
+  requiereConsentimiento: z.boolean(),
 });
 
 // Step 2: Tarifas por Entidad
