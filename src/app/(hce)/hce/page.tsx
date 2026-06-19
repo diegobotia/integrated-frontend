@@ -67,7 +67,7 @@ export default function HomePage() {
     try {
       const token = tokenStorage.get()
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/api/historias/${id}/pdf`,
+        `${process.env.NEXT_PUBLIC_HCE_API_URL || 'http://localhost:8080'}/api/historias/${id}/pdf`,
         { headers: { 'Authorization': `Bearer ${token}` } }
       )
       if (!response.ok) throw new Error()

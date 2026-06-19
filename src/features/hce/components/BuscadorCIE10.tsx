@@ -14,7 +14,7 @@ interface Props {
   onSelect: (codigo: string, descripcion: string) => void
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+const API_URL = process.env.NEXT_PUBLIC_HCE_API_URL || 'http://localhost:8080'
 
 export function BuscadorCIE10({ codigoValue, descripcionValue, onSelect }: Props) {
   const [query, setQuery] = useState('')

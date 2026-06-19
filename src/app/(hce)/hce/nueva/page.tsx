@@ -347,7 +347,7 @@ function NuevaHistoriaContent() {
         for (const constancia of (control.constancias || []).filter(c => c.tipo && c.detalle)) {
           try {
             await axios.post(
-              `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/api/constancias`,
+              `${process.env.NEXT_PUBLIC_HCE_API_URL || 'http://localhost:8080'}/api/constancias`,
               { controlId: savedControlId, tipo: constancia.tipo, fecha: constancia.fecha,
                 hora: constancia.hora, dias: constancia.dias || null,
                 prorroga: constancia.prorroga, detalle: constancia.detalle },
