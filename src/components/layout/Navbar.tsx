@@ -16,7 +16,6 @@ import {
   Rows3,
   Users,
   Activity,
-  ShieldCheck,
   Calendar,
   ChevronDown,
 } from "lucide-react";
@@ -64,7 +63,6 @@ const NAV_GROUPS: Record<string, NavTab[]> = {
     { title: "Procedimientos", url: "/admin/procedimientos", icon: FileText },
     { title: "Usuarios", url: "/admin/usuarios", icon: Users },
     { title: "Entidades", url: "/admin/entidades", icon: Building2 },
-    { title: "Admin Médicos", url: "/hce/admin", icon: ShieldCheck },
     { title: "Horarios Doctores", url: "/appointments/admin/schedules", icon: Calendar },
     { title: "PQRS", url: "/appointments/admin/pqrs-history", icon: FileText },
   ],
@@ -111,7 +109,7 @@ export function Navbar() {
   const pathname = usePathname() ?? "";
   const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
 
-  const { logout, role, isRoleLoading, name, sedeName, isAuthenticated } = useAuth();
+  const { logout, role, isRoleLoading, name, sedeBarrio, isAuthenticated } = useAuth();
   const displayName = name?.trim() || "Usuario";
   const initials = displayName
     .split(" ")
@@ -280,10 +278,10 @@ export function Navbar() {
                       {roleLabel}
                     </p>
                   )}
-                  {sedeName && (
+                  {sedeBarrio && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                       <MapPin className="h-3 w-3" />
-                      {sedeName}
+                      Sede: {sedeBarrio}
                     </p>
                   )}
                 </div>

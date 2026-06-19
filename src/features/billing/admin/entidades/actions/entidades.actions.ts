@@ -8,6 +8,7 @@ export async function createEntidadAction(params: {
   razon_social: string;
   id_tipo_usuario?: string;
   cod_responsabilidad_tributaria?: string;
+  tipo_facturacion: "POR_SESION" | "ACUMULADO";
   cod_municipio?: string;
   cod_zona_territorial?: string;
   detalle?: string;
@@ -57,6 +58,7 @@ export async function createEntidadAction(params: {
       razon_social: razonSocial,
       id_tipo_usuario: params.id_tipo_usuario,
       cod_responsabilidad_tributaria: params.cod_responsabilidad_tributaria,
+      tipo_facturacion: params.tipo_facturacion,
       id_direccion: direccionId,
       id_contacto: contactoId,
     });
@@ -75,6 +77,7 @@ export async function updateEntidadAction(params: {
   razon_social?: string;
   id_tipo_usuario?: string;
   cod_responsabilidad_tributaria?: string;
+  tipo_facturacion?: "POR_SESION" | "ACUMULADO";
   // Dirección
   id_direccion?: string | null;
   cod_municipio?: string;
@@ -133,6 +136,7 @@ export async function updateEntidadAction(params: {
       razon_social: params.razon_social?.trim(),
       id_tipo_usuario: params.id_tipo_usuario,
       cod_responsabilidad_tributaria: params.cod_responsabilidad_tributaria,
+      tipo_facturacion: params.tipo_facturacion,
       id_direccion: direccionId,
       id_contacto: contactoId,
     });

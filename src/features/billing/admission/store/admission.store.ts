@@ -54,6 +54,9 @@ const createInitialState = (): AdmissionContextState => ({
   selectedMedicalAccountId: null,
   accountDecision: null,
   accountLookupStatus: "idle",
+  appointments: [],
+  selectedAppointmentId: null,
+  appointmentDecision: null,
 });
 
 /* =========================
@@ -151,6 +154,24 @@ function applyAction(
         accountLookupStatus: action.payload,
       };
 
+    case "SET_APPOINTMENTS":
+      return {
+        ...state,
+        appointments: action.payload,
+      };
+
+    case "SET_SELECTED_APPOINTMENT_ID":
+      return {
+        ...state,
+        selectedAppointmentId: action.payload,
+      };
+
+    case "SET_APPOINTMENT_DECISION":
+      return {
+        ...state,
+        appointmentDecision: action.payload,
+      };
+
     /* Flow control */
     case "SET_STEP":
       return {
@@ -199,6 +220,9 @@ type AdmissionStore = AdmissionContextState & {
   setSelectedMedicalAccountId: (accountId: string | null) => void;
   setAccountDecision: (decision: AdmissionContextState["accountDecision"]) => void;
   setAccountLookupStatus: (status: AdmissionContextState["accountLookupStatus"]) => void;
+  setAppointments: (appointments: AdmissionContextState["appointments"]) => void;
+  setSelectedAppointmentId: (appointmentId: string | null) => void;
+  setAppointmentDecision: (decision: AdmissionContextState["appointmentDecision"]) => void;
 
   reset: () => void;
   dispatch: (action: AdmissionAction) => void;
@@ -273,6 +297,24 @@ export const useAdmissionStore = create<AdmissionStore>()(
           payload: status,
         }),
 
+      setAppointments: (appointments) =>
+        get().dispatch({
+          type: "SET_APPOINTMENTS",
+          payload: appointments,
+        }),
+
+      setSelectedAppointmentId: (appointmentId) =>
+        get().dispatch({
+          type: "SET_SELECTED_APPOINTMENT_ID",
+          payload: appointmentId,
+        }),
+
+      setAppointmentDecision: (decision) =>
+        get().dispatch({
+          type: "SET_APPOINTMENT_DECISION",
+          payload: decision,
+        }),
+
       /* reset limpio */
       reset: () => {
         useAdmissionStore.persist.clearStorage();
@@ -325,6 +367,9 @@ export const useAdmissionStore = create<AdmissionStore>()(
 
         return {
           formData: state.formData,
+          selectedAppointmentId: state.selectedAppointmentId,
+          accountDecision: state.accountDecision,
+          selectedMedicalAccountId: state.selectedMedicalAccountId,
         };
       },
 

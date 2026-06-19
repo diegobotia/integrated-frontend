@@ -53,6 +53,7 @@ export default function LoginPage() {
     role,
     isRoleLoading,
     passwordChangeRequired,
+    refreshSede,
   } = useAuth();
 
   const [loginPhase, setLoginPhase] = useState<"idle" | "authenticated" | "selectingSede">("idle");
@@ -112,7 +113,8 @@ export default function LoginPage() {
         }
 
         if (sedeList.length === 1) {
-          sedeStorage.set(String(sedeList[0].id), sedeList[0].nombre);
+          sedeStorage.set(String(sedeList[0].id), sedeList[0].nombre, sedeList[0].direccion.barrio);
+          refreshSede();
           redirectToApp();
           return;
         }
@@ -136,7 +138,8 @@ export default function LoginPage() {
   const handleSedeConfirm = () => {
     if (!selectedSede) return;
     const sede = sedes.find((s) => String(s.id) === selectedSede);
-    sedeStorage.set(selectedSede, sede?.nombre ?? "");
+    sedeStorage.set(selectedSede, sede?.nombre ?? "", sede?.direccion.barrio ?? "");
+    refreshSede();
     redirectToApp();
   };
 

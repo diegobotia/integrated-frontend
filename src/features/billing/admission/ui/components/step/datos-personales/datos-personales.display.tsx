@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { useDatosPersonalesLogic } from "@/features/billing/admission/hooks/step/datos-personales/useDatosPersonalesLogic";
 import { useAdmissionStore } from "@/features/billing/admission/store/admission.store";
 import { PersonalDataSection } from "./datos-personales.section";
+import { Badge } from "@/components/ui";
 
 type StepDatosPersonalesProps = {
   validationErrors?: string[];
@@ -15,17 +15,13 @@ type StepDatosPersonalesProps = {
  */
 export function StepDatosPersonales({ validationErrors = [] }: StepDatosPersonalesProps) {
   const logica = useDatosPersonalesLogic();
-  const [isEditing, setIsEditing] = useState(false);
-  
-  // Get estadoBusqueda from store to detect if patient was found
-  const estadoBusqueda = useAdmissionStore((s) => s.formData.estadoBusqueda);
-  
-  // Auto-lock fields if patient was found
-  useEffect(() => {
-    if (estadoBusqueda === "found") {
-      setIsEditing(true);
-    }
-  }, [estadoBusqueda]);
+
+  const selectedAppointmentId = useAdmissionStore((s) => s.selectedAppointmentId);
+  const appointments = useAdmissionStore((s) => s.appointments);
+
+  const selectedAppointment = selectedAppointmentId
+    ? appointments.find((a) => a.id === selectedAppointmentId)
+    : null;
 
   const parseFecha = (fechaStr: string | undefined): Date | undefined => {
     if (!fechaStr) return undefined;
@@ -50,19 +46,29 @@ export function StepDatosPersonales({ validationErrors = [] }: StepDatosPersonal
 
   return (
     <div className="flex h-full w-full min-h-0 items-start justify-center">
-      <PersonalDataSection
-        data={logica.personalData}
-        onChange={logica.updateField}
-        setAcompañante={logica.setAcompañante}
-        selectContactoExistente={logica.selectContactoExistente}
-        fechaNacimiento={currentFecha}
-        onFechaNacimientoChange={handleFechaNacimientoChange}
-        locked={isEditing}
-        onToggleEdit={() => setIsEditing((prev) => !prev)}
-        validationErrors={validationErrors}
-        constants={logica.options}
-        contactosPrevios={logica.contactosPrevios}
-      />
+      <div className="flex h-full w-full flex-col gap-2">
+        {selectedAppointment ? (
+          <div className="flex items-center gap-2 px-1 pt-1">
+            <span className="text-xs text-slate-500">Cita seleccionada:</span>
+            <Badge className="rounded-md !font-mono text-[0.7rem]" variant="outline">
+              {selectedAppointment.doctor_name}
+              {selectedAppointment.specialty ? ` · ${selectedAppointment.specialty}` : ""}
+            </Badge>
+          </div>
+        ) : null}
+        <PersonalDataSection
+          data={logica.personalData}
+          onChange={logica.updateField}
+          setAcompañante={logica.setAcompañante}
+          selectContactoExistente={logica.selectContactoExistente}
+          fechaNacimiento={currentFecha}
+          onFechaNacimientoChange={handleFechaNacimientoChange}
+          locked={false}
+          validationErrors={validationErrors}
+          constants={logica.options}
+          contactosPrevios={logica.contactosPrevios}
+        />
+      </div>
     </div>
   );
 }

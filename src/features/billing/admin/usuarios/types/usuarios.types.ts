@@ -20,6 +20,12 @@ export type UsuarioFormValues = {
   name: string;
   role_id: string;
   password: string;
+  nombre?: string;
+  apellido?: string;
+  numDoc?: string;
+  tipoDoc?: string;
+  registro?: string;
+  especialidad?: string;
 };
 
 export type UsuarioEditFormValues = {

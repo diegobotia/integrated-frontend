@@ -17,6 +17,7 @@ export const ENDPOINTS = {
   },
   invoices: {
     emitir: "/api/v1/facturas",
+    recaudo: "/api/v1/facturas/recaudo",
     pdf: (numeroFactura: string) => `/api/v1/facturas/${numeroFactura}/pdf`,
   },
   admissions: {

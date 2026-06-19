@@ -33,6 +33,7 @@ export function EntidadCreatePage() {
       razon_social: "",
       id_tipo_usuario: "",
       cod_responsabilidad_tributaria: "",
+      tipo_facturacion: "ACUMULADO" as "POR_SESION" | "ACUMULADO",
       cod_departamento: "",
       cod_municipio: "",
       cod_zona_territorial: "",
@@ -52,6 +53,7 @@ export function EntidadCreatePage() {
         razon_social: values.razon_social || "",
         id_tipo_usuario: values.id_tipo_usuario || undefined,
         cod_responsabilidad_tributaria: values.cod_responsabilidad_tributaria || undefined,
+        tipo_facturacion: values.tipo_facturacion as "POR_SESION" | "ACUMULADO",
         cod_municipio: values.cod_municipio || undefined,
         cod_zona_territorial: values.cod_zona_territorial || undefined,
         detalle: values.detalle || undefined,
@@ -66,6 +68,7 @@ export function EntidadCreatePage() {
         razon_social: cleanedValues.razon_social,
         id_tipo_usuario: cleanedValues.id_tipo_usuario,
         cod_responsabilidad_tributaria: cleanedValues.cod_responsabilidad_tributaria,
+        tipo_facturacion: cleanedValues.tipo_facturacion!,
         cod_municipio: cleanedValues.cod_municipio,
         cod_zona_territorial: cleanedValues.cod_zona_territorial,
         detalle: cleanedValues.detalle,
@@ -78,7 +81,7 @@ export function EntidadCreatePage() {
       router.push("/admin/entidades");
     } catch (error: any) {
       console.error("Error creating entidad:", error);
-      toast.error(error?.message || "No se pudo crear la entidad");
+      toast.error("No se pudo crear la entidad");
     } finally {
       setIsSaving(false);
     }

@@ -1,20 +1,25 @@
 import type {
   AdmissionFormData,
+  AppointmentSummary,
   MedicalAccount,
 } from "@/features/billing/admission/types/admission-context.types";
 import { supabase } from "@/shared/lib/supabase/client";
+import { apiClient } from "@/shared/services/httpClient";
+import { ENDPOINTS } from "@/shared/lib/api/config";
 import { PacienteFull } from "@/shared/types/medicalAttention";
 
 export interface AdmissionSubmitResponse {
   admissionId: string;
   status: string;
   createdAt: string;
+  invoiceError?: string;
 }
 
 export type AdmissionSubmitRequest = {
   formData: AdmissionFormData;
   selectedMedicalAccountId?: string | null;
   accountDecision?: "reuse" | "new" | null;
+  selectedAppointmentId?: string | null;
 };
 
 type AuthorizationRecord = {
@@ -27,6 +32,8 @@ type PatientRefRecord = {
   id_contacto: string | null;
   id_direccion: string | null;
 };
+
+
 
 export type MedicalAccountForReuse = {
   entidad: { id: string; razon_social: string } | null;
@@ -58,6 +65,59 @@ export type ContactoPacienteOption = {
 const MEDICAL_ACCOUNT_STATUS_OPEN = "abierta" as const;
 const MEDICAL_ACCOUNT_STATUS_CLOSED = "cerrada" as const;
 
+async function getEntityTipoFacturacion(entityId: string): Promise<"POR_SESION" | "ACUMULADO"> {
+  const { data, error } = await supabase
+    .schema("core")
+    .from("entidades")
+    .select("tipo_facturacion")
+    .eq("id", entityId)
+    .single();
+
+  if (error || !data) {
+    return "ACUMULADO";
+  }
+
+  return data.tipo_facturacion as "POR_SESION" | "ACUMULADO";
+}
+
+async function emitirFactura(params: {
+  cuentaMedicaId: string;
+  codMedioPago: number;
+  idBanco: string | null;
+  referencia: string | null;
+  valor: number | null;
+  urlComprobante: string | null;
+  nota: string;
+  esRecaudo: boolean;
+}): Promise<string | null> {
+  const endpoint = params.esRecaudo
+    ? ENDPOINTS.invoices.recaudo
+    : ENDPOINTS.invoices.emitir;
+
+  const payload = {
+    cuentaMedicaId: params.cuentaMedicaId,
+    pago: {
+      codMedioPago: params.codMedioPago,
+      idBanco: params.idBanco,
+      referencia: params.referencia,
+      valor: params.valor,
+      urlComprobante: params.urlComprobante,
+    },
+    nota: params.nota,
+  };
+
+  try {
+    await apiClient(endpoint, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return null;
+  } catch (err: any) {
+    const message = err?.message || "Error desconocido";
+    return message;
+  }
+}
+
 const createUuid = (): string => {
   if (globalThis.crypto?.randomUUID) {
     return globalThis.crypto.randomUUID();
@@ -87,11 +147,31 @@ async function getPatientReferences(patientId: string): Promise<PatientRefRecord
     .maybeSingle();
 
   if (error) {
-    console.error("Error fetching patient references:", error);
     return null;
   }
 
   return data as PatientRefRecord | null;
+}
+
+async function linkAppointmentToAdmission(params: {
+  appointmentId: string;
+  admissionId: string;
+  linkedBy: string;
+  notes?: string | null;
+}) {
+  const { error } = await supabase
+    .schema("core")
+    .from("appointment_admissions")
+    .insert({
+      appointment_id: params.appointmentId,
+      admission_id: params.admissionId,
+      linked_by: params.linkedBy,
+      notes: params.notes ?? null,
+    });
+
+  if (error) {
+    throw new Error("No se pudo vincular la cita con la admisión.");
+  }
 }
 
 async function createContacto(email: string, telefono: string): Promise<string> {
@@ -337,7 +417,7 @@ async function createMedicalAccount(
   sedeId: string | null,
 ): Promise<string> {
   const { data, error } = await supabase
-    .schema("facturacion")
+    .schema("core")
     .from("cuentas_medicas")
     .insert({
       id_paciente: patientId,
@@ -364,7 +444,7 @@ async function createConceptoRecaudo(
   valor: number | null,
 ): Promise<string> {
   const { data, error } = await supabase
-    .schema("facturacion")
+    .schema("core")
     .from("conceptos_recaudo")
     .insert({
       id: createUuid(),
@@ -446,7 +526,7 @@ async function createAccountItem(
   valorUnitario: number | null,
 ) {
   const { error } = await supabase
-    .schema("facturacion")
+    .schema("core")
     .from("item_cuenta_medica")
     .insert({
       id_procedimiento: idProcedimiento,
@@ -487,7 +567,7 @@ async function updateAuthorizationUsage(
 
 async function closeMedicalAccount(accountId: string) {
   const { error } = await supabase
-    .schema("facturacion")
+    .schema("core")
     .from("cuentas_medicas")
     .update({ estado: MEDICAL_ACCOUNT_STATUS_CLOSED })
     .eq("id", accountId);
@@ -542,16 +622,46 @@ export const admissionService = {
       .eq("cod_tipo_identificacion", tipo_identificacion);
 
     if (error) {
-      console.error(
-        "Error fetching patient by document and tipo_identificacion:",
-        {
-          admisionError: error,
-        },
-      );
       return [];
     }
 
     return data;
+  },
+
+  async getEntityTipoFacturacion(entityId: string): Promise<"POR_SESION" | "ACUMULADO"> {
+    return getEntityTipoFacturacion(entityId);
+  },
+
+  async getConfirmedAppointmentsByPatientId(params: {
+    patientId: string;
+    sedeId?: string | null;
+  }): Promise<AppointmentSummary[]> {
+    const { patientId, sedeId } = params;
+    const sedeFilter = sedeId ? Number(sedeId) : null;
+
+    const { data, error } = await supabase
+      .schema("appointments")
+      .rpc("get_confirmed_appointments_by_patient", {
+        p_patient_id: patientId,
+        p_sede_id: sedeFilter ?? null,
+      });
+
+    if (error) {
+      return [];
+    }
+
+    return (data ?? []).map((row: any) => ({
+      id: row.id,
+      patient_id: row.patient_id,
+      appointment_date: row.appointment_date,
+      appointment_time: row.appointment_time,
+      appointment_type: row.appointment_type,
+      specialty: row.specialty ?? null,
+      doctor_id: row.doctor_id,
+      doctor_name: row.doctor_name ?? row.doctor_id,
+      sede_id: row.sede_id,
+      status: row.status,
+    }));
   },
 
   async getOpenMedicalAccounts(params: {
@@ -570,7 +680,6 @@ export const admissionService = {
     });
 
     if (error) {
-      console.error("Error fetching open medical accounts:", error);
       return [];
     }
 
@@ -624,7 +733,6 @@ export const admissionService = {
       .eq("entidad", entidadId);
 
     if (error) {
-      console.error("Error fetching tarifas por entidad:", error);
       return [];
     }
 
@@ -643,11 +751,39 @@ export const admissionService = {
       });
 
     if (error) {
-      console.error("Error fetching medical account for reuse:", error);
-      return null;
+      throw new Error("No se pudo cargar la cuenta médica.");
     }
 
-    return data as MedicalAccountForReuse;
+    const result = Array.isArray(data) ? data[0] : data;
+    return (result as MedicalAccountForReuse) ?? null;
+  },
+
+  async getBancos(): Promise<{ id: string; nombre: string }[]> {
+    const { data, error } = await supabase
+      .schema("facturacion")
+      .from("bancos")
+      .select("id, nombre")
+      .order("nombre", { ascending: true });
+
+    if (error) {
+      return [];
+    }
+
+    return (data ?? []) as { id: string; nombre: string }[];
+  },
+
+  async getMediosPago(): Promise<{ cod: number; medio: string }[]> {
+    const { data, error } = await supabase
+      .schema("facturacion")
+      .from("medios_pago")
+      .select("cod, medio")
+      .order("cod", { ascending: true });
+
+    if (error) {
+      return [];
+    }
+
+    return (data ?? []) as { cod: number; medio: string }[];
   },
 
   async getCategoriasRips(): Promise<any[]> {
@@ -657,9 +793,6 @@ export const admissionService = {
       .select("*");
 
     if (error) {
-      console.error("Error fetching categorias rips:", {
-        admisionError: error,
-      });
       return [];
     }
 
@@ -689,7 +822,6 @@ export const admissionService = {
       .eq("id_paciente", patientId);
 
     if (error) {
-      console.error("Error fetching contactos de paciente:", error);
       return [];
     }
 
@@ -731,6 +863,7 @@ export const admissionService = {
     formData,
     selectedMedicalAccountId,
     accountDecision,
+    selectedAppointmentId,
   }: AdmissionSubmitRequest): Promise<AdmissionSubmitResponse> {
     const requisitos = formData.formularioPacienteRequisitosMedicosData;
 
@@ -763,8 +896,7 @@ export const admissionService = {
           authorizationId,
           recaudoId,
           openedBy,
-          // Entidad con sesiones → abierta para reutilizar. Particular o sin sesiones → cerrada.
-          !requisitos.esParticular && requisitos.tieneSesiones
+          await getEntityTipoFacturacion(entidadId) === "ACUMULADO" && requisitos.tieneSesiones
             ? MEDICAL_ACCOUNT_STATUS_OPEN
             : MEDICAL_ACCOUNT_STATUS_CLOSED,
           sedeId,
@@ -794,6 +926,14 @@ export const admissionService = {
       openedBy,
       idContactoPaciente,
     );
+
+    if (selectedAppointmentId) {
+      await linkAppointmentToAdmission({
+        appointmentId: selectedAppointmentId,
+        admissionId,
+        linkedBy: openedBy,
+      });
+    }
 
     const cantidad = requisitos.tieneSesiones
       ? requisitos.sesionesAUtilizar || 1
@@ -825,10 +965,37 @@ export const admissionService = {
       }
     }
 
+    const isParticular = requisitos.esParticular;
+    const tieneCopago = requisitos.tipoRecaudo && requisitos.tipoRecaudo !== "05";
+    const metodoPago = formData.formularioRecaudoData.metodoPago;
+    let invoiceError: string | undefined;
+
+    if ((isParticular || tieneCopago) && metodoPago) {
+      const monto = isParticular
+        ? requisitos.valorUnitarioProcedimiento * (requisitos.sesionesAUtilizar || 1)
+        : requisitos.valorCopago;
+
+      const err = await emitirFactura({
+        cuentaMedicaId: medicalAccountId,
+        codMedioPago: Number(metodoPago),
+        idBanco: formData.formularioRecaudoData.bancoNombre || null,
+        referencia: formData.formularioRecaudoData.codigoTransferencia || null,
+        valor: monto,
+        urlComprobante: formData.formularioRecaudoData.urlComprobante || null,
+        nota: isParticular ? "Admisión particular" : "Recaudo copago",
+        esRecaudo: !isParticular,
+      });
+
+      if (err) {
+        invoiceError = err;
+      }
+    }
+
     return {
       admissionId,
       status: "ok",
       createdAt: new Date().toISOString(),
+      ...(invoiceError && { invoiceError }),
     };
   },
 };
