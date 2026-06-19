@@ -212,42 +212,44 @@ export function WacomSignaturePad({
         <span className="text-[0.7rem] font-medium uppercase tracking-[0.14em] text-slate-500">
           {label}
         </span>
-        <Card className="border-emerald-200/80 bg-emerald-50/40 p-3 w-full">
-          <div className="flex items-center gap-3 w-full">
-            <div className="relative h-16 w-full rounded border border-slate-200 bg-white overflow-hidden">
+        <div className="w-full">
+          <div className="flex gap-3 w-full">
+            <div className="relative w-[640px] max-w-full rounded-lg border border-emerald-200 bg-white overflow-hidden aspect-[1.6] mx-auto flex items-center justify-center">
               <img
                 src={value.dataUrl}
                 alt="Vista previa de firma"
-                className="h-full w-full object-contain p-1"
+                className="h-full w-full object-contain p-2"
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-col gap-1.5">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    onClear();
-                    setCaptureStarted(false);
-                  }}
-                  className="h-8 text-[0.75rem] border-slate-200 text-slate-600 hover:bg-primary"
-                >
-                  <RefreshCw className="h-3 w-3 mr-1" />
-                  Re-firmar
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={handleClear}
-                  className="h-8 text-[0.75rem] text-red-500 border border-red-300 hover:text-red-600 hover:bg-red-50"
-                >
-                  <X className="h-3 w-3 mr-1" />
-                  Eliminar
-                </Button>
+              <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-emerald-500 px-2.5 py-1 text-[0.68rem] font-medium text-white shadow-sm">
+                <Check className="h-3.5 w-3.5" />
+                Firma Confirmada
               </div>
             </div>
+            <div className="flex flex-col justify-start gap-1.5">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  onClear();
+                  setCaptureStarted(false);
+                }}
+                className="h-8 text-[0.7rem] border-slate-200 text-slate-600 hover:bg-zinc-100"
+              >
+                <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                Re-firmar
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleClear}
+                className="h-8 text-[0.7rem] text-red-500 border border-red-200 hover:text-red-600 hover:bg-red-50"
+              >
+                <X className="h-3.5 w-3.5 mr-1" />
+                Eliminar
+              </Button>
+            </div>
           </div>
-        </Card>
+        </div>
       </div>
     );
   }
@@ -285,7 +287,7 @@ export function WacomSignaturePad({
       <span className="text-[0.7rem] font-medium uppercase tracking-[0.14em] text-slate-500">
         {label}
       </span>
-      <Card className="border-slate-200/80 bg-white p-3 w-full">
+      <div className="w-full">
         <div className="flex gap-3 w-full">
           <div className="relative w-[640px] max-w-full rounded-lg border border-slate-200 bg-white overflow-hidden aspect-[1.6] mx-auto">
             <canvas
@@ -355,7 +357,7 @@ export function WacomSignaturePad({
             Modo simulaci&oacute;n &mdash; dibuje su firma con el mouse
           </p>
         )}
-      </Card>
+      </div>
     </div>
   );
 }

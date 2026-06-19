@@ -20,8 +20,6 @@ import {
 import { FilePickerCard } from "../../FilePickerCard";
 import { getEntidadLabel } from "@/shared/lib/utils/entidad";
 import { admissionService, dataUrlToFile, jsonToFile } from "@/shared/services/admissionService";
-import { WacomSignaturePad } from "@/components/shared/wacom/WacomSignaturePad";
-import type { SignaturePadData } from "@/components/shared/wacom/WacomSignaturePad";
 import type { FormularioPacienteRequisitosMedicosData } from "../../../../types/form.types";
 import { useEffect, useMemo, useRef } from "react";
 import type { MouseEvent } from "react";
@@ -72,35 +70,7 @@ export function MedicalRequirementsSection({
   const patientData = useAdmissionStore((s) => s.formData.formularioPacienteData);
   const patientIdEntidad = patientData?.idEntidad;
 
-  const firmaBase64 = useAdmissionStore((s) => s.formData.firmaBase64);
-  const firmaPoints = useAdmissionStore((s) => s.formData.firmaPoints);
-  const setFirmaIds = useAdmissionStore((s) => s.setFirmaIds);
 
-  const signatureValue: SignaturePadData | null =
-    firmaBase64 && firmaPoints
-      ? { dataUrl: firmaBase64, points: firmaPoints }
-      : null;
-
-  const handleSaveSignature = async (data: SignaturePadData) => {
-    const pngFile = dataUrlToFile(data.dataUrl, "firma.png");
-    const bioFile = jsonToFile(data.points, "biometria.json");
-    const [firmaId, bioId] = await Promise.all([
-      admissionService.uploadFile("firmas_asistencia", pngFile),
-      admissionService.uploadFile("biometria_firmas", bioFile),
-    ]);
-    setFirmaIds({
-      firmaBase64: data.dataUrl,
-      firmaPoints: data.points,
-      firmaAsistenciaArchivoId: firmaId,
-      firmaAsistenciaBiometriaId: bioId,
-    });
-    onChange("tieneConsentimiento", true);
-  };
-
-  const handleClearSignature = () => {
-    setFirmaIds(null);
-    onChange("tieneConsentimiento", false);
-  };
 
   const filteredEntityOptions = useMemo(() => {
     const filtered = entityOptions.filter((e) => e.razon_social?.toLowerCase() !== "particular");
@@ -662,24 +632,7 @@ export function MedicalRequirementsSection({
           </>
         ) : null}
 
-        {showConsentField && (
-          <div className="flex flex-col gap-3">
-            <div className="rounded-lg border border-sky-100 bg-sky-50/40 p-3 text-[0.76rem] text-slate-600 leading-relaxed">
-              <span className="font-semibold text-slate-900 block mb-1">Autorización y Consentimiento:</span>
-              {isReuse ? (
-                "Al firmar, el paciente autoriza la continuación de su tratamiento y el registro de la nueva sesión de atención en la cuenta médica existente."
-              ) : (
-                "Al firmar, el paciente declara que ha sido informado sobre el procedimiento, sus riesgos/beneficios, y otorga su consentimiento informado para la realización de la atención médica."
-              )}
-            </div>
-            <WacomSignaturePad
-              onSave={handleSaveSignature}
-              onClear={handleClearSignature}
-              value={signatureValue}
-              label="Firma del paciente"
-            />
-          </div>
-        )}
+
       </CardContent>
     </Card>
   );

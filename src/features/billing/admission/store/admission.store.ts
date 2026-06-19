@@ -19,7 +19,7 @@ import {
 import type { SignaturePoint } from "@/shared/hooks/useWacomTablet";
 import { getZodStepValidationErrors } from "../utils/validations/admission.validations";
 
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = 6;
 
 /* =========================
    FORM DATA HELPERS

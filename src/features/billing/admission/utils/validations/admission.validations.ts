@@ -135,13 +135,6 @@ export const Step2Schema = z
       });
     }
 
-    if ((data.esTerapias || data.requiereConsentimiento) && !data.tieneConsentimiento) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["tieneConsentimiento"],
-        message: "Requerido",
-      });
-    }
 
     if (data.tieneSesiones) {
       if (!data.esParticular) {
@@ -164,9 +157,28 @@ export const Step2Schema = z
     }
   });
 
-// ── Step 3: Recaudo ─────────────────────────────────────────────────────────
+// ── Step 3: Firma ───────────────────────────────────────────────────────────
 
 export const Step3Schema = z
+  .object({
+    tieneConsentimiento: z.boolean(),
+    esTerapias: z.boolean(),
+    requiereConsentimiento: z.boolean(),
+    isReuse: z.boolean(),
+  })
+  .superRefine((data, ctx) => {
+    if ((data.esTerapias || data.requiereConsentimiento || data.isReuse) && !data.tieneConsentimiento) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["tieneConsentimiento"],
+        message: "Requerido",
+      });
+    }
+  });
+
+// ── Step 4: Recaudo ─────────────────────────────────────────────────────────
+
+export const Step4Schema = z
   .object({
     metodoPago: z.string().min(1, "Requerido"),
     bancoNombre: z.string().optional().default(""),
@@ -204,6 +216,7 @@ export const Step3Schema = z
 export function getZodStepValidationErrors(
   step: number,
   formData: any,
+  isReuse?: boolean,
 ): string[] {
   let result;
 
@@ -215,7 +228,15 @@ export function getZodStepValidationErrors(
       result = Step2Schema.safeParse(formData.formularioPacienteRequisitosMedicosData);
       break;
     case 3:
-      result = Step3Schema.safeParse(formData.formularioRecaudoData);
+      result = Step3Schema.safeParse({
+        tieneConsentimiento: formData.formularioPacienteRequisitosMedicosData.tieneConsentimiento,
+        esTerapias: formData.formularioPacienteRequisitosMedicosData.esTerapias,
+        requiereConsentimiento: formData.formularioPacienteRequisitosMedicosData.requiereConsentimiento,
+        isReuse: !!isReuse,
+      });
+      break;
+    case 4:
+      result = Step4Schema.safeParse(formData.formularioRecaudoData);
       break;
     default:
       return [];
