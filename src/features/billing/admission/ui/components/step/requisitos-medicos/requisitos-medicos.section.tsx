@@ -21,7 +21,7 @@ import { FilePickerCard } from "../../FilePickerCard";
 import { getEntidadLabel } from "@/shared/lib/utils/entidad";
 import { admissionService } from "@/shared/services/admissionService";
 import type { FormularioPacienteRequisitosMedicosData } from "../../../../types/form.types";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import type { MouseEvent } from "react";
 
 type MedicalRequirementsSectionProps = {
@@ -81,10 +81,12 @@ export function MedicalRequirementsSection({
     return filtered;
   }, [entityOptions, patientIdEntidad]);
 
+  const uploadedFiles = useAdmissionStore((s) => s.uploadedFiles);
+  const setUploadedFile = useAdmissionStore((s) => s.setUploadedFile);
   const tarifasEntityData = medicalVariables.tarifasPorEntidad.data ?? [];
 
-  const authFileRef = useRef<File | null>(null);
-  const consentFileRef = useRef<File | null>(null);
+  const authFile = data.autorizacionArchivoId ? uploadedFiles[data.autorizacionArchivoId] || null : null;
+  const consentFile = data.consentimientoArchivoId ? uploadedFiles[data.consentimientoArchivoId] || null : null;
 
   const particularId = entityOptions.find(
     (e) => e.razon_social?.toLowerCase() === "particular",
@@ -99,12 +101,6 @@ export function MedicalRequirementsSection({
 
   const isEntityMode = !data.esParticular;
   const isEntitySelected = !data.esParticular && data.entidad !== "";
-
-  const isReuse = useAdmissionStore(
-    (s) => s.accountDecision === "reuse" && Boolean(s.selectedMedicalAccountId),
-  );
-
-  const showConsentField = isReuse || data.esTerapias || data.requiereConsentimiento;
 
   const serviceOptions = useMemo(() => {
     const uniqueServices = new Map<string, { codigo: string; descripcion: string }>();
@@ -350,18 +346,21 @@ export function MedicalRequirementsSection({
                       <FilePickerCard
                         label="Soporte de autorización"
                         description=""
-                        file={authFileRef.current}
+                        file={authFile}
                         onFileChange={async (file) => {
-                          authFileRef.current = file;
                           onChange("tieneSoporte", Boolean(file));
                           if (file) {
                             try {
                               const fileId = await admissionService.uploadFile("autorizaciones", file);
                               onChange("autorizacionArchivoId", fileId);
+                              setUploadedFile(fileId, file);
                             } catch (error) {
                               console.error("Error uploading auth file:", error);
                             }
                           } else {
+                            if (data.autorizacionArchivoId) {
+                              setUploadedFile(data.autorizacionArchivoId, null);
+                            }
                             onChange("autorizacionArchivoId", null);
                           }
                         }}
@@ -429,17 +428,15 @@ export function MedicalRequirementsSection({
                   value={data.codigo_cups}
                   onValueChange={(value) => {
                     onChange("codigo_cups", value);
-                    const desc =
-                      procedimientosOptions.find((c: any) => c.value === value)
-                        ?.label ?? "";
+                    const selected = procedimientosOptions.find((c: any) => c.value === value);
+                    const desc = selected?.label ?? "";
                     onChange("descCUPS", desc);
                     handleValorFromProcedimiento(value);
-                    const hasSesiones =
-                      procedimientosOptions.find((c: any) => c.value === value)
-                        ?.tieneSesiones ?? false;
+                    const hasSesiones = selected?.tieneSesiones ?? false;
                     onChange("tieneSesiones", hasSesiones);
                     onChange("cantidadSesiones", hasSesiones ? 1 : 0);
                     onChange("sesionesAUtilizar", hasSesiones ? 1 : 0);
+                    onChange("requiereConsentimiento", selected?.requiereConsentimiento ?? false);
                   }}
                   disabled={!data.tipoServicio || procedimientosOptions.length === 0}
                 >
@@ -486,35 +483,6 @@ export function MedicalRequirementsSection({
               </div>
             ) : null}
 
-            {showConsentField ? (
-              <div className="shrink-0 rounded-lg">
-                <FilePickerCard
-                  label="Consentimiento informado"
-                  description="Obligatorio para servicios de terapias."
-                  file={consentFileRef.current}
-                  onFileChange={async (file) => {
-                    consentFileRef.current = file;
-                    onChange("tieneConsentimiento", Boolean(file));
-                    if (file) {
-                      try {
-                        const fileId = await admissionService.uploadFile("consentimientos", file);
-                        onChange("consentimientoArchivoId", fileId);
-                      } catch (error) {
-                        console.error("Error uploading consent file:", error);
-                      }
-                    } else {
-                      onChange("consentimientoArchivoId", null);
-                    }
-                  }}
-                  required
-                  compact
-                  className={`col-span-2 rounded-lg ${showConsentErrors
-                      ? "border-yellow-500 bg-yellow-50/30 p-3"
-                      : ""
-                    }`}
-                />
-              </div>
-            ) : null}
 
             {/* Tipo de recaudo — solo en modo entidad */}
             {isEntityMode ? (

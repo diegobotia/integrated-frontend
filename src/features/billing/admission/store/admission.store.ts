@@ -64,6 +64,7 @@ const createInitialState = (): AdmissionContextState => ({
   appointments: [],
   selectedAppointmentId: null,
   appointmentDecision: null,
+  uploadedFiles: {},
 });
 
 /* =========================
@@ -191,6 +192,29 @@ function applyAction(
         },
       };
 
+    case "SET_UPLOADED_FILE":
+      if (!action.payload.file) {
+        const nextFiles = { ...state.uploadedFiles };
+        delete nextFiles[action.payload.id];
+        return {
+          ...state,
+          uploadedFiles: nextFiles,
+        };
+      }
+      return {
+        ...state,
+        uploadedFiles: {
+          ...state.uploadedFiles,
+          [action.payload.id]: action.payload.file,
+        },
+      };
+
+    case "CLEAR_UPLOADED_FILES":
+      return {
+        ...state,
+        uploadedFiles: {},
+      };
+
     /* Flow control */
     case "SET_STEP":
       return {
@@ -243,6 +267,8 @@ type AdmissionStore = AdmissionContextState & {
   setSelectedAppointmentId: (appointmentId: string | null) => void;
   setAppointmentDecision: (decision: AdmissionContextState["appointmentDecision"]) => void;
   setFirmaIds: (data: { firmaBase64: string; firmaPoints: SignaturePoint[]; firmaAsistenciaArchivoId: string; firmaAsistenciaBiometriaId: string } | null) => void;
+  setUploadedFile: (id: string, file: File | null) => void;
+  clearUploadedFiles: () => void;
 
   reset: () => void;
   dispatch: (action: AdmissionAction) => void;
@@ -339,6 +365,17 @@ export const useAdmissionStore = create<AdmissionStore>()(
         get().dispatch({
           type: "SET_FIRMA_IDS",
           payload: data,
+        }),
+
+      setUploadedFile: (id, file) =>
+        get().dispatch({
+          type: "SET_UPLOADED_FILE",
+          payload: { id, file },
+        }),
+
+      clearUploadedFiles: () =>
+        get().dispatch({
+          type: "CLEAR_UPLOADED_FILES",
         }),
 
       /* reset limpio */

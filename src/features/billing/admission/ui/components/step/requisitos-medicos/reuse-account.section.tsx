@@ -173,7 +173,7 @@ export function ReuseAccountSection({
 
         {procedimiento?.tiene_sesiones ? (
           <p className="text-xs text-slate-500">
-            Se registrará 1 sesión para esta admisión. Restantes: {restantes}.
+            Se registrará 1 sesión para esta admisión. 
           </p>
         ) : (
           <p className="text-xs text-slate-500">

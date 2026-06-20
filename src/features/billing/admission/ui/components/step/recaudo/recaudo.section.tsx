@@ -34,6 +34,7 @@ import {
   FormularioPacienteRequisitosMedicosData,
   FormularioRecaudoData,
 } from "@/features/billing/admission/types/form.types";
+import { useAdmissionStore } from "@/features/billing/admission/store/admission.store";
 
 type RecaudoSectionProps = {
   data: FormularioRecaudoData;
@@ -87,7 +88,9 @@ export function RecaudoSection({
 
   const mediosPagoOptions = constants.mediosPago;
 
-  const [comprobanteFile, setComprobanteFile] = useState<File | null>(null);
+  const uploadedFiles = useAdmissionStore((s) => s.uploadedFiles);
+  const setUploadedFile = useAdmissionStore((s) => s.setUploadedFile);
+  const comprobanteFile = data.comprobanteArchivoId ? uploadedFiles[data.comprobanteArchivoId] || null : null;
 
   return (
     <Card
@@ -265,17 +268,20 @@ export function RecaudoSection({
                 description="Arrastra una imagen o PDF del comprobante."
                 file={comprobanteFile}
                 onFileChange={async (file) => {
-                  setComprobanteFile(file);
                   onChange("tieneComprobante", Boolean(file));
                   if (file) {
                     try {
                       const fileId = await admissionService.uploadFile("comprobantes", file);
                       onChange("comprobanteArchivoId", fileId);
                       onChange("urlComprobante", fileId);
+                      setUploadedFile(fileId, file);
                     } catch (error) {
                       console.error("Error uploading payment file:", error);
                     }
                   } else {
+                    if (data.comprobanteArchivoId) {
+                      setUploadedFile(data.comprobanteArchivoId, null);
+                    }
                     onChange("comprobanteArchivoId", null);
                     onChange("urlComprobante", "");
                   }

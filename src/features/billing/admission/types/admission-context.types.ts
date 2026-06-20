@@ -89,6 +89,8 @@ export type AdmissionAction =
   | { type: "SET_SELECTED_APPOINTMENT_ID"; payload: string | null }
   | { type: "SET_APPOINTMENT_DECISION"; payload: AppointmentDecision }
   | { type: "SET_FIRMA_IDS"; payload: { firmaBase64: string; firmaPoints: SignaturePoint[]; firmaAsistenciaArchivoId: string; firmaAsistenciaBiometriaId: string } | null }
+  | { type: "SET_UPLOADED_FILE"; payload: { id: string; file: File | null } }
+  | { type: "CLEAR_UPLOADED_FILES" }
   | { type: "SET_STEP"; payload: number }
   | { type: "COMPLETE_CURRENT_STEP" }
   | { type: "VALIDATE_STEP"; payload: { step: number; validation: StepValidation } }
@@ -111,6 +113,7 @@ export interface AdmissionContextState {
   appointments: AppointmentSummary[];
   selectedAppointmentId: string | null;
   appointmentDecision: AppointmentDecision;
+  uploadedFiles: Record<string, File>;
 }
 
 // ── Context Value ──────────────────────────────────────────────────────────────
