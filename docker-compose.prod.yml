@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  centir-frontend:
+    container_name: centir-frontend
+    image: ghcr.io/centir-modernization-project-udea/integrated-frontend:latest
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
