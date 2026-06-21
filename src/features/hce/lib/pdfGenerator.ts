@@ -121,7 +121,7 @@ export async function generarPDF(historia: HistoriaClinica): Promise<void> {
       styles: { fontSize: 7.5, cellPadding: 1.5 },
       head: [['FECHA', 'TIPO', 'DESCRIPCIÓN']],
       headStyles: { fillColor: [220, 220, 220], textColor: [0, 0, 0], fontStyle: 'bold' },
-      body: historia.antecedentes.map(a => [a.fecha || '', a.tipo, a.descripcion]),
+      body: historia.antecedentes.map((a: any) => [a.fecha || '', a.tipo, a.descripcion]),
       columnStyles: { 0: { cellWidth: 25 }, 1: { cellWidth: 35 }, 2: { cellWidth: contentW - 60 } },
     })
     y = (doc as any).lastAutoTable.finalY + 4
@@ -211,7 +211,7 @@ export async function generarPDF(historia: HistoriaClinica): Promise<void> {
       styles: { fontSize: 7.5, cellPadding: 1.5 },
       head: [['CÓDIGO', 'DESCRIPCIÓN', 'OBSERVACIÓN', 'FECHA - HORA', 'CANTIDAD']],
       headStyles: { fillColor: [220, 220, 220], textColor: [0, 0, 0], fontStyle: 'bold' },
-      body: historia.solicitudes.map(s => [s.codigo, s.descripcion, s.observacion, s.fechaHora, s.cantidad]),
+      body: historia.solicitudes.map((s: any) => [s.codigo, s.descripcion, s.observacion, s.fechaHora, s.cantidad]),
     })
     y = (doc as any).lastAutoTable.finalY + 4
   }
@@ -231,7 +231,7 @@ export async function generarPDF(historia: HistoriaClinica): Promise<void> {
       styles: { fontSize: 7.5, cellPadding: 1.5 },
       head: [['CÓDIGO', 'DESCRIPCIÓN', 'DOSIS', 'FECHA – HORA', 'CANTIDAD']],
       headStyles: { fillColor: [220, 220, 220], textColor: [0, 0, 0], fontStyle: 'bold' },
-      body: historia.formulasMedicas.map(f => [f.codigo, f.descripcion, f.dosis, f.fechaHora, f.cantidad]),
+      body: historia.formulasMedicas.map((f: any) => [f.codigo, f.descripcion, f.dosis, f.fechaHora, f.cantidad]),
     })
     y = (doc as any).lastAutoTable.finalY + 4
   }

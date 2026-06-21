@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { tokenStorage } from '@/shared/services/httpClient'
-import { Plus, Pencil, UserCheck, UserX, Save, X } from 'lucide-react'
+import { Plus, Pencil, UserCheck, UserX, Save, X, UserPlus } from 'lucide-react'
 import { Field } from '@/features/hce/components/Field'
 import toast from 'react-hot-toast'
 import axios from 'axios'
@@ -23,6 +23,13 @@ interface Medico {
   createdAt: string
 }
 
+interface PerfilSinVincular {
+  id: string
+  email: string
+  roleId: string
+  rol: string
+}
+
 // Formulario vacio para crear o editar un medico
 const medicoVacio = {
   nombre: '', apellido: '', tipoDoc: 'CC',
@@ -36,6 +43,9 @@ export default function AdminPage() {
   const [editandoId, setEditandoId]   = useState<string | null>(null)
   const [form, setForm]               = useState(medicoVacio)
   const [saving, setSaving]           = useState(false)
+  const [perfiles, setPerfiles]       = useState<PerfilSinVincular[]>([])
+  const [perfilId, setPerfilId]       = useState('')
+  const [medicoId, setMedicoId]       = useState('')
 
   // Carga todos los medicos registrados
   const cargar = async () => {
@@ -43,6 +53,12 @@ export default function AdminPage() {
       setLoading(true)
       const res = await axios.get(`${API}/api/admin/medicos`, authHeaders())
       setMedicos(res.data)
+      try {
+        const perfilesRes = await axios.get(`${API}/api/admin/medicos/perfiles-sin-vincular`, authHeaders())
+        setPerfiles(perfilesRes.data)
+      } catch {
+        setPerfiles([])
+      }
     } catch {
       toast.error('Error al cargar medicos')
     } finally {
@@ -118,6 +134,22 @@ export default function AdminPage() {
     }
   }
 
+  const vincularUsuario = async () => {
+    if (!perfilId || !medicoId) {
+      toast.error('Selecciona usuario y medico')
+      return
+    }
+    try {
+      await axios.patch(`${API}/api/admin/medicos/${medicoId}/vincular-usuario`, { profileId: perfilId }, authHeaders())
+      toast.success('Usuario vinculado correctamente')
+      setPerfilId('')
+      setMedicoId('')
+      cargar()
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Error al vincular usuario')
+    }
+  }
+
   const setF = (field: string) => (value: string) =>
     setForm(prev => ({ ...prev, [field]: value }))
 
@@ -165,6 +197,37 @@ export default function AdminPage() {
                 <button onClick={handleGuardar} disabled={saving}
                   style={{ background: 'linear-gradient(135deg, #ea580c, #f97316)', color: 'white', border: 'none', borderRadius: 9, padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <Save size={15} />{saving ? 'Guardando...' : 'Guardar'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {perfiles.length > 0 && (
+            <div style={{ background: 'white', border: '1.5px solid #e0effe', borderRadius: 12, padding: 20, marginBottom: 24 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 14 }}>
+                <div>
+                  <div style={{ fontFamily: 'var(--font-syne)', fontWeight: 700, fontSize: 15, color: 'var(--c-primary)' }}>Vincular usuario a medico</div>
+                  <div style={{ fontSize: 12, color: 'var(--c-muted)' }}>{perfiles.length} perfil(es) con rol sin medico asociado</div>
+                </div>
+                <UserPlus size={18} color="#0072c8" />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 2fr auto', gap: 12, alignItems: 'end' }}>
+                <div className="field-group">
+                  <label className="field-label">Usuario</label>
+                  <select className="field-input" value={perfilId} onChange={e => setPerfilId(e.target.value)}>
+                    <option value="">Seleccionar usuario...</option>
+                    {perfiles.map(p => <option key={p.id} value={p.id}>{p.email} {p.rol ? `- ${p.rol}` : ''}</option>)}
+                  </select>
+                </div>
+                <div className="field-group">
+                  <label className="field-label">Medico</label>
+                  <select className="field-input" value={medicoId} onChange={e => setMedicoId(e.target.value)}>
+                    <option value="">Seleccionar medico...</option>
+                    {medicos.map(m => <option key={m.id} value={m.id}>{m.nombre} {m.apellido} - {m.numDoc}</option>)}
+                  </select>
+                </div>
+                <button onClick={vincularUsuario} className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <UserPlus size={15} /> Vincular
                 </button>
               </div>
             </div>

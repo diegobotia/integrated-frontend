@@ -11,6 +11,7 @@ export interface Paciente {
   num_identificacion?: string
   cod_tipo_identificacion?: string
   fecha_nacimiento?: string
+  discapacidad?: string
 }
 
 // ── ADMISIÓN ──────────────────────────────────────────────────────────────────
@@ -53,6 +54,21 @@ export interface FormulaMedica {
   medicamentoId?: string
 }
 
+export interface InsumoItem {
+  id?: string
+  nombre: string
+  cantidad: string
+  observacion: string
+}
+
+export interface DiagnosticoItem {
+  id?: string
+  codigo: string
+  descripcion: string
+  esPrincipal: boolean
+  orden?: number
+}
+
 export interface Indicacion {
   id?: string
   fecha: string
@@ -92,7 +108,90 @@ export interface Constancia {
   detalle: string
 }
 
+export type TipoAtencion =
+  | 'CONSULTA'
+  | 'CONTROL'
+  | 'EVOLUCION'
+  | 'PROCEDIMIENTO'
+  | 'BLOQUEO'
+  | 'JUNTA_MEDICA'
+  | 'RESULTADO_EXAMEN'
+  | 'TERAPIA_FISICA'
+  | 'TERAPIA_OCUPACIONAL'
+
+export interface EvolucionTerapiaItem {
+  id?: string
+  controlId?: string
+  tipo: 'FISICA' | 'OCUPACIONAL'
+  fecha: string
+  diagnostico: string
+  queSeHizo: string
+  percepcionPaciente: string
+  percepcionTerapeuta: string
+  profesionalNombre?: string
+  profesionalRegistro?: string
+}
+
+export type EvolucionTerapia = EvolucionTerapiaItem
+
+export interface PlanCasero {
+  id: string
+  nombre: string
+  patologia?: string
+  descripcion?: string
+  ejercicios?: string
+  recomendaciones?: string
+  frecuencia?: string
+  repeticiones?: string
+  activo?: boolean
+}
+
+export interface PlanCaseroAsignado {
+  id?: string
+  planId?: string
+  controlId?: string
+  pacienteId?: string
+  fechaAsignacion?: string
+  profesionalNombre?: string
+  archivoPdf?: string
+  nombrePlan?: string
+  medioEntrega?: string
+  destinatario?: string
+  estado?: string
+  observaciones?: string
+  plan?: PlanCasero
+}
+
+export interface PlanCaseroPdf {
+  id: string
+  nombre: string
+  archivo: string
+  url: string
+  tamanioBytes: number
+}
+
+export interface AdjuntoClinico {
+  id: string
+  historiaId?: string
+  controlId?: string
+  tipo: string
+  nombreArchivo: string
+  url?: string
+  tamanioBytes?: number
+  subidoPor?: string
+  observacion?: string
+  createdAt?: string
+}
+
 // ── CONTROL DE CONSULTA ───────────────────────────────────────────────────────
+export interface NotaAclaratoria {
+  id?: string
+  historiaId: string
+  texto: string
+  medicoNombre?: string
+  fecha?: string
+}
+
 export interface ControlConsulta {
   id?: string
   historiaId?: string
@@ -102,8 +201,11 @@ export interface ControlConsulta {
   numeroControl?: number
   estado: 'GRABADA' | 'CERRADA'
   fechaConsulta?: string
+  tipoAtencion?: TipoAtencion
   motivoConsulta: string
   enfermedadActual: string
+  descripcionProcedimiento?: string
+  complicaciones?: string
   finalidadConsulta?: string
   causaExterna?: string
   respiratorio: string
@@ -151,6 +253,7 @@ export interface ControlConsulta {
   evaluacionParaclinicos: string
   codigoDx: string
   descripcionDx: string
+  diagnosticos: DiagnosticoItem[]
   tipoDx: string
   diagnosticoClinico: string
   analisisPlan: string
@@ -161,13 +264,19 @@ export interface ControlConsulta {
   medicoEspecialidad: string
   solicitudes: Solicitud[]
   formulasMedicas: FormulaMedica[]
+  insumos: InsumoItem[]
   indicaciones: Indicacion[]
   juntasMedicas: JuntaMedica[]
   constancias: Constancia[]
+  evolucionTerapia?: EvolucionTerapia
+  evolucionesTerapia?: EvolucionTerapiaItem[]
+  planesCaserosAsignados?: PlanCaseroAsignado[]
+  adjuntos?: AdjuntoClinico[]
 }
 
 // ── HISTORIA CLÍNICA ──────────────────────────────────────────────────────────
 export interface HistoriaClinica {
+  [key: string]: any
   id?: string
   numeroHC?: string
   pacienteId?: string
@@ -176,6 +285,7 @@ export interface HistoriaClinica {
   estado: 'GRABADA' | 'CERRADA'
   motivoConsultaInicial?: string
   fechaApertura?: string
+  fechaIngreso?: string
   antecedentes: Antecedente[]
   controles?: ControlConsulta[]
   paciente?: Paciente
@@ -188,6 +298,8 @@ export interface HistoriaClinica {
   pacienteSexo?: string
   pacienteEstadoCivil?: string
   pacienteOcupacion?: string
+  pacienteEscolaridad?: string
+  pacientePaisOrigen?: string
   pacienteCiudad?: string
   pacienteBarrio?: string
   pacienteDireccion?: string
@@ -203,7 +315,9 @@ export interface HistoriaClinica {
 // ── VALORES VACÍOS ────────────────────────────────────────────────────────────
 export const controlVacio: ControlConsulta = {
   estado: 'GRABADA',
+  tipoAtencion: 'CONSULTA',
   motivoConsulta: '', enfermedadActual: '',
+  descripcionProcedimiento: '', complicaciones: '',
   finalidadConsulta: '', causaExterna: '',
   respiratorio: 'Normal', organosSentidos: 'Normal', cardiovascular: 'Normal',
   gastrointestinal: 'Normal', genitourinario: 'Normal', neurologico: 'Normal',
@@ -222,9 +336,13 @@ export const controlVacio: ControlConsulta = {
   diagnosticoClinico: '', analisisPlan: '',
   medicoTipoDoc: '', medicoNumDoc: '', medicoNombre: '',
   medicoRegistro: '', medicoEspecialidad: '',
-  solicitudes: [], formulasMedicas: [], indicaciones: [],
+  diagnosticos: [],
+  solicitudes: [], formulasMedicas: [], insumos: [], indicaciones: [],
   juntasMedicas: [],
   constancias: [],
+  evolucionesTerapia: [],
+  planesCaserosAsignados: [],
+  adjuntos: [],
 }
 
 export const historiaVacia: HistoriaClinica = {
@@ -234,7 +352,8 @@ export const historiaVacia: HistoriaClinica = {
   pacienteNombre: '', pacienteTipoDoc: '', pacienteNumDoc: '',
   pacienteFechaNacimiento: '', pacienteLugarNacimiento: '',
   pacienteEdad: '', pacienteSexo: '', pacienteEstadoCivil: '',
-  pacienteOcupacion: '', pacienteCiudad: '', pacienteBarrio: '',
+  pacienteOcupacion: '', pacienteEscolaridad: '', pacientePaisOrigen: '',
+  pacienteCiudad: '', pacienteBarrio: '',
   pacienteDireccion: '', pacienteTelefono: '', pacienteEstrato: '',
   pacienteGrupoSanguineo: '', pacienteAcudiente: '',
   pacienteTelefonoAcudiente: '', pacienteEmpresa: '', sedeNombre: '',

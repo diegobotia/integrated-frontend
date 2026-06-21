@@ -1,19 +1,23 @@
 export const SPECIALTIES = [
-  'Médico Fisiatría',
-  'Médico fisiatría integral del dolor',
-  'Médico de dolor',
-  'Médico laboral',
-  'Psicología',
-  'Médico Psiquiatra',
-  'Electromiografía',
+  'Medico Fisiatra',
+  'Medico fisiatra integral del dolor',
+  'Medico de dolor',
+  'Medico laboral',
+  'Psicologia',
+  'Medico Psiquiatra',
+  'Electromiografia',
+  'Terapia fisica',
+  'Terapia ocupacional',
+  'Junta medica',
+  'Staff',
 ] as const
 
 export const VENUES = ['Sede Conquistadores', 'Sede Belen'] as const
 
 export const DOCUMENT_TYPES = [
-  { value: 'CC', label: 'Cédula de ciudadanía' },
+  { value: 'CC', label: 'Cedula de ciudadania' },
   { value: 'TI', label: 'Tarjeta de identidad' },
-  { value: 'CE', label: 'Cédula de extranjería' },
+  { value: 'CE', label: 'Cedula de extranjeria' },
   { value: 'PA', label: 'Pasaporte' },
 ] as const
 
@@ -26,7 +30,7 @@ export const GENDER_OPTIONS = [
 export const MARITAL_STATUS_OPTIONS = [
   { value: 'SOLTERO', label: 'Soltero(a)' },
   { value: 'CASADO', label: 'Casado(a)' },
-  { value: 'UNION_LIBRE', label: 'Unión libre' },
+  { value: 'UNION_LIBRE', label: 'Union libre' },
   { value: 'DIVORCIADO', label: 'Divorciado(a)' },
   { value: 'VIUDO', label: 'Viudo(a)' },
 ] as const
