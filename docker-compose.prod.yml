@@ -5,7 +5,7 @@ services:
     container_name: centir-frontend
     image: ghcr.io/centir-modernization-project-udea/integrated-frontend:latest
     ports:
-      - "3000:3000"
+      - "3001:3000"
     restart: unless-stopped
     env_file:
       - .env
