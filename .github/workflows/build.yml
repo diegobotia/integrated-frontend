@@ -37,6 +37,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Create .env file so Next.js can read NEXT_PUBLIC_* vars at build time
+      - name: Create .env from secret
+        run: echo "${{ secrets.FRONT_ENV_FILE }}" > .env
+
       # Build and push the Docker image
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
