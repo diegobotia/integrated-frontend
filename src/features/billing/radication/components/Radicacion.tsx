@@ -4,9 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/shared/lib/utils";
 import { invoiceService } from "@/shared/services/invoiceService";
+import { radicationService } from "@/shared/services/radicationService";
 import { useRpaExecution } from "@/features/billing/radication/hooks/useRpaExecution";
 import { WaitingCaptchaAlert } from "@/features/billing/radication/components/WaitingCaptchaAlert";
 import { Badge } from "@/components/ui";
+import { rpaEstadoBadge } from "@/features/billing/radication/utils";
 import {
   FacturasFiltersBar,
   FacturasTable,
@@ -37,12 +39,14 @@ interface RadicacionProps {
   erpStats: ERPStat[];
   allFacturasByErp: Record<string, FacturaRadicacion[]>;
   allLotesByErp: Record<string, LoteHistorial[]>;
+  isLoading?: boolean;
 }
 
 export function Radicacion({
   erpStats,
   allFacturasByErp,
   allLotesByErp,
+  isLoading = false,
 }: RadicacionProps) {
   const [selectedERP, setSelectedERP] = useState<ERP | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("facturas");
@@ -72,6 +76,7 @@ export function Radicacion({
   const [pageSizeHistorial, setPageSizeHistorial] = useState(10);
   const [isRefreshingHistorial, setIsRefreshingHistorial] = useState(false);
   const [downloadingFacturaId, setDownloadingFacturaId] = useState<string | null>(null);
+  const [isDownloadingPackage, setIsDownloadingPackage] = useState(false);
   const {
     execution,
     executionId,
@@ -238,7 +243,11 @@ export function Radicacion({
   const toggleOne = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
       return next;
     });
   };
@@ -280,11 +289,11 @@ export function Radicacion({
   const handleDownload = async (factura: { id: string }) => {
     setDownloadingFacturaId(factura.id);
     try {
-      await invoiceService.downloadZipToFile(factura.id);
+      await invoiceService.downloadPdfToFile(factura.id);
       toast.success(`PDF descargado: ${factura.id}`);
-    } catch (err: any) {
+    } catch (err) {
       toast.error("Error al descargar el PDF", {
-        description: err?.message ?? "Intente nuevamente",
+        description: "Intente nuevamente.",
       });
     } finally {
       setDownloadingFacturaId(null);
@@ -295,7 +304,7 @@ export function Radicacion({
     if (!errorMessage) return;
 
     toast.error("No fue posible ejecutar el bot", {
-      description: errorMessage,
+      description: errorMessage || "Intente nuevamente.",
     });
   }, [errorMessage]);
 
@@ -326,21 +335,21 @@ export function Radicacion({
     }
 
     if (execution.estado === "WAITING_CAPTCHA") {
-      toast.warning("Bot esperando CAPTCHA", {
-        description: "Abre localhost:7900 para continuar la radicación.",
+      toast.warning("Esperando verificaci\u00f3n", {
+        description: "Abre la ventana de asistencia remota para continuar.",
       });
       return;
     }
 
     if (execution.estado === "CAPTCHA_SOLVED") {
-      toast.success("CAPTCHA resuelto", {
+      toast.success("Verificaci\u00f3n completada", {
         description: "Continuamos con la automatización del bot.",
       });
       return;
     }
 
     if (execution.estado === "COMPLETED_WITH_STOP_FLAG") {
-      toast.warning("Radicación finalizada con stop flag", {
+      toast.warning("Radicaci\u00f3n en pausa", {
         description: execution.detalleError ?? `La ejecución ${executionId} terminó con bandera de parada.`,
       });
       return;
@@ -373,14 +382,36 @@ export function Radicacion({
 
     if (execution.estado === "FAILED") {
       toast.error("Radicación fallida", {
-        description: execution.detalleError ?? `El proceso ${executionId} terminó con error.`,
+        description: "El proceso terminó con error. Intente nuevamente.",
       });
     }
   }, [execution, executionId, selectedERP, trackedFacturaIds]);
 
+  // Automatically clear the RPA execution badge/state after it finishes
+  useEffect(() => {
+    if (!execution || !execution.estado) return;
+
+    const isErrorState =
+      execution.estado === "FAILED" || execution.estado === "VALIDATION_FAILED";
+    const isCompletedState = execution.estado === "COMPLETED";
+
+    if (isErrorState || isCompletedState) {
+      const timeoutMs = isErrorState ? 5000 : 10000; // 8s for errors, 15s for success
+      const timer = window.setTimeout(() => {
+        resetExecution();
+      }, timeoutMs);
+
+      return () => window.clearTimeout(timer);
+    }
+  }, [execution, resetExecution]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      {!selectedERP ? (
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
+          Cargando entidades...
+        </div>
+      ) : !selectedERP ? (
         <ERPGrid erpStats={erpStats} onSelect={handleSelectERP} />
       ) : (
         <>
@@ -444,7 +475,7 @@ export function Radicacion({
                     }
                     className="text-[0.625rem]"
                   >
-                    Bot: {execution.estado}
+                    Bot: {rpaEstadoBadge(execution.estado).label}
                   </Badge>
                 )}
 
@@ -454,6 +485,35 @@ export function Radicacion({
                       ? `${selectedIds.size} seleccionadas`
                       : "Sin selección"}
                   </span>
+                )}
+
+                {activeTab === "facturas" && (
+                  <button
+                    type="button"
+                    disabled={selectedIds.size === 0 || isDownloadingPackage}
+                    className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={async () => {
+                      if (!selectedERP || selectedIds.size === 0) return;
+
+                      setIsDownloadingPackage(true);
+                      const toastId = toast.loading("Preparando y descargando paquete manual...");
+                      try {
+                        await radicationService.downloadPaqueteToFile({
+                          nitEntidad: selectedERP.id,
+                          cufes: [...selectedIds],
+                        });
+                        toast.success("Paquete descargado con éxito", { id: toastId });
+                        setSelectedIds(new Set());
+                      } catch (err: unknown) {
+                        const errMsg = err instanceof Error ? err.message : "Intente nuevamente";
+                        toast.error(`Error al descargar el paquete: ${errMsg}`, { id: toastId });
+                      } finally {
+                        setIsDownloadingPackage(false);
+                      }
+                    }}
+                  >
+                    {isDownloadingPackage ? "Descargando..." : "Descargar paquete manual"}
+                  </button>
                 )}
 
                 {activeTab === "facturas" && (

@@ -27,38 +27,21 @@ const telefonoSchema = z
 // ─── Crear Entidad ─────────────────────────────────────────────────────
 
 export const entidadFormSchema = z.object({
-  // Datos básicos
   num_identificacion: identificacionSchema,
-  digito_verificacion: z
-    .string()
-    .trim()
-    .max(5, "Máximo 5 caracteres")
-    .optional()
-    .or(z.literal("")),
+  digito_verificacion: z.string().trim().min(1, "Requerido").max(5, "Máximo 5 caracteres"),
   razon_social: razonSocialSchema,
-  id_tipo_usuario: z.string().optional().or(z.literal("")),
-  cod_responsabilidad_tributaria: z.string().optional().or(z.literal("")),
+  id_tipo_usuario: z.string().min(1, "Requerido"),
+  cod_responsabilidad_tributaria: z.string().min(1, "Requerido"),
+  tipo_facturacion: z.string().min(1, "Requerido"),
 
-  // Dirección
-  cod_departamento: z.string().optional().or(z.literal("")),
-  cod_municipio: z.string().optional().or(z.literal("")),
-  cod_zona_territorial: z.string().optional().or(z.literal("")),
-  detalle: z
-    .string()
-    .trim()
-    .max(200, "Máximo 200 caracteres")
-    .optional()
-    .or(z.literal("")),
-  barrio: z
-    .string()
-    .trim()
-    .max(100, "Máximo 100 caracteres")
-    .optional()
-    .or(z.literal("")),
+  cod_departamento: z.string().min(1, "Requerido"),
+  cod_municipio: z.string().min(1, "Requerido"),
+  cod_zona_territorial: z.string().min(1, "Requerido"),
+  detalle: z.string().trim().min(1, "Requerido").max(200, "Máximo 200 caracteres"),
+  barrio: z.string().trim().min(1, "Requerido").max(100, "Máximo 100 caracteres"),
 
-  // Contacto
-  email: emailSchema,
-  telefono: telefonoSchema,
+  email: z.string().min(1, "Requerido").email("Email inválido"),
+  telefono: z.string().min(1, "Requerido").regex(/^[+]?[0-9\s\-()]*$/, "Teléfono inválido"),
 });
 
 // ─── Editar Entidad ────────────────────────────────────────────────────
@@ -74,6 +57,7 @@ export const entidadEditFormSchema = z.object({
   razon_social: razonSocialSchema,
   id_tipo_usuario: z.string().optional().or(z.literal("")),
   cod_responsabilidad_tributaria: z.string().optional().or(z.literal("")),
+  tipo_facturacion: z.enum(["POR_SESION", "ACUMULADO"]),
 
   // Dirección
   cod_departamento: z.string().optional().or(z.literal("")),

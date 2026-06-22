@@ -2,6 +2,7 @@
 
 import { Search } from "lucide-react";
 import { Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui";
+import { getEntidadLabel } from "@/shared/lib/utils/entidad";
 import type { EntidadOption, ServicioHabilitado } from "@/features/billing/admin/shared/types/procedimientos.types";
 
 type ProcedimientosFiltersProps = {
@@ -69,7 +70,7 @@ export function ProcedimientosFilters({
               <SelectItem value="__all__">Todas</SelectItem>
               {entidades.map((option) => (
                 <SelectItem key={option.id} value={option.id}>
-                  {option.razon_social}
+                  {getEntidadLabel(option)}
                 </SelectItem>
               ))}
             </SelectContent>

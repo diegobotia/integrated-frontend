@@ -7,7 +7,7 @@ import { formatCOP, formatDate, cn } from "@/shared/lib/utils";
 import { STEP_CONFIG, STATUS_CONFIG, STATUS_ICON, STATUS_COLOR, STATUS_BORDER_L, OVERALL_BADGE_CLS, OVERALL_CIRCLE } from "@/features/billing/invoice-processing/utils/constants";
 import { overallStatus, formatElapsed, formatTimestamp } from "@/features/billing/invoice-processing/utils";
 import {
-  Badge, ScrollArea, Button, Dialog,
+  Badge, Button, Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -22,8 +22,6 @@ import {
   Clock,
   Copy,
   AlertCircle,
-  User,
-  Building2,
   DollarSign,
   RefreshCw,
   CalendarDays,
@@ -33,6 +31,9 @@ import {
   Download,
   Ban,
   Loader2,
+  Hash,
+  FileText,
+  Shield,
 } from "lucide-react";
 
 export function ProcessingDetailDialog({
@@ -42,6 +43,8 @@ export function ProcessingDetailDialog({
   showHistoryActions,
   onDownloadPdf,
   onCancelDian,
+  onValidateMinsalud,
+  validatingMinsaludId,
   downloadingInvoiceId,
   cancellingInvoiceId,
 }: ProcessingDetailDialogProps) {
@@ -109,7 +112,7 @@ export function ProcessingDetailDialog({
     <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setTab("detalle"); }}>
       <DialogContent
         onOpenAutoFocus={(event) => event.preventDefault()}
-        className="max-w-md w-full h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] min-h-0 flex flex-col overflow-hidden p-0 gap-0 pt-4"
+        className="max-w-[90vw]  max-h-[calc(100dvh-2rem)] min-h-0 flex flex-col overflow-auto p-0 gap-0 pt-4"
       >
         {/* ══ HEADER ══ */}
         <DialogHeader className="shrink-0 px-5 pt-5 pb-0">
@@ -165,34 +168,27 @@ export function ProcessingDetailDialog({
 
         {/* ══ TAB: DETALLE ══ */}
         {tab === "detalle" && (
-          <ScrollArea className="flex-1 min-h-0">
+          <div className="overflow-auto max-h-[60vh]">
             <div className="px-5 py-5 flex flex-col gap-5">
 
-              {/* ── Paciente ── */}
+              {/* ── Factura ── */}
               <section>
                 <p className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <User className="h-3 w-3" /> Paciente
+                  <FileText className="h-3 w-3" /> Factura
                 </p>
                 <div className="rounded-lg border border-border overflow-hidden bg-card divide-y divide-border/50">
                   <div className="group flex items-center justify-between gap-4 px-3 py-2.5">
-                    <span className="text-sm text-muted-foreground shrink-0">Nombre</span>
+                    <span className="text-sm text-muted-foreground shrink-0">CUFE</span>
                     <div className="flex items-center gap-1.5 min-w-0">
-                      {renderCopyButton(invoice.patientName, "patientName", "Copiar nombre del paciente")}
-                      <span className="text-sm font-semibold text-right">{invoice.patientName}</span>
-                    </div>
-                  </div>
-                  <div className="group flex items-center justify-between gap-4 px-3 py-2.5">
-                    <span className="text-sm text-muted-foreground shrink-0">Documento</span>
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {renderCopyButton(invoice.patientId, "patientId", "Copiar documento")}
-                      <span className="text-sm font-mono font-medium">{invoice.patientId}</span>
+                      {renderCopyButton(invoice.id, "cufe", "Copiar CUFE")}
+                      <span className="text-sm font-mono font-semibold text-primary truncate max-w-[180px]">{invoice.id}</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-4 px-3 py-2.5">
-                    <span className="text-sm text-muted-foreground shrink-0">Entidad (ARL)</span>
-                    <span className="text-sm font-medium flex items-center gap-1.5 text-right">
-                      <Building2 className="h-3 w-3 text-muted-foreground shrink-0" />
-                      {invoice.entidadName}
+                    <span className="text-sm text-muted-foreground shrink-0">Nro Factura</span>
+                    <span className="text-sm font-mono font-medium flex items-center gap-1.5">
+                      <Hash className="h-3 w-3 text-muted-foreground shrink-0" />
+                      {invoice.attentionId}
                     </span>
                   </div>
                 </div>
@@ -211,13 +207,6 @@ export function ProcessingDetailDialog({
                       {formatDate(invoice.createdAt)}
                     </span>
                   </div>
-                  <div className="group flex items-center justify-between gap-4 px-3 py-2.5">
-                    <span className="text-sm text-muted-foreground shrink-0">Cód. autorización</span>
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {renderCopyButton(invoice.attentionId, "attentionId", "Copiar código de autorización")}
-                      <span className="text-sm font-mono font-medium">{invoice.attentionId}</span>
-                    </div>
-                  </div>
                   <div className="flex items-center justify-between gap-4 px-3 py-2.5">
                     <span className="text-sm text-muted-foreground shrink-0">Monto facturado</span>
                     <span className="text-sm font-bold text-primary flex items-center gap-1.5">
@@ -234,13 +223,12 @@ export function ProcessingDetailDialog({
                 </p>
                 <div className="rounded-lg border border-border divide-y divide-border/50 overflow-hidden">
                   {[
-                    { key: "CUFE", code: invoice.steps.dian.status === "completed" ? `CUFE-${invoice.id}` : "—", ok: invoice.steps.dian.status === "completed" },
-                    { key: "CUV", code: invoice.steps.minsalud.status === "completed" ? `CUV-${invoice.id}` : "—", ok: invoice.steps.minsalud.status === "completed" },
+                    { key: "CUFE", code: invoice.steps.dian.status === "completed" ? invoice.id : "—", ok: invoice.steps.dian.status === "completed" },
                   ].map(({ key, code, ok }) => (
                     <div key={key} className="group flex items-center gap-3 px-3 py-2.5 bg-card">
                       <div className="flex-1 min-w-0">
                         <p className="text-[0.625rem] text-muted-foreground mb-0.5">{key}</p>
-                        <div className="flex justify-start items-center gap-2">
+                        <div className="flex justify-start items-center gap-2 min-w-0">
                           <p className="text-sm font-mono truncate text-foreground/80">{code}</p>
                           {ok && (
                             renderCopyButton(code, key.toLowerCase(), `Copiar ${key}`)
@@ -261,12 +249,12 @@ export function ProcessingDetailDialog({
                 </div>
               </section>
             </div>
-          </ScrollArea>
+          </div>
         )}
 
         {/* ══ TAB: FLUJO ══ */}
         {tab === "flujo" && (
-          <ScrollArea className="flex-1 min-h-0">
+          <div className="overflow-y-auto max-h-[65vh]">
             <div className="px-5 py-5 flex flex-col gap-4">
 
               {/* error banner */}
@@ -377,10 +365,10 @@ export function ProcessingDetailDialog({
                   <span className="text-xs font-mono font-bold tabular-nums">
                     {formatElapsed(totalElapsed)}
                   </span>
-                </div>
-              )}
+                  </div>
+                )}
             </div>
-          </ScrollArea>
+          </div>
         )}
 
         {showHistoryActions && (onDownloadPdf || onCancelDian) && (
@@ -421,13 +409,32 @@ export function ProcessingDetailDialog({
                       {isCancelling
                         ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         : <Ban className="h-3.5 w-3.5" />}
-                      Cancelar ante DIAN
+                      Anular factura
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>Solicitar anulación ante la DIAN</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
             )}
+          </div>
+        )}
+
+        {!showHistoryActions && invoice.estado === "FACTURADA" && onValidateMinsalud && (
+          <div className="shrink-0 border-t border-border/40 px-5 py-4 bg-background flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 gap-2 text-xs h-9 border-primary/50 text-primary hover:bg-primary/10"
+              onClick={() => onValidateMinsalud(invoice)}
+              disabled={validatingMinsaludId === invoice.id}
+            >
+              {validatingMinsaludId === invoice.id ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Shield className="h-3.5 w-3.5" />
+              )}
+              {validatingMinsaludId === invoice.id ? "Validando..." : "Validar RIPS en MinSalud"}
+            </Button>
           </div>
         )}
       </DialogContent>

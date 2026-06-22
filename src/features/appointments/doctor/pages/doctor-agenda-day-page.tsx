@@ -1,29 +1,107 @@
 import { useEffect, useMemo, useState } from 'react'
 import { DoctorPageHeader } from '@/features/appointments/doctor/components/doctor-page-header'
 import { AppointmentsTable } from '@/features/appointments/doctor/components/appointments-table'
-import { mockDoctorService } from '@/features/appointments/services/adapters/mock/doctor-service.mock'
-import type { Appointment } from '@/features/appointments/types/domain'
+import { useDoctorScheduleStore } from '@/features/appointments/doctor/store/use-doctor-schedule-store'
+import type { AgendaDay, Appointment } from '@/features/appointments/types/domain'
 import { useSearchParams, useRouter } from 'next/navigation'
+import { useAuth } from '@/features/login/context/AuthContext'
+
+type AgendaAppointment =
+  | AgendaDay['appointments'][number]
+  | AgendaDay['therapyAppointments'][number]
+
+function toIsoDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function toAgendaAppointment(input: {
+  id: string
+  doctorId: string
+  patientId: string | null
+  appointmentDate: string
+  appointmentTime: string
+  durationMinutes: number
+  appointmentType: string
+  status: string
+}): Appointment {
+  const [hour, minute] = input.appointmentTime.split(':').map(Number)
+  const start = new Date(2000, 0, 1, hour, minute, 0)
+  const end = new Date(start)
+  end.setMinutes(end.getMinutes() + input.durationMinutes)
+  const patientId = input.patientId ?? ''
+
+  return {
+    id: input.id,
+    doctorId: input.doctorId,
+    patient: {
+      id: patientId,
+      fullName: patientId ? `Paciente ${patientId.slice(0, 8)}` : 'Cita administrativa',
+      document: patientId,
+    },
+    date: input.appointmentDate,
+    startTime: `${String(start.getHours()).padStart(2, '0')}:${String(
+      start.getMinutes(),
+    ).padStart(2, '0')}`,
+    endTime: `${String(end.getHours()).padStart(2, '0')}:${String(
+      end.getMinutes(),
+    ).padStart(2, '0')}`,
+    appointmentType: input.appointmentType,
+    status: input.status as Appointment['status'],
+  }
+}
 
 export function DoctorAgendaDayPage() {
+  const { sedeId: sessionSedeId } = useAuth()
   const searchParams = useSearchParams()
   const router = useRouter()
-  const [appointments, setAppointments] = useState<Appointment[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const today = useMemo(() => toIsoDate(new Date()), [])
+  const effectiveSedeId = useMemo(() => {
+    const parsed = Number(sessionSedeId)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 1
+  }, [sessionSedeId])
+  const {
+    loading,
+    error,
+    ownSchedule,
+    loadOwnSchedule,
+  } = useDoctorScheduleStore()
+  const [appointments, setAppointments] = useState<AgendaAppointment[]>([])
   const [search, setSearch] = useState('')
   const selectedDate = searchParams.get('date') ?? undefined
   const selectedAppointmentId = searchParams.get('appointmentId') ?? ''
 
   useEffect(() => {
     const loadAgenda = async () => {
-      setIsLoading(true)
-      const agenda = await mockDoctorService.getAgendaDay(selectedDate)
-      setAppointments(agenda.appointments)
-      setIsLoading(false)
+      const queryDate = selectedDate ?? today
+      await loadOwnSchedule({
+        sedeId: effectiveSedeId,
+        from: queryDate,
+        to: queryDate,
+      })
     }
-
     void loadAgenda()
-  }, [selectedDate])
+  }, [effectiveSedeId, loadOwnSchedule, selectedDate, today])
+
+  useEffect(() => {
+    const normalized = (ownSchedule?.appointments ?? [])
+      .filter((item) => item.appointmentDate === (selectedDate ?? today))
+      .map((item) =>
+        toAgendaAppointment({
+          id: item.id,
+          doctorId: item.doctorId,
+          patientId: item.patientId,
+          appointmentDate: item.appointmentDate,
+          appointmentTime: item.appointmentTime,
+          durationMinutes: item.durationMinutes,
+          appointmentType: item.appointmentType,
+          status: item.status,
+        }),
+      )
+    setAppointments(normalized)
+  }, [ownSchedule?.appointments, selectedDate, today])
 
   const filteredAppointments = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase()
@@ -34,7 +112,11 @@ export function DoctorAgendaDayPage() {
       )
       .filter((appointment) =>
         normalizedSearch
-          ? appointment.patient.fullName.toLowerCase().includes(normalizedSearch)
+          ? Array.isArray(appointment.patient)
+            ? `grupo de (${appointment.patient.length} pacientes)`
+                .toLowerCase()
+                .includes(normalizedSearch)
+            : appointment.patient.fullName.toLowerCase().includes(normalizedSearch)
           : true,
       )
   }, [appointments, search, selectedAppointmentId])
@@ -43,6 +125,15 @@ export function DoctorAgendaDayPage() {
     const nextParams = new URLSearchParams(searchParams)
     nextParams.delete('appointmentId')
     router.replace(`?${nextParams.toString()}`)
+  }
+
+  const handleViewDetails = (appointment: AgendaAppointment) => {
+    const params = new URLSearchParams()
+    params.set('date', selectedDate ?? today)
+    params.set('sedeId', String(effectiveSedeId))
+    router.push(
+      `/appointments/doctor/agenda/day/${appointment.id}?${params.toString()}`,
+    )
   }
 
   return (
@@ -72,12 +163,21 @@ export function DoctorAgendaDayPage() {
           </div>
         ) : null}
 
-        {isLoading ? (
+        {error ? (
+          <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+            {error}
+          </div>
+        ) : null}
+
+        {loading ? (
           <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
             Cargando agenda del dia...
           </div>
         ) : (
-          <AppointmentsTable appointments={filteredAppointments} />
+          <AppointmentsTable
+            appointments={filteredAppointments}
+            onViewDetails={handleViewDetails}
+          />
         )}
       </div>
     </section>

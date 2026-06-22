@@ -24,13 +24,16 @@ export function useProcedimientosList(
 
   const { entidades, loadingEntidades } = useOptions();
 
+  const procedimientos = procedimientosQuery.data?.content ?? [];
+  const total = procedimientosQuery.data?.totalElements ?? 0;
+
   return {
-    procedimientos: procedimientosQuery.data?.items ?? [],
-    visibleProcedimientos: procedimientosQuery.data?.items ?? [],
-    totalFiltered: procedimientosQuery.data?.total ?? 0,
-    pageCount: Math.max(1, Math.ceil((procedimientosQuery.data?.total ?? 0) / pageSize)),
+    procedimientos,
+    visibleProcedimientos: procedimientos,
+    totalFiltered: total,
+    pageCount: Math.max(1, Math.ceil(total / pageSize)),
     startIdx: page * pageSize,
-    endIdx: Math.min((page + 1) * pageSize, procedimientosQuery.data?.total ?? 0),
+    endIdx: Math.min((page + 1) * pageSize, total),
     isLoading: procedimientosQuery.isLoading || serviciosQuery.isLoading || loadingEntidades,
     isFetching: procedimientosQuery.isFetching,
     isError: procedimientosQuery.isError || serviciosQuery.isError,

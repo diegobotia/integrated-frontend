@@ -53,17 +53,26 @@ export function useDetallesProcedimientoLogic() {
     [setDetallesData]
   );
 
+  const setRequiereConsentimiento = useCallback(
+    (requiereConsentimiento: boolean) => {
+      setDetallesData({ requiereConsentimiento });
+    },
+    [setDetallesData]
+  );
+
   return {
     // State
     codigoInterno: detallesProcedimiento.codigoInterno,
     nombreInterno: detallesProcedimiento.nombreInterno,
     detalles: detallesProcedimiento.detalles,
     tieneSesiones: detallesProcedimiento.tieneSesiones,
+    requiereConsentimiento: detallesProcedimiento.requiereConsentimiento,
 
     // Actions
     setCodigoInterno,
     setNombreInterno,
     setDetalles,
     setTieneSesiones,
+    setRequiereConsentimiento,
   };
 }

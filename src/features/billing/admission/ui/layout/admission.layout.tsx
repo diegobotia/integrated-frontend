@@ -6,6 +6,7 @@ import { AdmissionStepper } from "../components/AdmissionStepper";
 import { StepBusqueda } from "../components/step/busqueda/busqueda.display";
 import { StepDatosPersonales } from "../components/step/datos-personales/datos-personales.display";
 import { StepRequisitosMedicos } from "../components/step/requisitos-medicos/requisitos-medicos.display";
+import { StepFirma } from "../components/step/firma/firma.display";
 import { StepRecaudo } from "../components/step/recaudo/recaudo.display";
 import { StepResumen } from "../components/step/resumen/resumen.display";
 import { AdmissionBottomBar } from "../components/AdmissionBottomBar";
@@ -14,10 +15,11 @@ import { getZodStepValidationErrors } from "../../utils/validations/admission.va
 import { useAdmissionStore } from "../../store/admission.store";
 import type { AdmissionFormData } from "../../types/admission-context.types";
 import { admissionService } from "@/shared/services/admissionService";
+import { invoiceService } from "@/shared/services/invoiceService";
 
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = 6;
 
-function canAdvanceStep(step: number, formData: AdmissionFormData): boolean {
+function canAdvanceStep(step: number, formData: AdmissionFormData, isReuse?: boolean): boolean {
   switch (step) {
     case 0:
       return (
@@ -32,7 +34,9 @@ function canAdvanceStep(step: number, formData: AdmissionFormData): boolean {
     case 2:
       return getZodStepValidationErrors(2, formData).length === 0;
     case 3:
-      return getZodStepValidationErrors(3, formData).length === 0;
+      return getZodStepValidationErrors(3, formData, isReuse).length === 0;
+    case 4:
+      return getZodStepValidationErrors(4, formData).length === 0;
     default:
       return true;
   }
@@ -51,9 +55,13 @@ export function AdmissionConceptLayout() {
     (s) => s.selectedMedicalAccountId,
   );
   const accountDecision = useAdmissionStore((s) => s.accountDecision);
+  const selectedAppointmentId = useAdmissionStore(
+    (s) => s.selectedAppointmentId,
+  );
 
   const [maxReachedStep, setMaxReachedStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittedAdmissionId, setSubmittedAdmissionId] = useState<string | null>(null);
   const [touchedValidationSteps, setTouchedValidationSteps] = useState<
     Set<number>
   >(new Set());
@@ -61,10 +69,20 @@ export function AdmissionConceptLayout() {
   const completed = useMemo(
     () =>
       Array.from({ length: TOTAL_STEPS }, (_, step) =>
-        completedSteps.has(step),
+         completedSteps.has(step),
       ),
     [completedSteps],
   );
+
+  const isReuse =
+    accountDecision === "reuse" && Boolean(selectedMedicalAccountId);
+
+  const showConsentField =
+    isReuse ||
+    formData.formularioPacienteRequisitosMedicosData.esTerapias ||
+    formData.formularioPacienteRequisitosMedicosData.requiereConsentimiento;
+
+  const shouldSkipFirma = !showConsentField;
 
   const shouldSkipRecaudo =
     accountDecision === "reuse" ||
@@ -72,14 +90,20 @@ export function AdmissionConceptLayout() {
       formData.formularioPacienteRequisitosMedicosData.tipoRecaudo === "05");
 
   useEffect(() => {
-    if (!shouldSkipRecaudo) return;
-    if (currentStep === 3) {
+    if (shouldSkipFirma && currentStep === 3) {
       useAdmissionStore.getState().goToStep(4);
+    }
+  }, [shouldSkipFirma, currentStep]);
+
+  useEffect(() => {
+    if (shouldSkipRecaudo && currentStep === 4) {
+      useAdmissionStore.getState().goToStep(5);
     }
   }, [shouldSkipRecaudo, currentStep]);
 
   const handleResetAdmission = () => {
     resetForm();
+    setSubmittedAdmissionId(null);
     goToStep(0);
     setMaxReachedStep(0);
     setTouchedValidationSteps(new Set());
@@ -110,7 +134,7 @@ export function AdmissionConceptLayout() {
   // }, []);
 
   const handleNext = async () => {
-    if (!canAdvanceStep(currentStep, formData)) {
+    if (!canAdvanceStep(currentStep, formData, isReuse)) {
       setTouchedValidationSteps((prev) => {
         const next = new Set(prev);
         next.add(currentStep);
@@ -128,15 +152,51 @@ export function AdmissionConceptLayout() {
       setIsSubmitting(true);
 
       try {
-        await admissionService.submitAdmission({
+        const result = await admissionService.submitAdmission({
           formData,
           selectedMedicalAccountId,
           accountDecision,
+          selectedAppointmentId,
         });
         toast.success("Admisión guardada", {
           description: "La admisión se registró correctamente.",
         });
-        handleResetAdmission();
+
+        const requisitos = formData.formularioPacienteRequisitosMedicosData;
+        const recaudoData = formData.formularioRecaudoData;
+        const esRecaudoAplicable =
+          accountDecision !== "reuse" &&
+          !requisitos.esParticular &&
+          requisitos.tipoRecaudo !== "05" &&
+          result.cuentaMedicaId;
+
+        if (esRecaudoAplicable) {
+          try {
+            await invoiceService.emitirFacturaRecaudo({
+              cuentaMedicaId: result.cuentaMedicaId!,
+              nota: `Recaudo ${requisitos.tipoRecaudo} - Admisión ${result.admissionId}`,
+              pago: {
+                cod_medio_pago: recaudoData.metodoPago || "10",
+                id_banco: recaudoData.bancoNombre || null,
+                referencia: recaudoData.codigoTransferencia || null,
+                valor: requisitos.valorCopago,
+                comprobanteArchivoId: recaudoData.comprobanteArchivoId || null,
+              },
+            });
+            toast.success("Factura de recaudo emitida automáticamente");
+          } catch {
+            toast.warning("La factura de recaudo no se pudo emitir automáticamente", {
+              description: "Se deberá emitir manualmente desde el área de facturación.",
+            });
+          }
+        }
+
+        if (result.invoiceError) {
+          toast.warning("La factura no se pudo emitir", {
+            description: "Avisar al área de facturación.",
+          });
+        }
+        setSubmittedAdmissionId(result.admissionId);
       } catch {
         toast.error("Error al guardar");
       } finally {
@@ -152,8 +212,14 @@ export function AdmissionConceptLayout() {
   };
 
   const handlePrev = () => {
-    if (shouldSkipRecaudo && currentStep === 4) {
-      goToStep(2); // Salta directamente al paso 2 (Requisitos Médicos)
+    if (shouldSkipRecaudo && currentStep === 5) {
+      if (shouldSkipFirma) {
+        goToStep(2);
+      } else {
+        goToStep(3);
+      }
+    } else if (shouldSkipFirma && currentStep === 4) {
+      goToStep(2);
     } else {
       prevStep();
     }
@@ -170,11 +236,16 @@ export function AdmissionConceptLayout() {
     }
   };
 
-  const disabledSteps = shouldSkipRecaudo && currentStep === 4 ? [3] : [];
+  const disabledSteps = useMemo(() => {
+    const list: number[] = [];
+    if (shouldSkipFirma) list.push(3);
+    if (shouldSkipRecaudo) list.push(4);
+    return list;
+  }, [shouldSkipFirma, shouldSkipRecaudo]);
 
   const renderStepContent = (step: number) => {
     const validationErrors = touchedValidationSteps.has(step)
-      ? getZodStepValidationErrors(step, formData)
+      ? getZodStepValidationErrors(step, formData, isReuse)
       : [];
 
     switch (step) {
@@ -185,8 +256,39 @@ export function AdmissionConceptLayout() {
       case 2:
         return <StepRequisitosMedicos validationErrors={validationErrors} />;
       case 3:
-        return <StepRecaudo validationErrors={validationErrors} />;
+        return <StepFirma validationErrors={validationErrors} />;
       case 4:
+        return <StepRecaudo validationErrors={validationErrors} />;
+      case 5:
+        if (submittedAdmissionId) {
+          return (
+            <div className="flex h-full w-full min-h-0 items-center justify-center">
+              <div className="flex flex-col items-center gap-4 text-center max-w-md">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100">
+                  <svg className="h-7 w-7 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-900">Admisión registrada</h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    La admisión se creó correctamente.
+                  </p>
+                  <p className="mt-3 text-xs font-mono text-slate-400 bg-slate-100 rounded px-3 py-1.5 inline-block">
+                    ID: {submittedAdmissionId}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResetAdmission}
+                  className="mt-2 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                >
+                  Nueva admisión
+                </button>
+              </div>
+            </div>
+          );
+        }
         return <StepResumen shouldSkipRecaudo={shouldSkipRecaudo} />;
       default:
         return null;
@@ -209,7 +311,7 @@ export function AdmissionConceptLayout() {
           {renderStepContent(currentStep)}
         </div>
 
-        {currentStep > 0 ? (
+        {currentStep > 0 && !submittedAdmissionId ? (
           <AdmissionBottomBar
             activeStep={currentStep}
             isFinalStep={currentStep === TOTAL_STEPS - 1}

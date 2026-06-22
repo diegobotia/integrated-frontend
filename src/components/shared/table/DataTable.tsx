@@ -36,8 +36,18 @@ export function DataTable<T extends object>({
   expandedRow,
   expandedId,
   onRowClick,
+  serverPage,
+  serverPageCount,
+  onServerPageChange,
 }: DataTableProps<T>) {
-  const { page, setPage, pageCount, visible } = usePagination(items, pageSize);
+  const { page: localPage, setPage: setLocalPage, pageCount: localPageCount, visible: localVisible } = usePagination(items, pageSize);
+
+  const isServerPaginated = serverPage !== undefined && serverPageCount !== undefined && onServerPageChange !== undefined;
+
+  const page = isServerPaginated ? serverPage : localPage;
+  const setPage = isServerPaginated ? onServerPageChange : setLocalPage;
+  const pageCount = isServerPaginated ? serverPageCount : localPageCount;
+  const visible = isServerPaginated ? items : localVisible;
   const isCheckableTable = columns.some((col: any) => {
     const key = String(col?.key ?? "").toLowerCase();
     return key === "select" || key === "selection" || key === "checkbox" || key === "check";
@@ -128,7 +138,7 @@ export function DataTable<T extends object>({
             <PaginationPrevious
               aria-disabled={page === 0}
               disabled={page === 0}
-              onClick={page === 0 ? undefined : () => setPage((p) => Math.max(0, p - 1))}
+              onClick={page === 0 ? undefined : () => setPage(page - 1)}
             />
             <PaginationContent>
               {Array.from({ length: pageCount }).map((_, idx) => (
@@ -146,7 +156,7 @@ export function DataTable<T extends object>({
             <PaginationNext
               aria-disabled={page >= pageCount - 1}
               disabled={page >= pageCount - 1}
-              onClick={page >= pageCount - 1 ? undefined : () => setPage((p) => Math.min(pageCount - 1, p + 1))}
+              onClick={page >= pageCount - 1 ? undefined : () => setPage(page + 1)}
             />
           </Pagination>
         </div>

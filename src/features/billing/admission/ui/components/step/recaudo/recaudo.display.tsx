@@ -19,10 +19,10 @@ export function StepRecaudo({ validationErrors = [] }: StepRecaudoProps) {
       <RecaudoSection
         data={logica.recaudoData}
         pagoData={logica.generalData}
-        constants={{bancos: logica.bancos}}
+        constants={{ bancos: logica.bancos, mediosPago: logica.mediosPago }}
         onChange={logica.updateField}
         onPagoChange={logica.updatePagoField}
-        showMetodoPagoError={false} // TODO: implementar validación cuando se traiga la lista
+        showMetodoPagoError={validationErrors.includes("metodoPago")}
         showBancoNombreError={validationErrors.includes("bancoNombre")}
         showCodigoTransferenciaError={validationErrors.includes("codigoTransferencia")}
         showTieneComprobanteError={validationErrors.includes("tieneComprobante")}

@@ -18,6 +18,9 @@ import {
   AlertDialogDescription,
   AlertDialogHeader,
   AlertDialogTitle,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@/components/ui";
 import type { EntidadOption, ProcedimientoRecord, ServicioHabilitado } from "../types/procedimientos.types";
 
@@ -44,7 +47,7 @@ export function ProcedimientosTable({
   const [isToggling, setIsToggling] = useState(false);
 
   const handleToggle = (procedimiento: ProcedimientoRecord) => {
-    if (procedimiento.esta_activo) {
+    if (procedimiento.estaActivo) {
       setToggleDialog({ open: true, procedimiento });
     } else {
       confirmToggle(procedimiento);
@@ -57,7 +60,7 @@ export function ProcedimientosTable({
 
     setIsToggling(true);
     try {
-      await onToggleActivo(target.id, !target.esta_activo);
+      await onToggleActivo(target.id, !target.estaActivo);
     } finally {
       setIsToggling(false);
       setToggleDialog({ open: false, procedimiento: null });
@@ -83,22 +86,40 @@ export function ProcedimientosTable({
               return (
                 <TableRow key={procedimiento.id}>
                   <TableCell className="font-medium text-slate-950">
-                    {procedimiento.codigo_interno}
+                    {procedimiento.codigoInterno}
                   </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col gap-1">
-                      <span className="font-medium text-slate-950">{procedimiento.nombre_interno}</span>
-                    </div>
+                  <TableCell className="max-w-[200px]">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="block truncate font-medium text-slate-950 cursor-help">
+                          {procedimiento.nombreInterno}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-[300px] break-words">
+                        {procedimiento.nombreInterno}
+                      </TooltipContent>
+                    </Tooltip>
                   </TableCell>
-                  <TableCell>{procedimiento.cups_data?.cups ?? "-"}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1.5">
-                      {procedimiento.cups_data?.descripcion ?? "-"}
-                    </div>
+                  <TableCell>{procedimiento.cups?.cups ?? "-"}</TableCell>
+                  <TableCell className="max-w-[250px]">
+                    {procedimiento.cups?.descripcion ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="block truncate cursor-help">
+                            {procedimiento.cups.descripcion}
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-[300px] break-words">
+                          {procedimiento.cups.descripcion}
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      "-"
+                    )}
                   </TableCell>
                   <TableCell>
                     <Switch
-                      checked={procedimiento.esta_activo ?? true}
+                      checked={procedimiento.estaActivo ?? true}
                       onCheckedChange={() => handleToggle(procedimiento)}
                       disabled={isToggling || !onToggleActivo}
                     />
@@ -130,7 +151,7 @@ export function ProcedimientosTable({
           <AlertDialogHeader>
             <AlertDialogTitle>Desactivar procedimiento</AlertDialogTitle>
             <AlertDialogDescription>
-              ¿Estás seguro de que deseas desactivar el procedimiento &quot;{toggleDialog.procedimiento?.nombre_interno}&quot;?
+              ¿Estás seguro de que deseas desactivar el procedimiento &quot;{toggleDialog.procedimiento?.nombreInterno}&quot;?
               Podrá reactivarse después.
             </AlertDialogDescription>
           </AlertDialogHeader>

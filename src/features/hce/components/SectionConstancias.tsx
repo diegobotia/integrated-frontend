@@ -62,7 +62,7 @@ interface Props {
 }
 
 const API_URL = typeof window !== 'undefined'
-  ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080')
+  ? (process.env.NEXT_PUBLIC_HCE_API_URL || 'http://localhost:8080')
   : 'http://localhost:8080'
 
 const TIPOS = ['INCAPACIDADES', 'CONSTANCIAS', 'PLAN DE MANEJO DE REHABILITACIÓN']
@@ -139,7 +139,7 @@ function imprimirConstancia(
   })
 
   // Logo URL desde la misma base que el API
-  const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+  const apiBase = process.env.NEXT_PUBLIC_HCE_API_URL || 'http://localhost:8080'
   const logoUrl = apiBase + '/logo-centir.png'
 
   const html = `<!DOCTYPE html>

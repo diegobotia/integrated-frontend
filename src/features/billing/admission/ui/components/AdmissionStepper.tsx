@@ -4,6 +4,7 @@ const steps = [
   { label: "Búsqueda", subtitle: "Documento" },
   { label: "Datos personales", subtitle: "Paciente" },
   { label: "Requisitos médicos", subtitle: "Servicio" },
+  { label: "Firma", subtitle: "Paciente / Asistencia" },
   { label: "Recaudo", subtitle: "Pago y comprobante" },
   { label: "Resumen", subtitle: "Verificación final" },
 ];

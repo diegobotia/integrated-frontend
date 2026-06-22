@@ -22,7 +22,7 @@ export const Step1Schema = z
     detalles: z.string().min(1, "Requerido"),
     codZonaTerritorial: z.string().min(1, "Requerido"),
     barrio: barrioSchema,
-    estrato: z.number(),
+    estrato: z.number().min(1, "Requerido"),
     grupoSanguineo: z.string().min(1, "Requerido"),
     fechaNacimiento: z.union([z.date(), z.string().min(1, "Requerido")]), // It might be a string in formData based on how it's checked
     genero: sexoSchema,
@@ -51,8 +51,7 @@ export const Step1Schema = z
       });
     }
 
-    if (!data.tieneAcompañante) return;
-
+    // Companion / contact family details are mandatory
     const acc = data.acompañante;
 
     if (!acc?.nombres?.trim()) {
@@ -96,6 +95,7 @@ export const Step2Schema = z
     tipoServicio: z.string().min(1, "Requerido"),
     codigo_cups: z.string().min(1, "Requerido"),
     tieneConsentimiento: z.boolean(),
+    requiereConsentimiento: z.boolean(),
     tipoRecaudo: z.string().min(1, "Requerido"),
     valorUnitarioProcedimiento: z.number(),
     valorCopago: z.number().nullable(),
@@ -135,36 +135,14 @@ export const Step2Schema = z
       });
     }
 
-    if (data.esTerapias && !data.tieneConsentimiento) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["tieneConsentimiento"],
-        message: "Requerido",
-      });
-    }
 
     if (data.tieneSesiones) {
-      if (data.esParticular) {
-        if (data.sesionesAUtilizar <= 0) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ["sesionesAUtilizar"],
-            message: "Requerido",
-          });
-        }
-      } else {
+      if (!data.esParticular) {
         if (data.cantidadSesiones <= 0) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["cantidadSesiones"],
             message: "Requerido",
-          });
-        }
-        if (data.sesionesAUtilizar <= 0 || data.sesionesAUtilizar > data.cantidadSesiones) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ["sesionesAUtilizar"],
-            message: "Cantidad inválida",
           });
         }
       }
@@ -179,9 +157,28 @@ export const Step2Schema = z
     }
   });
 
-// ── Step 3: Recaudo ─────────────────────────────────────────────────────────
+// ── Step 3: Firma ───────────────────────────────────────────────────────────
 
 export const Step3Schema = z
+  .object({
+    tieneConsentimiento: z.boolean(),
+    esTerapias: z.boolean(),
+    requiereConsentimiento: z.boolean(),
+    isReuse: z.boolean(),
+  })
+  .superRefine((data, ctx) => {
+    if ((data.esTerapias || data.requiereConsentimiento || data.isReuse) && !data.tieneConsentimiento) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["tieneConsentimiento"],
+        message: "Requerido",
+      });
+    }
+  });
+
+// ── Step 4: Recaudo ─────────────────────────────────────────────────────────
+
+export const Step4Schema = z
   .object({
     metodoPago: z.string().min(1, "Requerido"),
     bancoNombre: z.string().optional().default(""),
@@ -219,6 +216,7 @@ export const Step3Schema = z
 export function getZodStepValidationErrors(
   step: number,
   formData: any,
+  isReuse?: boolean,
 ): string[] {
   let result;
 
@@ -230,7 +228,15 @@ export function getZodStepValidationErrors(
       result = Step2Schema.safeParse(formData.formularioPacienteRequisitosMedicosData);
       break;
     case 3:
-      result = Step3Schema.safeParse(formData.formularioRecaudoData);
+      result = Step3Schema.safeParse({
+        tieneConsentimiento: formData.formularioPacienteRequisitosMedicosData.tieneConsentimiento,
+        esTerapias: formData.formularioPacienteRequisitosMedicosData.esTerapias,
+        requiereConsentimiento: formData.formularioPacienteRequisitosMedicosData.requiereConsentimiento,
+        isReuse: !!isReuse,
+      });
+      break;
+    case 4:
+      result = Step4Schema.safeParse(formData.formularioRecaudoData);
       break;
     default:
       return [];

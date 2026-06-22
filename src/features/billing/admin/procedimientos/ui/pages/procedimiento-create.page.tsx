@@ -50,23 +50,6 @@ export function ProcedimientoCreatePage() {
     }
 
     try {
-      // Check for duplicates before saving
-      const conflicts = await procedimientosService.checkUniqueFields(
-        formData.detallesProcedimientoData.codigoInterno,
-        formData.detallesProcedimientoData.nombreInterno,
-      );
-
-      if (conflicts.codigoDuplicado) {
-        toast.error("El código interno ya existe");
-        return;
-      }
-
-      if (conflicts.nombreDuplicado) {
-        toast.error("El nombre interno ya existe");
-        return;
-      }
-
-      // Map store formData to service DTO
       const cups =
         formData.clasificacionNormativaData.cupsSeleccionado?.cups ?? "";
       const cod_servicio =
@@ -88,9 +71,9 @@ export function ProcedimientoCreatePage() {
         nombre_interno: formData.detallesProcedimientoData.nombreInterno,
         detalle: formData.detallesProcedimientoData.detalles,
         tiene_sesiones: formData.detallesProcedimientoData.tieneSesiones,
+        requiere_consentimiento: formData.detallesProcedimientoData.requiereConsentimiento,
         cod_servicio: cod_servicio,
         cups: String(cups),
-        activo: true,
         tarifas,
       };
 

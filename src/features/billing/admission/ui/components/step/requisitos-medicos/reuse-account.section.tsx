@@ -3,10 +3,8 @@
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
-  Input,
   Label,
 } from "@/components/ui";
 import type { MedicalAccountForReuse } from "@/shared/services/admissionService";
@@ -20,16 +18,12 @@ type ReuseAccountSectionProps = {
     field: K,
     value: FormularioPacienteRequisitosMedicosData[K],
   ) => void;
-  sesionesAUtilizar: number;
-  showSesionesErrors: boolean;
 };
 
 export function ReuseAccountSection({
   accountData,
   tarifasPorEntidad,
   onChange,
-  sesionesAUtilizar,
-  showSesionesErrors,
 }: ReuseAccountSectionProps) {
   const initializedRef = useRef(false);
   const procedimiento = accountData.procedimiento;
@@ -41,6 +35,7 @@ export function ReuseAccountSection({
     : 0;
 
   useEffect(() => {
+    if (!entidad || !procedimiento) return;
     if (initializedRef.current) return;
     initializedRef.current = true;
 
@@ -50,7 +45,8 @@ export function ReuseAccountSection({
     onChange("valorCopago", null);
     onChange("tieneSoporteFisico", false);
     onChange("tieneSoporte", true);
-    onChange("tieneConsentimiento", true);
+    onChange("tieneConsentimiento", false);
+    onChange("requiereConsentimiento", true);
 
     if (entidad) {
       onChange("entidad", entidad.id);
@@ -75,8 +71,9 @@ export function ReuseAccountSection({
         procedimiento.desc_servicio?.toLowerCase() === "terapias",
       );
 
+      onChange("sesionesAUtilizar", 1);
+
       if (!procedimiento.tiene_sesiones) {
-        onChange("sesionesAUtilizar", 1);
         onChange("cantidadSesiones", 1);
       } else {
         onChange("cantidadSesiones", restantes);
@@ -99,10 +96,6 @@ export function ReuseAccountSection({
         <CardTitle className="text-[1rem] font-semibold text-slate-950">
           Continuación de admisión
         </CardTitle>
-        <CardDescription className="text-[0.76rem] text-slate-500">
-          Datos de la cuenta médica existente. Solo debes indicar la cantidad de
-          sesiones.
-        </CardDescription>
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
         <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
@@ -179,30 +172,9 @@ export function ReuseAccountSection({
         </div>
 
         {procedimiento?.tiene_sesiones ? (
-          <div className="w-full sm:w-1/2">
-            <Label className="text-[0.7rem] uppercase tracking-[0.14em] text-slate-500">
-              Cantidad de sesiones para esta admisión
-            </Label>
-            <Input
-              type="number"
-              min={1}
-              max={restantes}
-              value={sesionesAUtilizar || ""}
-              onChange={(e) => {
-                const val = Math.max(
-                  1,
-                  Math.min(restantes, Number(e.target.value || 1)),
-                );
-                onChange("sesionesAUtilizar", val);
-              }}
-              placeholder="Ej: 6"
-              className={`h-10 w-full rounded-lg bg-white text-sm placeholder:text-slate-400 ${
-                showSesionesErrors
-                  ? "border-yellow-500 border bg-yellow-50/30"
-                  : "border-slate-200"
-              }`}
-            />
-          </div>
+          <p className="text-xs text-slate-500">
+            Se registrará 1 sesión para esta admisión. 
+          </p>
         ) : (
           <p className="text-xs text-slate-500">
             Este procedimiento no requiere sesiones. Se registrará una unidad.

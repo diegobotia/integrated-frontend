@@ -16,9 +16,10 @@ import {
   FormularioPacienteRequisitosMedicosData,
   FormularioRecaudoData,
 } from "../types/form.types";
+import type { SignaturePoint } from "@/shared/hooks/useWacomTablet";
 import { getZodStepValidationErrors } from "../utils/validations/admission.validations";
 
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = 6;
 
 /* =========================
    FORM DATA HELPERS
@@ -38,6 +39,12 @@ const getEmptyFormData = (): AdmissionFormData => ({
 
   // Step 3
   formularioRecaudoData: { ...emptyRecaudoMap },
+
+  // Signature
+  firmaBase64: null,
+  firmaPoints: null,
+  firmaAsistenciaArchivoId: null,
+  firmaAsistenciaBiometriaId: null,
 });
 
 /* =========================
@@ -54,6 +61,10 @@ const createInitialState = (): AdmissionContextState => ({
   selectedMedicalAccountId: null,
   accountDecision: null,
   accountLookupStatus: "idle",
+  appointments: [],
+  selectedAppointmentId: null,
+  appointmentDecision: null,
+  uploadedFiles: {},
 });
 
 /* =========================
@@ -151,6 +162,59 @@ function applyAction(
         accountLookupStatus: action.payload,
       };
 
+    case "SET_APPOINTMENTS":
+      return {
+        ...state,
+        appointments: action.payload,
+      };
+
+    case "SET_SELECTED_APPOINTMENT_ID":
+      return {
+        ...state,
+        selectedAppointmentId: action.payload,
+      };
+
+    case "SET_APPOINTMENT_DECISION":
+      return {
+        ...state,
+        appointmentDecision: action.payload,
+      };
+
+    case "SET_FIRMA_IDS":
+      return {
+        ...state,
+        formData: {
+          ...state.formData,
+          firmaBase64: action.payload?.firmaBase64 ?? null,
+          firmaPoints: action.payload?.firmaPoints ?? null,
+          firmaAsistenciaArchivoId: action.payload?.firmaAsistenciaArchivoId ?? null,
+          firmaAsistenciaBiometriaId: action.payload?.firmaAsistenciaBiometriaId ?? null,
+        },
+      };
+
+    case "SET_UPLOADED_FILE":
+      if (!action.payload.file) {
+        const nextFiles = { ...state.uploadedFiles };
+        delete nextFiles[action.payload.id];
+        return {
+          ...state,
+          uploadedFiles: nextFiles,
+        };
+      }
+      return {
+        ...state,
+        uploadedFiles: {
+          ...state.uploadedFiles,
+          [action.payload.id]: action.payload.file,
+        },
+      };
+
+    case "CLEAR_UPLOADED_FILES":
+      return {
+        ...state,
+        uploadedFiles: {},
+      };
+
     /* Flow control */
     case "SET_STEP":
       return {
@@ -199,6 +263,12 @@ type AdmissionStore = AdmissionContextState & {
   setSelectedMedicalAccountId: (accountId: string | null) => void;
   setAccountDecision: (decision: AdmissionContextState["accountDecision"]) => void;
   setAccountLookupStatus: (status: AdmissionContextState["accountLookupStatus"]) => void;
+  setAppointments: (appointments: AdmissionContextState["appointments"]) => void;
+  setSelectedAppointmentId: (appointmentId: string | null) => void;
+  setAppointmentDecision: (decision: AdmissionContextState["appointmentDecision"]) => void;
+  setFirmaIds: (data: { firmaBase64: string; firmaPoints: SignaturePoint[]; firmaAsistenciaArchivoId: string; firmaAsistenciaBiometriaId: string } | null) => void;
+  setUploadedFile: (id: string, file: File | null) => void;
+  clearUploadedFiles: () => void;
 
   reset: () => void;
   dispatch: (action: AdmissionAction) => void;
@@ -273,6 +343,41 @@ export const useAdmissionStore = create<AdmissionStore>()(
           payload: status,
         }),
 
+      setAppointments: (appointments) =>
+        get().dispatch({
+          type: "SET_APPOINTMENTS",
+          payload: appointments,
+        }),
+
+      setSelectedAppointmentId: (appointmentId) =>
+        get().dispatch({
+          type: "SET_SELECTED_APPOINTMENT_ID",
+          payload: appointmentId,
+        }),
+
+      setAppointmentDecision: (decision) =>
+        get().dispatch({
+          type: "SET_APPOINTMENT_DECISION",
+          payload: decision,
+        }),
+
+      setFirmaIds: (data) =>
+        get().dispatch({
+          type: "SET_FIRMA_IDS",
+          payload: data,
+        }),
+
+      setUploadedFile: (id, file) =>
+        get().dispatch({
+          type: "SET_UPLOADED_FILE",
+          payload: { id, file },
+        }),
+
+      clearUploadedFiles: () =>
+        get().dispatch({
+          type: "CLEAR_UPLOADED_FILES",
+        }),
+
       /* reset limpio */
       reset: () => {
         useAdmissionStore.persist.clearStorage();
@@ -325,6 +430,9 @@ export const useAdmissionStore = create<AdmissionStore>()(
 
         return {
           formData: state.formData,
+          selectedAppointmentId: state.selectedAppointmentId,
+          accountDecision: state.accountDecision,
+          selectedMedicalAccountId: state.selectedMedicalAccountId,
         };
       },
 

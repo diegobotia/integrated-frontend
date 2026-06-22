@@ -25,7 +25,6 @@ export const HIDEABLE_COLS = [
   { key: "date",        label: "Fecha"       },
   { key: "diagnosis",   label: "Diagnóstico" },
   { key: "totalAmount", label: "Monto"       },
-  { key: "status",      label: "Estado"      },
 ] as const;
 
 export const COL_KEY = "attentionsTable_visibleCols";

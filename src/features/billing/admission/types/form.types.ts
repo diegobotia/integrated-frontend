@@ -1,6 +1,6 @@
 export type UserType = "particular" | "entidad";
 export type ServiceType = "consulta" | "terapias" | "procedimiento";
-export type PaymentMethod = "" | "efectivo" | "transferencia";
+export type PaymentMethod = string;
 
 /*
   La idea de esto es que funcione con el codigo de cada campo
@@ -46,6 +46,8 @@ export type FormularioPacienteData = {
     parentesco: string;
     id_parentesco: string;
   };
+  idEntidad?: string | null;
+  nombreEntidad?: string | null;
 };
 
 export type FormularioPacienteRequisitosMedicosData = {
@@ -65,16 +67,21 @@ export type FormularioPacienteRequisitosMedicosData = {
   codigo_cups: string; // CODIGO
   descCUPS: string; // DESCRIPCION
   tieneConsentimiento: boolean; // si se carga el consentimiento informado (el archivo se maneja en otro lado)
+  requiereConsentimiento: boolean; // si el procedimiento requiere consentimiento
   tipoRecaudo: string; // CODIGO del tipo de recaudo
   descTipoRecaudo: string; // DESCRIPCION del tipo de recaudo
   valorUnitarioProcedimiento: number; // precio unitario del procedimiento según tarifa (nunca null)
   valorCopago: number | null; // monto que paga el paciente (null si No Aplica o Particular)
+  autorizacionArchivoId?: string | null;
+  consentimientoArchivoId?: string | null;
 };
 
 export type FormularioRecaudoData = {
   metodoPago: PaymentMethod;
-  bancoNombre: string; // CODIGO del banco de la transferencia
-  descBancoNombre: string; // DESCRIPCION
-  codigoTransferencia: string; // el código de la transacción
-  tieneComprobante: boolean; // si tiene comprobante de pago (el archivo se maneja en otro lado)
+  bancoNombre: string;
+  descBancoNombre: string;
+  codigoTransferencia: string;
+  tieneComprobante: boolean;
+  urlComprobante: string;
+  comprobanteArchivoId?: string | null;
 };

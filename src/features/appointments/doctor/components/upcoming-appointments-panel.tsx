@@ -1,21 +1,44 @@
 import { useRouter } from 'next/navigation'
 import { APPOINTMENT_STATUS_LABELS } from '@/features/appointments/constants/appointments'
 import { appPaths } from '@/features/appointments/routes/paths'
-import type { Appointment } from '@/features/appointments/types/domain'
+import type { AgendaDay } from '@/features/appointments/types/domain'
+
+type AgendaAppointment =
+  | AgendaDay['appointments'][number]
+  | AgendaDay['therapyAppointments'][number]
 
 interface UpcomingAppointmentsPanelProps {
-  appointments: Appointment[]
+  appointments: AgendaAppointment[]
+  selectedDate: string
+}
+
+function getUpcomingAppointmentLabel(appointment: AgendaAppointment): string {
+  if (Array.isArray(appointment.patient)) {
+    return `Grupo de (${appointment.patient.length} pacientes)`
+  }
+
+  return appointment.patient.fullName
 }
 
 export function UpcomingAppointmentsPanel({
   appointments,
+  selectedDate,
 }: UpcomingAppointmentsPanelProps) {
   const router = useRouter()
+  const selectedDateLabel = new Date(`${selectedDate}T00:00:00`).toLocaleDateString(
+    'es-CO',
+    {
+      weekday: 'long',
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    },
+  )
 
   return (
     <aside className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:p-6">
       <h3 className="text-lg font-semibold text-slate-900">Próximamente</h3>
-      <p className="mt-1 text-xs text-slate-400">Hoy</p>
+      <p className="mt-1 text-xs text-slate-400">{selectedDateLabel}</p>
 
       <div className="mt-4 space-y-3">
         {!appointments.length ? (
@@ -42,7 +65,7 @@ export function UpcomingAppointmentsPanel({
             </p>
             <div className="mt-2 flex items-center justify-between gap-2">
               <span className="text-xs text-slate-500">
-                {appointment.patient.fullName}
+                {getUpcomingAppointmentLabel(appointment)}
               </span>
               <span className="text-xs font-semibold text-brand-700">
                 {APPOINTMENT_STATUS_LABELS[appointment.status]}

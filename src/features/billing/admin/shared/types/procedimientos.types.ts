@@ -10,6 +10,7 @@ export type EntidadOption = {
   id: string;
   razon_social: string;
   sigla: string;
+  cobertura?: { descripcion: string } | null;
 };
 
 export type ServicioHabilitado = {
@@ -28,7 +29,7 @@ export type CupsOption = {
 export type ServiciosHabilitadosOptions = {
   codigo: string;
   descripcion: string | null;
-  grupo_servicio: GrupoServicio;
+  grupoServicio: GrupoServicio;
 };
 
 export type TarifaDraft = {
@@ -42,7 +43,7 @@ export type TarifaDraft = {
 
 export type TarifaRecord = {
   id: string;
-  entidad: string;
+  entidadId: string;
   precio: number;
   nota: string | null;
   id_servicio?: string;
@@ -50,13 +51,14 @@ export type TarifaRecord = {
 
 export type ProcedimientoRecord = {
   id: string;
-  nombre_interno: string;
-  codigo_interno: string;
+  nombreInterno: string;
+  codigoInterno: string;
   detalle: string | null;
-  tiene_sesiones?: boolean | null;
-  esta_activo?: boolean;
-  servicio_data: ServiciosHabilitadosOptions;
-  cups_data: CupsOption;
+  tieneSesiones?: boolean | null;
+  requiereConsentimiento?: boolean;
+  estaActivo?: boolean;
+  servicioHabilitado: ServiciosHabilitadosOptions;
+  cups: CupsOption;
   tarifas?: TarifaRecord[] | null;
 };
 
@@ -67,8 +69,8 @@ export type ProcedimientoFilters = {
 };
 
 export type ProcedimientoListResponse = {
-  items: ProcedimientoRecord[];
-  total: number;
+  content: ProcedimientoRecord[];
+  totalElements: number;
 };
 
 export type ProcedimientoFormValues = {
@@ -76,6 +78,7 @@ export type ProcedimientoFormValues = {
   nombre_interno: string;
   detalle: string;
   tiene_sesiones?: boolean;
+  requiere_consentimiento?: boolean;
   cod_servicio: string;
   cups: string;
   tarifas: TarifaDraft[];

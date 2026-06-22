@@ -8,11 +8,10 @@ export type Usuario = {
   id: string;
   email: string;
   name: string | null;
-  role_id: string;
-  rol?: Rol;
-  password_change_required: boolean;
-  esta_activo: boolean;
-  created_at: string;
+  role: Rol;
+  passwordChangeRequired: boolean;
+  estaActivo: boolean;
+  createdAt: string;
 };
 
 export type UsuarioFormValues = {
@@ -20,6 +19,12 @@ export type UsuarioFormValues = {
   name: string;
   role_id: string;
   password: string;
+  nombre?: string;
+  apellido?: string;
+  numDoc?: string;
+  tipoDoc?: string;
+  registro?: string;
+  especialidad?: string;
 };
 
 export type UsuarioEditFormValues = {
@@ -28,6 +33,6 @@ export type UsuarioEditFormValues = {
 };
 
 export type UsuarioListResponse = {
-  items: Usuario[];
-  total: number;
+  content: Usuario[];
+  totalElements: number;
 };

@@ -16,9 +16,9 @@ import {
   Rows3,
   Users,
   Activity,
-  ShieldCheck,
   Calendar,
   ChevronDown,
+  Settings,
 } from "lucide-react";
 import {
   Button,
@@ -56,15 +56,18 @@ const NAV_GROUPS: Record<string, NavTab[]> = {
     { title: "Cuentas Médicas", url: "/billing", icon: Stethoscope },
     { title: "Facturas", url: "/invoice-processing", icon: ListChecks },
     { title: "Radicación", url: "/radication", icon: Building2 },
+    { title: "Configuración", url: "/billing/configuration", icon: Settings },
   ],
   admisiones: [
     { title: "Admisiones", url: "/admission-concept", icon: Rows3 },
+  ],
+  pacientes: [
+    { title: "Pacientes", url: "/pacientes", icon: Users },
   ],
   admin: [
     { title: "Procedimientos", url: "/admin/procedimientos", icon: FileText },
     { title: "Usuarios", url: "/admin/usuarios", icon: Users },
     { title: "Entidades", url: "/admin/entidades", icon: Building2 },
-    { title: "Admin Médicos", url: "/hce/admin", icon: ShieldCheck },
     { title: "Horarios Doctores", url: "/appointments/admin/schedules", icon: Calendar },
     { title: "PQRS", url: "/appointments/admin/pqrs-history", icon: FileText },
   ],
@@ -72,20 +75,23 @@ const NAV_GROUPS: Record<string, NavTab[]> = {
     { title: "Dashboard", url: "/hce", icon: Activity },
     { title: "Nueva Historia", url: "/hce/nueva", icon: FileText },
   ],
-  citas: [
+  agendas: [
     { title: "Agenda del Día", url: "/appointments/doctor/agenda/day", icon: Calendar },
     { title: "Agenda del Mes", url: "/appointments/doctor/agenda/month", icon: Calendar },
-    { title: "Horario", url: "/appointments/doctor/schedule", icon: Calendar },
-    { title: "Agendar Cita", url: "/appointments/admin/custom-appointment", icon: Calendar },
+    { title: "Horario Laboral", url: "/appointments/doctor/schedule", icon: Calendar },
+  ],
+  citas: [
+    { title: "Agendar Cita", url: "/appointments/advisor/custom-appointment", icon: Calendar },
   ],
 };
 
 const GROUP_LABELS: Record<string, string> = {
   facturacion: "Facturación",
   admisiones: "Admisiones",
+  pacientes: "Pacientes",
   admin: "Administración",
   hce: "Historia Clínica",
-  citas: "Citas",
+  agendas: "Agenda",
 };
 
 function isPathActive(pathname: string, tab: NavTab): boolean {
@@ -109,7 +115,7 @@ export function Navbar() {
   const pathname = usePathname() ?? "";
   const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
 
-  const { logout, role, isRoleLoading, name, sedeName, isAuthenticated } = useAuth();
+  const { logout, role, isRoleLoading, name, sedeBarrio, isAuthenticated } = useAuth();
   const displayName = name?.trim() || "Usuario";
   const initials = displayName
     .split(" ")
@@ -278,10 +284,10 @@ export function Navbar() {
                       {roleLabel}
                     </p>
                   )}
-                  {sedeName && (
+                  {sedeBarrio && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                       <MapPin className="h-3 w-3" />
-                      {sedeName}
+                      Sede: {sedeBarrio}
                     </p>
                   )}
                 </div>

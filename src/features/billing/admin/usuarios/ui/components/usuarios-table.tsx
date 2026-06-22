@@ -22,11 +22,10 @@ import {
   Label,
 } from "@/components/ui";
 import { toast } from "@/components/ui/sonner";
-import type { Usuario, Rol } from "../../types/usuarios.types";
+import type { Usuario } from "../../types/usuarios.types";
 
 type UsuariosTableProps = {
   rows: Usuario[];
-  roles: Rol[];
   onEdit: (row: Usuario) => void;
   onResetPassword?: (row: Usuario, tempPassword: string) => Promise<void>;
   onToggleActivo?: (usuarioId: string, activo: boolean) => Promise<void>;
@@ -34,7 +33,6 @@ type UsuariosTableProps = {
 
 export function UsuariosTable({
   rows,
-  roles,
   onEdit,
   onResetPassword,
   onToggleActivo,
@@ -51,8 +49,8 @@ export function UsuariosTable({
   }>({ open: false, usuario: null });
   const [isToggling, setIsToggling] = useState(false);
 
-  const getRoleName = (roleId: string) => {
-    return roles.find((r) => r.id === roleId)?.nombre ?? roleId;
+  const getRoleName = (usuario: Usuario) => {
+    return usuario.role?.nombre ?? "-";
   };
 
   const handleResetClick = (row: Usuario) => {
@@ -93,7 +91,7 @@ export function UsuariosTable({
   };
 
   const handleToggle = (usuario: Usuario) => {
-    if (usuario.esta_activo) {
+    if (usuario.estaActivo) {
       setToggleDialog({ open: true, usuario });
     } else {
       confirmToggle(usuario);
@@ -106,7 +104,7 @@ export function UsuariosTable({
 
     setIsToggling(true);
     try {
-      await onToggleActivo(target.id, !target.esta_activo);
+      await onToggleActivo(target.id, !target.estaActivo);
     } finally {
       setIsToggling(false);
       setToggleDialog({ open: false, usuario: null });
@@ -135,13 +133,13 @@ export function UsuariosTable({
                     {usuario.email}
                   </TableCell>
                   <TableCell>{usuario.name || "-"}</TableCell>
-                  <TableCell>{getRoleName(usuario.role_id).toUpperCase()}</TableCell>
+                  <TableCell>{getRoleName(usuario)}</TableCell>
                   <TableCell className="text-sm text-slate-500">
-                    {new Date(usuario.created_at).toLocaleDateString()}
+                    {new Date(usuario.createdAt).toLocaleDateString()}
                   </TableCell>
                   <TableCell>
                     <Switch
-                      checked={usuario.esta_activo}
+                      checked={usuario.estaActivo}
                       onCheckedChange={() => handleToggle(usuario)}
                       disabled={isToggling || !onToggleActivo}
                     />

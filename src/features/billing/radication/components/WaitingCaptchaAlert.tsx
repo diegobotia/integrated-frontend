@@ -52,22 +52,19 @@ export function WaitingCaptchaAlert({
       return;
     }
 
-    const width = 980;
-    const height = 720;
-    const left = Math.max(0, Math.floor((window.screen.width - width) / 2));
-    const top = Math.max(0, Math.floor((window.screen.height - height) / 2));
+    const width = window.screen.availWidth;
+    const height = window.screen.availHeight;
 
     const popupFeatures = [
       `width=${width}`,
       `height=${height}`,
-      `left=${left}`,
-      `top=${top}`,
-      "scrollbars=yes",
+      "left=0",
+      "top=0",
       "resizable=yes",
     ].join(",");
 
     const popup = window.open(
-      "http://localhost:7900",
+      "http://localhost:7900/?autoconnect=true&resize=scale",
       POPUP_WINDOW_NAME,
       popupFeatures,
     );

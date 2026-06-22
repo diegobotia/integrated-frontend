@@ -18,10 +18,14 @@ export interface PatientPersonalData {
 }
 
 export interface CustomAppointmentPatientRecord extends PatientSearchFormData {
+  id?: string
   personalData: PatientPersonalData
 }
 
 export interface CustomAppointmentContext {
+  patientId: string
+  searchData: PatientSearchFormData
+  patientData: PatientPersonalData
   patientFullName: string
   specialty: string
   venue: string
@@ -43,6 +47,7 @@ export interface AvailabilityTimeSlotRecord {
 export interface CustomAppointmentAvailabilitySelection {
   doctorId: string
   doctorName: string
+  scheduleId: string
   date: string
   time: string
 }

@@ -17,7 +17,7 @@ interface Props {
   verificarAlergia?: (nombre: string) => string | null
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+const API_URL = process.env.NEXT_PUBLIC_HCE_API_URL || 'http://localhost:8080'
 
 export function BuscadorMedicamento({ value, onChange, verificarAlergia }: Props) {
   const [query, setQuery] = useState(value || '')

@@ -2,9 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo } from "react";
 import { format } from "date-fns";
-import { Lock, Pencil } from "lucide-react";
 import {
-  Button,
   Card,
   CardContent,
   CardDescription,
@@ -32,7 +30,6 @@ type PersonalDataSectionProps = {
   fechaNacimiento: Date | undefined;
   onFechaNacimientoChange: (value: Date | undefined) => void;
   locked: boolean;
-  onToggleEdit: () => void;
   validationErrors?: string[];
   contactosPrevios: ContactoPacienteOption[];
 };
@@ -46,7 +43,6 @@ export function PersonalDataSection({
   fechaNacimiento,
   onFechaNacimientoChange,
   locked,
-  onToggleEdit,
   validationErrors = [],
   contactosPrevios = [],
 }: PersonalDataSectionProps) {
@@ -140,29 +136,13 @@ export function PersonalDataSection({
   return (
     <Card className="flex h-full min-h-0 border-none bg-transparent w-full flex-col overflow-hidden">
       <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-[1rem] font-semibold text-slate-950">
-              Datos personales
-            </CardTitle>
-            <CardDescription className="text-[0.76rem] text-slate-500">
-              Información básica del paciente para identificación y contacto.
-            </CardDescription>
-          </div>
-          <Button
-            type="button"
-            variant={locked ? "outline" : "secondary"}
-            size="sm"
-            className={`h-9 rounded-lg text-xs flex items-center gap-2 ${locked ? "border-slate-300 bg-white" : "bg-sky-500 hover:bg-sky-600 text-white border-sky-500"}`}
-            onClick={onToggleEdit}
-          >
-            {locked ? (
-              <Pencil className="h-4 w-4" />
-            ) : (
-              <Lock className="h-4 w-4" />
-            )}
-            {locked ? "Editar" : "Bloquear"}
-          </Button>
+        <div>
+          <CardTitle className="text-[1rem] font-semibold text-slate-950">
+            Datos personales
+          </CardTitle>
+          <CardDescription className="text-[0.76rem] text-slate-500">
+            Información básica del paciente para identificación y contacto.
+          </CardDescription>
         </div>
       </CardHeader>
       <CardContent
@@ -277,7 +257,6 @@ export function PersonalDataSection({
           contactosPrevios={contactosPrevios}
           selectContactoExistente={selectContactoExistente}
           locked={false}
-          onChange={onChange}
           setAcompañante={setAcompañante}
           setFocusedSelect={setFocusedSelect}
           showAcudienteNombresError={validationErrors.some(

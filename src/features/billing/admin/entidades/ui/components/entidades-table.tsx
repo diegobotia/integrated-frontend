@@ -47,13 +47,13 @@ export function EntidadesTable({
     return tiposUsuario.find((t) => t.cod === cod)?.descripcion ?? cod;
   };
 
-  const getResponsabilidadName = (cod: string | null) => {
-    if (!cod) return "-";
-    return responsabilidadesTributarias.find((r) => r.codigo === cod)?.descripcion ?? cod;
+  const getResponsabilidadName = (codigo: string | null) => {
+    if (!codigo) return "-";
+    return responsabilidadesTributarias.find((r) => r.codigo === codigo)?.descripcion ?? codigo;
   };
 
   const handleToggle = (entidad: Entidad) => {
-    if (entidad.esta_activo) {
+    if (entidad.estaActivo) {
       setToggleDialog({ open: true, entidad });
     } else {
       confirmToggle(entidad);
@@ -66,7 +66,7 @@ export function EntidadesTable({
 
     setIsToggling(true);
     try {
-      await onToggleActivo(target.id, !target.esta_activo);
+      await onToggleActivo(target.id, !target.estaActivo);
     } finally {
       setIsToggling(false);
       setToggleDialog({ open: false, entidad: null });
@@ -83,6 +83,7 @@ export function EntidadesTable({
               <TableHead>Razón Social</TableHead>
               <TableHead>Tipo afiliados</TableHead>
               <TableHead>Resp. Tributaria</TableHead>
+              <TableHead>Tipo Facturación</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Teléfono</TableHead>
               <TableHead>Activo</TableHead>
@@ -93,17 +94,20 @@ export function EntidadesTable({
             {rows.map((entidad: Entidad) => (
               <TableRow key={entidad.id}>
                 <TableCell className="font-medium text-slate-900">
-                  {entidad.num_identificacion}
-                  {entidad.digito_verificacion}-{entidad.digito_verificacion}
+                  {entidad.numIdentificacion}
+                  {entidad.digitoVerificacion}-{entidad.digitoVerificacion}
                 </TableCell>
                 <TableCell className="text-slate-700">
-                  {entidad.razon_social}
+                  {entidad.razonSocial}
                 </TableCell>
                 <TableCell className="text-slate-600">
-                  {getTipoUsuarioName(entidad.id_tipo_usuario)}
+                  {getTipoUsuarioName(entidad.tipoUsuario?.cod ?? null)}
                 </TableCell>
                 <TableCell className="text-slate-600">
-                  {getResponsabilidadName(entidad.cod_responsabilidad_tributaria)}
+                  {getResponsabilidadName(entidad.tipoResponsabilidadTributaria?.codigo ?? null)}
+                </TableCell>
+                <TableCell className="text-slate-600">
+                  {entidad.tipoFacturacion === "POR_SESION" ? "Por Sesión" : "Acumulado"}
                 </TableCell>
                 <TableCell className="text-slate-600">
                   {entidad.contacto?.email ?? "-"}
@@ -113,7 +117,7 @@ export function EntidadesTable({
                 </TableCell>
                 <TableCell>
                   <Switch
-                    checked={entidad.esta_activo}
+                    checked={entidad.estaActivo}
                     onCheckedChange={() => handleToggle(entidad)}
                     disabled={isToggling || !onToggleActivo}
                   />
@@ -144,7 +148,7 @@ export function EntidadesTable({
           <AlertDialogHeader>
             <AlertDialogTitle>Desactivar entidad</AlertDialogTitle>
             <AlertDialogDescription>
-              ¿Estás seguro de que deseas desactivar la entidad &quot;{toggleDialog.entidad?.razon_social}&quot;?
+              ¿Estás seguro de que deseas desactivar la entidad &quot;{toggleDialog.entidad?.razonSocial}&quot;?
               Podrá reactivarse después.
             </AlertDialogDescription>
           </AlertDialogHeader>

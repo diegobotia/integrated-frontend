@@ -3,7 +3,17 @@ import { ApiError, apiClient, tokenStorage } from "@/shared/services/httpClient"
 import type {
   BotEjecucionRequest,
   BotEjecucionResponse,
+  ERP,
+  FacturaRadicacion,
 } from "@/features/billing/radication/types/radication.types";
+import { invoiceService } from "@/shared/services/invoiceService";
+
+const ENTIDAD_COLORS: Record<string, string> = {
+  "860002503": "hsl(50, 70%, 50%)",
+  "860002183": "hsl(210, 60%, 45%)",
+  "800226175": "hsl(35, 80%, 50%)",
+  "860011153": "hsl(145, 60%, 40%)",
+};
 
 interface SubscribeHandlers {
   onStatus?: (status: BotEjecucionResponse) => void;
@@ -68,6 +78,89 @@ export const radicationService = {
     );
 
     return data;
+  },
+
+  async getErpsForRadicacion(): Promise<ERP[]> {
+    const { data } = await apiClient<Array<{ id: string; nombre: string; tipo: string }>>(
+      ENDPOINTS.radicacion.erps,
+    );
+
+    return (data || []).map((item) => {
+      return {
+        id: item.id,
+        nombre: item.nombre,
+        tipo: item.tipo || "Otro",
+        color: ENTIDAD_COLORS[item.id] || "hsl(0, 0%, 50%)",
+      };
+    });
+  },
+
+  async getFacturasForEntidad(nit: string): Promise<FacturaRadicacion[]> {
+    interface BackendFacturaPendiente {
+      cufe: string;
+      numeroFactura: string;
+      valorTotal: number;
+      pacienteNombreCompleto: string;
+      pacienteNumIdentificacion: string;
+      pacienteTipoIdentificacion: string | null;
+      cuentaMedicaId: string;
+      pacienteId: string;
+    }
+
+    const { data } = await apiClient<BackendFacturaPendiente[]>(
+      `${ENDPOINTS.radicacion.facturasPendientes}?nit=${nit}`,
+    );
+
+    if (!data || data.length === 0) return [];
+
+    // Fetch details in parallel for each invoice to get the real date
+    const facturasWithDetails = await Promise.all(
+      data.map(async (item) => {
+        try {
+          const details = await invoiceService.obtenerFactura(item.cufe);
+          const rawFecha = details?.fechaEmision || details?.fecha || details?.fechaCreacion || details?.createdAt || details?.fechaRecibo;
+          const fecha = typeof rawFecha === "string" ? rawFecha : new Date().toISOString();
+          return {
+            id: item.cufe,
+            erpId: nit,
+            paciente: item.pacienteNombreCompleto || "Sin nombre",
+            documento: item.pacienteNumIdentificacion || "",
+            tipoDocumento: (item.pacienteTipoIdentificacion as "CC" | "TI" | "CE" | "PA") || "CC",
+            monto: item.valorTotal || 0,
+            fecha,
+            cufe: item.cufe,
+            cuv: "",
+            numFacturaDisplay: item.numeroFactura,
+            estadoCufe: "validado" as const,
+            estadoCuv: "validado" as const,
+            estadoRadicacion: "pendiente" as const,
+            cuentaMedicaId: item.cuentaMedicaId,
+            pacienteId: item.pacienteId,
+          };
+        } catch (error) {
+          console.error(`Error fetching details for invoice ${item.cufe}:`, error);
+          return {
+            id: item.cufe,
+            erpId: nit,
+            paciente: item.pacienteNombreCompleto || "Sin nombre",
+            documento: item.pacienteNumIdentificacion || "",
+            tipoDocumento: (item.pacienteTipoIdentificacion as "CC" | "TI" | "CE" | "PA") || "CC",
+            monto: item.valorTotal || 0,
+            fecha: new Date().toISOString(),
+            cufe: item.cufe,
+            cuv: "",
+            numFacturaDisplay: item.numeroFactura,
+            estadoCufe: "validado" as const,
+            estadoCuv: "validado" as const,
+            estadoRadicacion: "pendiente" as const,
+            cuentaMedicaId: item.cuentaMedicaId,
+            pacienteId: item.pacienteId,
+          };
+        }
+      }),
+    );
+
+    return facturasWithDetails;
   },
 
   async getExecution(id: string): Promise<BotEjecucionResponse> {
@@ -182,5 +275,35 @@ export const radicationService = {
     return () => {
       controller.abort();
     };
+  },
+
+  async descargarPaquete(payload: { nitEntidad: string; cufes: string[] }): Promise<Blob> {
+    const url = `${API_BASE_URL}${ENDPOINTS.radicacion.descargarPaquetes}`;
+    const token = tokenStorage.get();
+    const headers = new Headers();
+    headers.set("Content-Type", "application/json");
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) tokenStorage.remove();
+      throw new ApiError(response.status, `Error al descargar el paquete: ${response.status}`);
+    }
+    return response.blob();
+  },
+
+  async downloadPaqueteToFile(payload: { nitEntidad: string; cufes: string[] }): Promise<void> {
+    const blob = await radicationService.descargarPaquete(payload);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `paquete_${payload.nitEntidad}.zip`;
+    a.click();
+    URL.revokeObjectURL(url);
   },
 };

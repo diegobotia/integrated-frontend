@@ -84,7 +84,7 @@ export function ProcedimientosListLayoutSection({
   isFetching,
 }: ProcedimientosListLayoutSectionProps) {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 p-3 lg:px-6 flex-1">
+    <div className="mx-auto flex w-full max-w-7xl flex-col pt-2 gap-2 lg:px-6">
       <div className="flex justify-between items-end">
         <div className="flex flex-col">
           <h1 className="text-lg font-semibold tracking-tight text-slate-950">

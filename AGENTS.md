@@ -13,11 +13,10 @@ npm run build        # production build
 ## Setup
 
 Copy `.env.example` → `.env.local` and fill in:
-- `NEXT_PUBLIC_API_URL` — backend REST API (default `http://localhost:8080`)
-- `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` — from `supabase start`
-- `SUPABASE_SERVICE_ROLE_KEY` — server-only (used in `"use server"` actions for `auth.admin.createUser` / `updateUserById`); never shipped to the browser
+- `NEXT_PUBLIC_BILLING_API_URL` — billing/admissions/core backend REST API (default `http://localhost:8080`)
+- `NEXT_PUBLIC_HCE_API_URL` — HCE backend REST API (default `http://localhost:8080`)
 
-`NEXT_PUBLIC_*` vars are bundled at **build time**, not runtime. The Supabase client throws if they are missing at import time.
+`NEXT_PUBLIC_*` vars are bundled at **build time**, not runtime.
 
 ## Architecture
 

@@ -272,7 +272,7 @@ export default function EditarHistoriaPage() {
           try {
             const tkn = tokenStorage.get()
             const resConst = await axios.get(
-              `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/api/constancias/control/${c.id}`,
+              `${process.env.NEXT_PUBLIC_HCE_API_URL || 'http://localhost:8080'}/api/constancias/control/${c.id}`,
               { headers: { Authorization: `Bearer ${tkn}` } }
             )
             c.constancias = resConst.data.map((x: any) => ({

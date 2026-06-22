@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { tokenTtl } from "@/shared/lib/auth/jwt";
+import { authService } from "@/shared/services/authService";
 import {
   useAuth,
   ROLE_DEFAULT_ROUTE,
@@ -74,7 +75,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     }
   }, [isAuthenticated, isRoleLoading, role, pathname]);
 
-  // Schedule auto-logout when token expires
+  // Schedule proactive token refresh or auto-logout when token is near expiry
   useEffect(() => {
     if (!isAuthenticated || !token) {
       return;
@@ -82,21 +83,27 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
 
     const ttl = tokenTtl(token);
     
-    // Don't schedule logout if token is essentially forever (testing with year 2033)
+    // Don't schedule refresh if token is essentially forever (testing with year 2033)
     if (ttl > 86400 * 365) {
       return;
     }
     
+    // Refresh 60 seconds before token expires. If it's already less than 60s, refresh in 1s.
+    const refreshBuffer = 60;
+    const delayMs = Math.max(1000, (ttl - refreshBuffer) * 1000);
+
     expiryTimer.current = setTimeout(() => {
-      logout();
-    }, ttl * 1000);
+      authService.refreshSession().catch(() => {
+        logout();
+      });
+    }, delayMs);
 
     return () => {
       if (expiryTimer.current) {
         clearTimeout(expiryTimer.current);
       }
     };
-  }, [token, isAuthenticated]);
+  }, [token, isAuthenticated, logout]);
 
   // Only render children if authenticated
   if (!isAuthenticated) {

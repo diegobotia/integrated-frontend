@@ -1,5 +1,6 @@
 import type { LookupStatus } from "@/features/billing/admission/types/domain";
 import type { FormularioPacienteData, FormularioPacienteRequisitosMedicosData, FormularioRecaudoData } from "./form.types";
+import type { SignaturePoint } from "@/shared/hooks/useWacomTablet";
 
 // ── Admission Form Data ────────────────────────────────────────────────────────
 
@@ -18,6 +19,12 @@ export interface AdmissionFormData {
 
   // Step 2: Recaudo
   formularioRecaudoData: FormularioRecaudoData;
+
+  // Signature
+  firmaBase64: string | null;
+  firmaPoints: SignaturePoint[] | null;
+  firmaAsistenciaArchivoId: string | null;
+  firmaAsistenciaBiometriaId: string | null;
 }
 
 export type MedicalAccountStatus = "abierta" | "cerrada" | "cancelada" | "facturada";
@@ -38,8 +45,22 @@ export type MedicalAccount = {
   } | null;
 };
 
+export type AppointmentSummary = {
+  id: string;
+  patient_id: string;
+  appointment_date: string;
+  appointment_time: string;
+  appointment_type: string;
+  specialty: string | null;
+  doctor_id: string;
+  doctor_name: string;
+  sede_id: number;
+  status: string;
+};
+
 export type AccountDecision = "reuse" | "new" | null;
 export type AccountLookupStatus = "idle" | "loading" | "error" | "success";
+export type AppointmentDecision = "use" | "skip" | null;
 
 // ── Validation State ───────────────────────────────────────────────────────────
 
@@ -64,6 +85,12 @@ export type AdmissionAction =
   | { type: "SET_SELECTED_MEDICAL_ACCOUNT_ID"; payload: string | null }
   | { type: "SET_ACCOUNT_DECISION"; payload: AccountDecision }
   | { type: "SET_ACCOUNT_LOOKUP_STATUS"; payload: AccountLookupStatus }
+  | { type: "SET_APPOINTMENTS"; payload: AppointmentSummary[] }
+  | { type: "SET_SELECTED_APPOINTMENT_ID"; payload: string | null }
+  | { type: "SET_APPOINTMENT_DECISION"; payload: AppointmentDecision }
+  | { type: "SET_FIRMA_IDS"; payload: { firmaBase64: string; firmaPoints: SignaturePoint[]; firmaAsistenciaArchivoId: string; firmaAsistenciaBiometriaId: string } | null }
+  | { type: "SET_UPLOADED_FILE"; payload: { id: string; file: File | null } }
+  | { type: "CLEAR_UPLOADED_FILES" }
   | { type: "SET_STEP"; payload: number }
   | { type: "COMPLETE_CURRENT_STEP" }
   | { type: "VALIDATE_STEP"; payload: { step: number; validation: StepValidation } }
@@ -83,6 +110,10 @@ export interface AdmissionContextState {
   selectedMedicalAccountId: string | null;
   accountDecision: AccountDecision;
   accountLookupStatus: AccountLookupStatus;
+  appointments: AppointmentSummary[];
+  selectedAppointmentId: string | null;
+  appointmentDecision: AppointmentDecision;
+  uploadedFiles: Record<string, File>;
 }
 
 // ── Context Value ──────────────────────────────────────────────────────────────
