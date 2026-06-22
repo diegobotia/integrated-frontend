@@ -67,6 +67,18 @@ const API_URL = typeof window !== 'undefined'
 
 const TIPOS = ['INCAPACIDADES', 'CONSTANCIAS', 'PLAN DE MANEJO DE REHABILITACIÓN']
 
+const CAUSAS_EXTERNAS: Record<string, string> = {
+  '01': 'ACCIDENTE DE TRABAJO',
+  '02': 'ACCIDENTE DE TRANSITO',
+  '03': 'ACCIDENTE EN RECREACION O DEPORTE',
+  '04': 'ACCIDENTE EN EL HOGAR',
+  '05': 'LESION POR AGRESION',
+  '06': 'LESION AUTO INFLIGIDA',
+  '11': 'ENFERMEDAD GENERAL',
+  '12': 'ENFERMEDAD LABORAL',
+  '13': 'OTRA',
+}
+
 const NUMEROS: Record<number, string> = {
   1:'UNO',2:'DOS',3:'TRES',4:'CUATRO',5:'CINCO',6:'SEIS',7:'SIETE',8:'OCHO',
   9:'NUEVE',10:'DIEZ',11:'ONCE',12:'DOCE',13:'TRECE',14:'CATORCE',15:'QUINCE',
@@ -94,6 +106,14 @@ function generarTextoPDF(constancia: ConstanciaItem, control: DatosControl): str
 
 function fmtFecha(d: Date): string {
   return d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
+function dxPrincipal(control: DatosControl): string {
+  return [control.codigoDx, control.descripcionDx].filter(Boolean).join(' - ')
+}
+
+function causaExternaTexto(value: string): string {
+  return CAUSAS_EXTERNAS[value] || value || 'ENFERMEDAD GENERAL'
 }
 
 function imprimirConstancia(
@@ -256,13 +276,13 @@ td { border:1px solid #000; padding:2.5px 5px; font-size:9px; vertical-align:mid
     <td class="lbl">EPS</td>
     <td>${paciente.empresa || ''}</td>
     <td class="lbl">CAUSA EXTERNA</td>
-    <td>${control.causaExterna || 'ENFERMEDAD GENERAL'}</td>
+    <td>${causaExternaTexto(control.causaExterna)}</td>
   </tr>
   <tr>
     <td class="lbl">FECHA INICIO</td>
     <td>${fmtFecha(fechaObj)}</td>
     <td class="lbl">DX PRINCIPAL</td>
-    <td>${control.codigoDx || ''}</td>
+    <td>${dxPrincipal(control)}</td>
   </tr>
   <tr>
     <td class="lbl">FECHA FIN</td>

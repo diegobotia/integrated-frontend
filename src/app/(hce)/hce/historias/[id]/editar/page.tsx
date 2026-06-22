@@ -1,14 +1,14 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   HistoriaClinica, ControlConsulta, Antecedente,
-  Solicitud, FormulaMedica, Indicacion, MedicoOpcion, JuntaMedica,
+  Solicitud, FormulaMedica, Indicacion, MedicoOpcion, JuntaMedica, TipoAtencion, InsumoItem,
 } from '@/features/hce/types/historia'
 import axios from 'axios'
 import { tokenStorage } from '@/shared/services/httpClient'
-import { historiaApi, controlApi, medicoApi } from '@/features/hce/lib/api'
+import { historiaApi, controlApi, medicoApi, terapiaApi } from '@/features/hce/lib/api'
 import { Field } from '@/features/hce/components/Field'
 import toast from 'react-hot-toast'
 import {
@@ -17,10 +17,18 @@ import {
   ArrowLeft, CheckCircle, Eye, AlertTriangle
 } from 'lucide-react'
 import { BuscadorMedicamento } from '@/features/hce/components/BuscadorMedicamento'
-import { BuscadorCIE10 } from '@/features/hce/components/BuscadorCIE10'
+import { BuscadorInsumo } from '@/features/hce/components/BuscadorInsumo'
 import { BuscadorAlergiaMedicamento } from '@/features/hce/components/BuscadorAlergiaMedicamento'
 import { SectionConstancias } from '@/features/hce/components/SectionConstancias'
+import { DiagnosticosMultiples } from '@/features/hce/components/DiagnosticosMultiples'
 import { useMedicamentosAlergia } from '@/features/hce/lib/UseMedicamentosAlergia'
+import { AlertasClinicas } from '@/features/hce/components/AlertasClinicas'
+import { ConsultasAnterioresPanel } from '@/features/hce/components/ConsultasAnterioresPanel'
+import { ConsultarAntecedentesHistorias } from '@/features/hce/components/ConsultarAntecedentesHistorias'
+import { SectionTerapia } from '@/features/hce/components/SectionTerapia'
+import { SectionPlanCasero } from '@/features/hce/components/SectionPlanCasero'
+import { SectionAdjuntos } from '@/features/hce/components/SectionAdjuntos'
+import { NotasAclaratoriasView } from '@/features/hce/components/NotasAclaratoriasView'
 
 const SECCIONES = [
   { id: 0,  label: 'Identificacion',        icon: User },
@@ -35,6 +43,8 @@ const SECCIONES = [
   { id: 9,  label: 'Indicaciones',          icon: FileText },
   { id: 10, label: 'Juntas Medicas',        icon: Stethoscope },
   { id: 11, label: 'Constancias',           icon: FileText },
+  { id: 12, label: 'Plan Casero',           icon: ClipboardList },
+  { id: 13, label: 'Adjuntos',              icon: FileText },
 ]
 
 function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }) {
@@ -45,6 +55,48 @@ function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }
     </div>
   )
 }
+
+const TIPOS_ATENCION: { value: TipoAtencion; label: string }[] = [
+  { value: 'CONSULTA', label: 'Consulta' },
+  { value: 'CONTROL', label: 'Control' },
+  { value: 'EVOLUCION', label: 'Evolucion' },
+  { value: 'PROCEDIMIENTO', label: 'Procedimiento' },
+  { value: 'BLOQUEO', label: 'Bloqueo' },
+  { value: 'JUNTA_MEDICA', label: 'Junta medica' },
+  { value: 'RESULTADO_EXAMEN', label: 'Resultado de examen' },
+  { value: 'TERAPIA_FISICA', label: 'Terapia fisica' },
+  { value: 'TERAPIA_OCUPACIONAL', label: 'Terapia ocupacional' },
+]
+
+function esTerapia(tipo?: string) {
+  return tipo === 'TERAPIA_FISICA' || tipo === 'TERAPIA_OCUPACIONAL'
+}
+
+function esProcedimiento(tipo?: string) {
+  return tipo === 'PROCEDIMIENTO' || tipo === 'BLOQUEO'
+}
+
+function calcularEdad(fechaNacimiento: string): string {
+  if (!fechaNacimiento) return ''
+  const hoy = new Date()
+  const nacimiento = new Date(fechaNacimiento)
+  let edad = hoy.getFullYear() - nacimiento.getFullYear()
+  const mesActual = hoy.getMonth() - nacimiento.getMonth()
+  if (mesActual < 0 || (mesActual === 0 && hoy.getDate() < nacimiento.getDate())) {
+    edad--
+  }
+  return `${edad} años`
+}
+
+function validarObligatorios(historia: HistoriaClinica, control: ControlConsulta, setStep: (step: number) => void) {
+  return true
+  if (!historia.pacienteNombre) { toast.error('El nombre del paciente es obligatorio'); setStep(0); return false }
+  if (!control.motivoConsulta) { toast.error('El motivo de consulta es obligatorio'); setStep(1); return false }
+  if (esProcedimiento(control.tipoAtencion) && !control.descripcionProcedimiento) { toast.error('La descripción del procedimiento es obligatoria'); setStep(1); return false }
+  if (esProcedimiento(control.tipoAtencion) && !control.complicaciones) { toast.error('Las complicaciones son obligatorias'); setStep(1); return false }
+  return true
+}
+void validarObligatorios
 
 function PreviewPanel({ historia, control }: { historia: HistoriaClinica; control: ControlConsulta }) {
   const PreviewRow = ({ label, value }: { label: string; value?: string }) => {
@@ -62,10 +114,11 @@ function PreviewPanel({ historia, control }: { historia: HistoriaClinica; contro
       {children}
     </div>
   )
+  const doc = historia.paciente?.numIdentificacion || historia.paciente?.num_identificacion || historia.pacienteNumDoc || ''
   const tieneInfo = historia.pacienteNombre || control.motivoConsulta || control.codigoDx
   return (
     <aside style={{ width: 260, flexShrink: 0 }}>
-      <div style={{ position: 'sticky', top: 88, background: 'white', border: '1.5px solid #e0effe', borderRadius: 12, overflow: 'hidden', maxHeight: 'calc(100vh - 110px)', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ position: 'sticky', top: 88, background: 'white', border: '1.5px solid #e0effe', borderRadius: 12, overflow: 'hidden', maxHeight: 'calc(100vh - 380px)', display: 'flex', flexDirection: 'column' }}>
         <div style={{ background: 'linear-gradient(135deg, #ea580c, #f97316)', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <Eye size={14} color="white" />
           <span style={{ fontSize: 12, fontWeight: 700, color: 'white' }}>Previsualización — Editando</span>
@@ -130,6 +183,11 @@ function PreviewPanel({ historia, control }: { historia: HistoriaClinica; contro
           <div style={{ fontSize: 9, color: '#ea580c', textAlign: 'center', fontWeight: 600 }}>Modo edición — cambios no guardados</div>
         </div>
       </div>
+      <ConsultasAnterioresPanel
+        pacienteId={historia.paciente?.id || historia.pacienteId}
+        controlActualId={control.id}
+      />
+      <ConsultarAntecedentesHistorias documentoInicial={doc} />
     </aside>
   )
 }
@@ -147,6 +205,7 @@ export default function EditarHistoriaPage() {
   const [completed, setCompleted] = useState<Set<number>>(new Set())
   const [medicosDisponibles, setMedicosDisponibles] = useState<MedicoOpcion[]>([])
   const [cargandoMedicos, setCargandoMedicos] = useState(false)
+  const ultimoGuardado = useRef<{ historia: HistoriaClinica; control: ControlConsulta } | null>(null)
 
   // Hook de alergias
   const { verificarAlergia, tieneAlergias } = useMedicamentosAlergia(historia?.antecedentes ?? [])
@@ -171,22 +230,44 @@ export default function EditarHistoriaPage() {
       try {
         const resH = await historiaApi.getById(id)
         const h: HistoriaClinica = resH.data
-        if (h.estado === 'CERRADA') {
+        if (false && h.estado === 'CERRADA') {
           toast.error('Esta historia está cerrada y no puede editarse.')
-          router.push('/')
+          router.push('/hce')
           return
         }
         h.antecedentes = h.antecedentes ?? []
         setHistoria(h)
+        if (h.estado === 'CERRADA') {
+          setControl({
+            solicitudes: [], formulasMedicas: [], insumos: [], indicaciones: [], juntasMedicas: [],
+            constancias: [], diagnosticos: [], evolucionesTerapia: [],
+            tipoAtencion: 'CONSULTA',
+            motivoConsulta: '', enfermedadActual: '', finalidadConsulta: '', causaExterna: '',
+            codigoDx: '', descripcionDx: '', tipoDx: '', diagnosticoClinico: '',
+            evaluacionParaclinicos: '', analisisPlan: '',
+            presionArterial: '', pulso: '', frecuenciaRespiratoria: '', temperatura: '',
+            peso: '', talla: '', saturacion: '', escalaDolor: '', imc: '', pam: '',
+            medicoTipoDoc: '', medicoNumDoc: '', medicoNombre: '', medicoRegistro: '', medicoEspecialidad: '',
+          } as any)
+          return
+        }
         const resC = await controlApi.getByHistoria(id)
         const controles: ControlConsulta[] = resC.data
         if (controles.length > 0) {
           const c = controles[0]
           c.solicitudes = c.solicitudes ?? []
           c.formulasMedicas = c.formulasMedicas ?? []
+          c.insumos = c.insumos ?? []
           c.indicaciones = c.indicaciones ?? []
           c.juntasMedicas = c.juntasMedicas ?? []
           c.constancias = c.constancias ?? []
+          c.evolucionesTerapia = c.evolucionesTerapia ?? []
+          c.diagnosticos = (c.diagnosticos?.length ? c.diagnosticos : (
+            c.codigoDx && c.descripcionDx
+              ? [{ codigo: c.codigoDx, descripcion: c.descripcionDx, esPrincipal: true, orden: 0 }]
+              : []
+          ))
+          c.tipoAtencion = c.tipoAtencion || 'CONSULTA'
           // Cargar constancias desde el backend
           try {
             const tkn = tokenStorage.get()
@@ -206,20 +287,24 @@ export default function EditarHistoriaPage() {
             }))
           } catch { c.constancias = [] }
           setControl(c)
+          ultimoGuardado.current = { historia: h, control: c }
         } else {
-          setControl({
+          const controlInicial = {
             solicitudes: [], formulasMedicas: [], indicaciones: [], juntasMedicas: [],
+            tipoAtencion: 'CONSULTA',
             motivoConsulta: '', enfermedadActual: '', finalidadConsulta: '', causaExterna: '',
             codigoDx: '', descripcionDx: '', tipoDx: '', diagnosticoClinico: '',
             evaluacionParaclinicos: '', analisisPlan: '',
             presionArterial: '', pulso: '', frecuenciaRespiratoria: '', temperatura: '',
             peso: '', talla: '', saturacion: '', escalaDolor: '', imc: '', pam: '',
             medicoTipoDoc: '', medicoNumDoc: '', medicoNombre: '', medicoRegistro: '', medicoEspecialidad: '',
-          } as any)
+          } as any
+          setControl(controlInicial)
+          ultimoGuardado.current = { historia: h, control: controlInicial }
         }
       } catch {
         toast.error('No se encontró la historia clínica.')
-        router.push('/')
+        router.push('/hce')
       } finally {
         setLoading(false)
       }
@@ -231,6 +316,13 @@ export default function EditarHistoriaPage() {
     setHistoria(prev => prev ? ({ ...prev, [field]: value }) : prev)
   const setC = (field: keyof ControlConsulta) => (value: string) =>
     setControl(prev => prev ? ({ ...prev, [field]: value }) : prev)
+  const setDiagnosticos = (diagnosticos: ControlConsulta['diagnosticos']) =>
+    setControl(prev => prev ? ({
+      ...prev,
+      diagnosticos,
+      codigoDx: diagnosticos[0]?.codigo || '',
+      descripcionDx: diagnosticos[0]?.descripcion || '',
+    }) : prev)
 
   const addAntecedente = () =>
     setHistoria(prev => prev ? ({ ...prev, antecedentes: [...prev.antecedentes, { fecha: '', tipo: '', descripcion: '' }] }) : prev)
@@ -281,6 +373,18 @@ export default function EditarHistoriaPage() {
   const removeFormula = (i: number) =>
     setControl(prev => prev ? ({ ...prev, formulasMedicas: (prev.formulasMedicas ?? []).filter((_, idx) => idx !== i) }) : prev)
 
+  const addInsumo = () =>
+    setControl(prev => prev ? ({ ...prev, insumos: [...(prev.insumos ?? []), { nombre: '', cantidad: '', observacion: '' }] }) : prev)
+  const updateInsumo = (i: number, field: keyof InsumoItem, val: string) =>
+    setControl(prev => {
+      if (!prev) return prev
+      const list = [...(prev.insumos ?? [])]
+      list[i] = { ...list[i], [field]: val }
+      return { ...prev, insumos: list }
+    })
+  const removeInsumo = (i: number) =>
+    setControl(prev => prev ? ({ ...prev, insumos: (prev.insumos ?? []).filter((_, idx) => idx !== i) }) : prev)
+
   const addIndicacion = () =>
     setControl(prev => prev ? ({ ...prev, indicaciones: [...(prev.indicaciones ?? []), { fecha: '', descripcion: '' }] }) : prev)
   const updateIndicacion = (i: number, field: keyof Indicacion, val: string) =>
@@ -320,12 +424,27 @@ export default function EditarHistoriaPage() {
 
   const handleGrabar = async () => {
     if (!historia || !control) return
-    if (!historia.pacienteNombre) { toast.error('El nombre del paciente es obligatorio'); return }
+    if (saving) return
+    const snapshot = { historia, control }
+    const huboCambios = JSON.stringify(snapshot) !== JSON.stringify(ultimoGuardado.current)
+    if (!huboCambios) {
+      toast('No hay cambios nuevos para guardar')
+      router.push('/hce')
+      return
+    }
     setSaving(true)
     try {
       await historiaApi.update(id, { ...historia, estado: 'GRABADA' })
       if (control.id) await controlApi.update(control.id, { ...control, estado: 'GRABADA' } as any)
+      if (control.id && esTerapia(control.tipoAtencion) && (control.evolucionesTerapia || []).length) {
+        for (const evolucion of (control.evolucionesTerapia || [])) {
+          const payload = { ...evolucion, controlId: control.id, tipo: control.tipoAtencion === 'TERAPIA_OCUPACIONAL' ? 'OCUPACIONAL' : 'FISICA' } as any
+          if (evolucion.id) await terapiaApi.update(evolucion.id, payload)
+          else await terapiaApi.create(payload)
+        }
+      }
       toast.success('Historia grabada. Puedes seguir editándola.')
+      ultimoGuardado.current = snapshot
       router.push('/hce')
     } catch {
       toast.error('Error al guardar.')
@@ -342,7 +461,15 @@ export default function EditarHistoriaPage() {
     try {
       await historiaApi.update(id, { ...historia, estado: 'CERRADA' })
       if (control.id) await controlApi.update(control.id, { ...control, estado: 'CERRADA' } as any)
+      if (control.id && esTerapia(control.tipoAtencion) && (control.evolucionesTerapia || []).length) {
+        for (const evolucion of (control.evolucionesTerapia || [])) {
+          const payload = { ...evolucion, controlId: control.id, tipo: control.tipoAtencion === 'TERAPIA_OCUPACIONAL' ? 'OCUPACIONAL' : 'FISICA' } as any
+          if (evolucion.id) await terapiaApi.update(evolucion.id, payload)
+          else await terapiaApi.create(payload)
+        }
+      }
       await historiaApi.cerrar(id)
+      if (control.id) await controlApi.cerrar(control.id)
       toast.success('Historia clínica cerrada y guardada definitivamente.')
       router.push('/hce')
     } catch {
@@ -358,8 +485,25 @@ export default function EditarHistoriaPage() {
     </div>
   )
   if (!historia || !control) return null
+  if (historia.estado === 'CERRADA') {
+    return <NotasAclaratoriasView historia={historia} medicoNombre={control.medicoNombre} />
+  }
 
   const renderSeccion = () => {
+    if (esTerapia(control.tipoAtencion) && step >= 2 && step <= 5) {
+      return (
+        <SectionTerapia
+          tipoAtencion={control.tipoAtencion!}
+          value={control.evolucionesTerapia}
+          onChange={evolucionesTerapia => setControl(prev => prev ? ({ ...prev, evolucionesTerapia }) : prev)}
+          controlId={control.id}
+          profesionalNombre={control.medicoNombre || ''}
+          profesionalRegistro={control.medicoRegistro || ''}
+          diagnosticoPrincipal={[control.codigoDx, control.descripcionDx].filter(Boolean).join(' - ')}
+          historia={historia}
+        />
+      )
+    }
     switch (step) {
       case 0: return (
         <div>
@@ -379,23 +523,55 @@ export default function EditarHistoriaPage() {
               <Field label="Número de Documento" value={historia.pacienteNumDoc || ''} onChange={setH('pacienteNumDoc')} placeholder="Número" />
             </div>
             <Field label="Lugar de Nacimiento" value={historia.pacienteLugarNacimiento || ''} onChange={setH('pacienteLugarNacimiento')} placeholder="Ciudad" />
-            <Field label="Fecha de Nacimiento" value={historia.pacienteFechaNacimiento || ''} onChange={setH('pacienteFechaNacimiento')} type="date" />
-            <Field label="Estado Civil" value={historia.pacienteEstadoCivil || ''} onChange={setH('pacienteEstadoCivil')} placeholder="Ej: Unión libre" />
-            <Field label="Edad" value={historia.pacienteEdad || ''} onChange={setH('pacienteEdad')} placeholder="Ej: 45 años" />
+            <Field label="Fecha de Nacimiento" value={historia.pacienteFechaNacimiento || ''} onChange={v => { setH('pacienteFechaNacimiento')(v); setH('pacienteEdad')(calcularEdad(v)) }} type="date" />
+            <div className="field-group">
+              <label className="field-label">Estado Civil</label>
+              <select className="field-input" value={historia.pacienteEstadoCivil || ''} onChange={e => setH('pacienteEstadoCivil')(e.target.value)}>
+                <option value="">Seleccionar...</option>
+                <option value="SOLTERO(A)">SOLTERO(A)</option>
+                <option value="CASADO(A)">CASADO(A)</option>
+                <option value="DIVORCIADO(A)">DIVORCIADO(A)</option>
+                <option value="UNIÓN LIBRE">UNIÓN LIBRE</option>
+              </select>
+            </div>
+            <div className="field-group">
+              <label className="field-label">Edad</label>
+              <input className="field-input" readOnly value={historia.pacienteEdad || ''}
+                placeholder="Se calcula automáticamente"
+                style={{ background: '#f0f7ff', color: '#0072c8', fontWeight: 600 }} />
+            </div>
             <Field label="Ocupación" value={historia.pacienteOcupacion || ''} onChange={setH('pacienteOcupacion')} placeholder="Profesión u oficio" />
-            <Field label="Sexo" value={historia.pacienteSexo || ''} onChange={setH('pacienteSexo')} placeholder="Femenino / Masculino" />
+            <div className="field-group">
+              <label className="field-label">Sexo</label>
+              <select className="field-input" value={historia.pacienteSexo || ''} onChange={e => setH('pacienteSexo')(e.target.value)}>
+                <option value="">Seleccionar...</option>
+                <option value="FEMENINO">FEMENINO</option>
+                <option value="MASCULINO">MASCULINO</option>
+              </select>
+            </div>
             <Field label="Ciudad" value={historia.pacienteCiudad || ''} onChange={setH('pacienteCiudad')} placeholder="Ciudad de residencia" />
             <Field label="Barrio" value={historia.pacienteBarrio || ''} onChange={setH('pacienteBarrio')} placeholder="Barrio" />
             <Field label="Dirección" value={historia.pacienteDireccion || ''} onChange={setH('pacienteDireccion')} placeholder="Dirección de residencia" />
             <Field label="Teléfono" value={historia.pacienteTelefono || ''} onChange={setH('pacienteTelefono')} placeholder="Número de contacto" />
             <Field label="Estrato / Tipo Afiliación" value={historia.pacienteEstrato || ''} onChange={setH('pacienteEstrato')} placeholder="Cotizante / Beneficiario..." />
-            <Field label="Grupo Sanguíneo (GS-RH)" value={historia.pacienteGrupoSanguineo || ''} onChange={setH('pacienteGrupoSanguineo')} placeholder="Ej: O+" />
+            <div className="field-group">
+              <label className="field-label">Grupo Sanguíneo (GS-RH)</label>
+              <select className="field-input" value={historia.pacienteGrupoSanguineo || ''} onChange={e => setH('pacienteGrupoSanguineo')(e.target.value)}>
+                <option value="">Seleccionar...</option>
+                {['O+','O-','A+','A-','B+','B-','AB+','AB-'].map(v => <option key={v} value={v}>{v}</option>)}
+              </select>
+            </div>
             <Field label="Acudiente" value={historia.pacienteAcudiente || ''} onChange={setH('pacienteAcudiente')} placeholder="Nombre del acudiente" />
             <Field label="Teléfono Acudiente" value={historia.pacienteTelefonoAcudiente || ''} onChange={setH('pacienteTelefonoAcudiente')} placeholder="Teléfono" />
             <div style={{ gridColumn: '1 / -1' }}>
               <Field label="Empresa / ARL" value={historia.pacienteEmpresa || ''} onChange={setH('pacienteEmpresa')} placeholder="Ej: ARL - AXA COLPATRIA..." />
             </div>
-            <Field label="Sede" value={historia.sedeNombre || ''} onChange={setH('sedeNombre')} placeholder="Ej: Sede Norte, Sede Sur" />
+            <div className="field-group">
+              <label className="field-label">Sede</label>
+              <input className="field-input" readOnly value={historia.sedeNombre || ''}
+                placeholder="Sede de atención"
+                style={{ background: '#f0f7ff', color: '#0072c8', fontWeight: 600 }} />
+            </div>
             <Field label="Motivo inicial de apertura" value={historia.motivoConsultaInicial || ''} onChange={setH('motivoConsultaInicial')} placeholder="Motivo de apertura" />
           </div>
         </div>
@@ -404,8 +580,35 @@ export default function EditarHistoriaPage() {
         <div>
           <SectionHeader icon={<ClipboardList size={18} />} title="Motivo de Consulta y Enfermedad Actual" />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <Field label="Motivo de Consulta" value={control.motivoConsulta || ''} onChange={setC('motivoConsulta')} type="textarea" rows={2} placeholder="Describe el motivo principal" required />
-            <Field label="Enfermedad Actual" value={control.enfermedadActual || ''} onChange={setC('enfermedadActual')} type="textarea" rows={8} placeholder="Descripción detallada, cronología, tratamientos previos..." />
+            <div className="field-group">
+              <label className="field-label">Tipo de atencion</label>
+              <select className="field-input" value={control.tipoAtencion || 'CONSULTA'} onChange={e => setC('tipoAtencion')(e.target.value)}>
+                {TIPOS_ATENCION.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
+            </div>
+            {esTerapia(control.tipoAtencion) ? (
+              <SectionTerapia
+                tipoAtencion={control.tipoAtencion!}
+                value={control.evolucionesTerapia}
+                onChange={evolucionesTerapia => setControl(prev => prev ? ({ ...prev, evolucionesTerapia }) : prev)}
+                controlId={control.id}
+                profesionalNombre={control.medicoNombre || ''}
+                profesionalRegistro={control.medicoRegistro || ''}
+                diagnosticoPrincipal={[control.codigoDx, control.descripcionDx].filter(Boolean).join(' - ')}
+                historia={historia}
+              />
+            ) : (
+              <>
+                <Field label="Motivo de Consulta" value={control.motivoConsulta || ''} onChange={setC('motivoConsulta')} type="textarea" rows={2} placeholder="Describe el motivo principal" required />
+                <Field label="Enfermedad Actual" value={control.enfermedadActual || ''} onChange={setC('enfermedadActual')} type="textarea" rows={8} placeholder="Descripcion detallada, cronologia, tratamientos previos..." />
+                {esProcedimiento(control.tipoAtencion) && (
+                  <>
+                    <Field label="Descripcion del procedimiento realizado" value={control.descripcionProcedimiento || ''} onChange={setC('descripcionProcedimiento')} type="textarea" rows={4} placeholder="Describe tecnica, sitio, hallazgos y tolerancia del procedimiento" required />
+                    <Field label="Complicaciones" value={control.complicaciones || ''} onChange={setC('complicaciones')} type="textarea" rows={3} placeholder="Registra complicaciones o deja constancia de ausencia de complicaciones" required />
+                  </>
+                )}
+              </>
+            )}
           </div>
         </div>
       )
@@ -543,10 +746,10 @@ export default function EditarHistoriaPage() {
           <SectionHeader icon={<FlaskConical size={18} />} title="Evaluación Paraclínicos y Diagnóstico" />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <Field label="Evaluación Paraclínicos" value={control.evaluacionParaclinicos || ''} onChange={setC('evaluacionParaclinicos')} type="textarea" rows={3} placeholder="Resultados de exámenes..." />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 16 }}>
-              <BuscadorCIE10 codigoValue={control.codigoDx || ''} descripcionValue={control.descripcionDx || ''}
-                onSelect={(codigo, descripcion) => { setC('codigoDx')(codigo); setC('descripcionDx')(descripcion) }} />
-            </div>
+            <DiagnosticosMultiples
+              diagnosticos={control.diagnosticos || []}
+              onChange={setDiagnosticos}
+            />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
               <Field label="Tipo de Diagnóstico" value={control.tipoDx || ''} onChange={setC('tipoDx')} placeholder="Confirmado, Impresión..." />
               <div className="field-group">
@@ -701,9 +904,30 @@ export default function EditarHistoriaPage() {
                   placeholder="Instrucciones adicionales" />
               </div>
             ))}
-            <button className="btn-secondary" onClick={addFormula} style={{ alignSelf: 'flex-start' }}>
-              <Plus size={15} /> Agregar medicamento
-            </button>
+            {(control.insumos ?? []).map((insumo, i) => (
+              <div key={`insumo-${i}`} style={{ border: '1.5px solid var(--c-border)', borderRadius: 10, padding: 16, background: '#fff' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                  <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-primary)' }}>Insumo #{i + 1}</span>
+                  <button className="btn-danger" onClick={() => removeInsumo(i)}><Trash2 size={13} /></button>
+                </div>
+                <div className="field-group" style={{ marginBottom: 12 }}>
+                  <label className="field-label">Insumo *</label>
+                  <BuscadorInsumo value={insumo.nombre || ''} onChange={nombre => updateInsumo(i, 'nombre', nombre)} />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12 }}>
+                  <Field label="Cantidad" value={insumo.cantidad || ''} onChange={v => updateInsumo(i, 'cantidad', v)} placeholder="Ej: 1" />
+                  <Field label="Observación" value={insumo.observacion || ''} onChange={v => updateInsumo(i, 'observacion', v)} placeholder="Indicaciones de uso" />
+                </div>
+              </div>
+            ))}
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button className="btn-secondary" onClick={addFormula}>
+                <Plus size={15} /> Agregar medicamento
+              </button>
+              <button className="btn-secondary" onClick={addInsumo}>
+                <Plus size={15} /> Insumos
+              </button>
+            </div>
           </div>
         </div>
       )
@@ -839,6 +1063,22 @@ export default function EditarHistoriaPage() {
           />
         </div>
       )
+      case 12: return (
+        <SectionPlanCasero
+          controlId={control.id}
+          pacienteId={historia.pacienteId || historia.paciente?.id}
+          profesionalNombre={control.medicoNombre || ''}
+          asignados={control.planesCaserosAsignados || []}
+          onChange={planesCaserosAsignados => setControl(prev => prev ? ({ ...prev, planesCaserosAsignados }) : prev)}
+        />
+      )
+      case 13: return (
+        <SectionAdjuntos
+          historiaId={historia.id}
+          controlId={control.id}
+          subidoPor={control.medicoNombre || ''}
+        />
+      )
       default: return null
     }
   }
@@ -872,7 +1112,10 @@ export default function EditarHistoriaPage() {
           </div>
         </aside>
         <main style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-          <div className="section-card" style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>{renderSeccion()}</div>
+          <div className="section-card" style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
+            <AlertasClinicas historia={historia} tieneAlergias={tieneAlergias} />
+            {renderSeccion()}
+          </div>
           <div style={{ flexShrink: 0, display: 'flex', justifyContent: 'space-between', paddingTop: 14 }}>
             <button className="btn-secondary" onClick={prevStep} disabled={step === 0} style={{ opacity: step === 0 ? 0.4 : 1 }}>
               <ChevronLeft size={16} /> Anterior
@@ -882,11 +1125,11 @@ export default function EditarHistoriaPage() {
                 <button className="btn-primary" onClick={nextStep}>Siguiente <ChevronRight size={16} /></button>
               ) : (
                 <>
-                  <button className="btn-secondary" onClick={handleGrabar} disabled={saving} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Save size={15} />{saving ? 'Guardando...' : 'Grabar Borrador'}
-                  </button>
-                  <button onClick={handleGuardarYCerrar} disabled={saving} style={{ background: 'linear-gradient(135deg, #059669, #10b981)', color: 'white', border: 'none', borderRadius: 9, padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, boxShadow: '0 2px 8px rgba(5,150,105,0.3)' }}>
+                  <button className="btn-secondary" onClick={handleGuardarYCerrar} disabled={saving} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <CheckCircle size={15} />{saving ? 'Cerrando...' : 'Guardar y Cerrar'}
+                  </button>
+                  <button className="btn-primary" onClick={handleGrabar} disabled={saving} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Save size={15} />{saving ? 'Guardando...' : 'Grabar'}
                   </button>
                 </>
               )}

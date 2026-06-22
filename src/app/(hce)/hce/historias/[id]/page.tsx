@@ -171,15 +171,32 @@ export default function EditarHistoriaPage() {
       try {
         const resH = await historiaApi.getById(id)
         const h: HistoriaClinica = resH.data
-        if (h.estado === 'CERRADA') {
+        if (false && h.estado === 'CERRADA') {
           toast.error('Esta historia está cerrada y no puede editarse.')
           router.push('/')
           return
         }
         h.antecedentes = h.antecedentes ?? []
         setHistoria(h)
-        const resC = await controlApi.getByHistoria(id)
-        const controles: ControlConsulta[] = resC.data
+        let controles: ControlConsulta[] = []
+        try {
+          const resC = await controlApi.getByHistoria(id)
+          controles = resC.data
+        } catch {
+          if (h.estado === 'CERRADA') {
+            setControl({
+              solicitudes: [], formulasMedicas: [], indicaciones: [], juntasMedicas: [], constancias: [],
+              motivoConsulta: '', enfermedadActual: '', finalidadConsulta: '', causaExterna: '',
+              codigoDx: '', descripcionDx: '', tipoDx: '', diagnosticoClinico: '',
+              evaluacionParaclinicos: '', analisisPlan: '',
+              presionArterial: '', pulso: '', frecuenciaRespiratoria: '', temperatura: '',
+              peso: '', talla: '', saturacion: '', escalaDolor: '', imc: '', pam: '',
+              medicoTipoDoc: '', medicoNumDoc: '', medicoNombre: '', medicoRegistro: '', medicoEspecialidad: '',
+            } as any)
+            return
+          }
+          throw new Error('No se pudo cargar el control')
+        }
         if (controles.length > 0) {
           const c = controles[0]
           c.solicitudes = c.solicitudes ?? []
@@ -878,7 +895,7 @@ export default function EditarHistoriaPage() {
               <ChevronLeft size={16} /> Anterior
             </button>
             <div style={{ display: 'flex', gap: 10 }}>
-              {step < SECCIONES.length - 1 ? (
+              {historia.estado === 'CERRADA' ? null : step < SECCIONES.length - 1 ? (
                 <button className="btn-primary" onClick={nextStep}>Siguiente <ChevronRight size={16} /></button>
               ) : (
                 <>
