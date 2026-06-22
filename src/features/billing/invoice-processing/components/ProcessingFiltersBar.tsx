@@ -22,7 +22,7 @@ export function ProcessingFiltersBar(props: ProcessingFiltersBarProps) {
       onClear={onLimpiar}
       onRefresh={onRefresh}
       columnToggles={{
-        columns: HIDEABLE_COLS.map(({ key: any, label: string }) => ({ key: any, label: string })),
+        columns: HIDEABLE_COLS.map(({ key, label }) => ({ key, label })),
         visible: new Set(Array.from(visibleCols) as string[]),
         onToggle: (key: string) => onToggleCol(key as HideableKey),
       }}

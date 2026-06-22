@@ -57,8 +57,8 @@ export default function HomePage() {
       await historiaApi.delete(id)
       toast.success('Historia eliminada')
       cargar()
-    } catch {
-      toast.error('Error al eliminar')
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error || 'Error al eliminar')
     }
   }
 
@@ -67,7 +67,7 @@ export default function HomePage() {
     try {
       const token = tokenStorage.get()
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/api/historias/${id}/pdf`,
+        `${process.env.NEXT_PUBLIC_HCE_API_URL || 'http://localhost:8080'}/api/historias/${id}/pdf`,
         { headers: { 'Authorization': `Bearer ${token}` } }
       )
       if (!response.ok) throw new Error()
@@ -189,6 +189,11 @@ export default function HomePage() {
                               ) : (
                                 <Link href={`/hce/historias/${h.id}/editar`}>
                                   <button title="Editar" style={{ background: '#fff7ed', border: 'none', borderRadius: 7, padding: '6px 8px', cursor: 'pointer', color: '#ea580c' }}><Pencil size={14} /></button>
+                                </Link>
+                              )}
+                              {esCerrada && (
+                                <Link href={`/hce/historias/${h.id}/editar`}>
+                                  <button title="Notas aclaratorias" style={{ background: '#eef2ff', border: 'none', borderRadius: 7, padding: '6px 8px', cursor: 'pointer', color: '#4f46e5' }}><FileText size={14} /></button>
                                 </Link>
                               )}
                               <button

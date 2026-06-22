@@ -1,5 +1,4 @@
 import {
-  Checkbox,
   Label,
   Select,
   SelectContent,
@@ -8,7 +7,6 @@ import {
   SelectValue,
 } from "@/components/ui";
 import Field from "@/components/shared/field/Field";
-import { FormularioPacienteData } from "@/features/billing/admission/types/form.types";
 import {
   Acompañante,
   ContactoPacienteOption,
@@ -22,10 +20,6 @@ type AccompanimentSectionProps = {
     acompañante?: Acompañante;
     acompañanteId?: string;
   };
-  onChange: <K extends keyof FormularioPacienteData>(
-    field: K,
-    value: FormularioPacienteData[K],
-  ) => void;
   setAcompañante: (data: Partial<Acompañante>) => void;
   selectContactoExistente: (contacto: ContactoPacienteOption | null) => void;
   contactosPrevios: ContactoPacienteOption[];
@@ -41,7 +35,6 @@ const NEW_CONTACT_VALUE = "__new__";
 
 export default function AccompanimentSection({
   data,
-  onChange,
   setAcompañante,
   selectContactoExistente,
   contactosPrevios,
@@ -58,21 +51,9 @@ export default function AccompanimentSection({
   return (
     <div>
       <div className="mt-2 sm:grid min-h-0 flex-1 auto-rows-max content-start grid-cols-2 gap-x-2 gap-y-2 overflow-auto border-slate-500/20 border border-dashed p-3 rounded-md">
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="tiene-acompañante-checkbox"
-            checked={data.tieneAcompañante}
-            onCheckedChange={(value) =>
-              onChange("tieneAcompañante", value === true)
-            }
-            disabled={locked}
-          />
-          <Label
-            htmlFor="tiene-acompañante-checkbox"
-            className="text-slate-500 text-sm font-normal cursor-pointer select-none"
-          >
-            ¿Tiene acudiente por ser menor de edad o viene con algún
-            acompañante?
+        <div className="col-span-2 flex items-center justify-between pb-1 border-b border-slate-100">
+          <Label className="text-slate-700 text-sm font-semibold select-none">
+            Familiar de contacto / Acompañante (Requerido)
           </Label>
         </div>
 

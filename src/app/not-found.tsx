@@ -1,14 +1,37 @@
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { FileSearch, Home, ArrowLeft } from "lucide-react";
+import { FileSearch, Home, ArrowLeft, Loader2 } from "lucide-react";
+import { useAuth } from "@/features/login/context/AuthContext";
 
 export default function NotFound() {
+  const router = useRouter();
+  const { isAuthenticated, passwordChangeRequired, isRoleLoading } = useAuth();
+
+  useEffect(() => {
+    if (isRoleLoading) return;
+    if (isAuthenticated && passwordChangeRequired) {
+      router.replace("/change-password");
+    }
+  }, [isAuthenticated, passwordChangeRequired, isRoleLoading, router]);
+
+  if (isAuthenticated && (isRoleLoading || passwordChangeRequired)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">Redirigiendo…</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-6">
       <div className="flex flex-col items-center gap-8 max-w-md text-center">
-        {/* Large ghost number */}
         <div className="relative select-none">
           <span className="text-[128px] font-black leading-none tracking-tighter text-muted/30 block">
             404

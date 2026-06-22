@@ -5,14 +5,6 @@ export const DOCUMENTO_TYPES = [
   { value: "PA", label: "PA — Pasaporte" },
 ];
 
-export const STATUS_OPTIONS = [
-  { value: "all", label: "Todos los estados" },
-  { value: "processing", label: "En proceso" },
-  { value: "completed", label: "Completadas" },
-  { value: "error", label: "Con errores" },
-  { value: "pending", label: "Pendiente" },
-];
-
 export const FILTER_OPTIONS = [
   { label: "Todos", value: "all" },
   { label: "Validado", value: "validado" },

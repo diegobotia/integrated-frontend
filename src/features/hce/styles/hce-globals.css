@@ -64,6 +64,7 @@
   background: white;
   transition: border-color 0.15s, box-shadow 0.15s;
   width: 100%;
+  text-transform: uppercase;
 }
 
 .field-input:focus {

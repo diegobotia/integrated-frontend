@@ -6,6 +6,9 @@ import { Navbar } from "@/components/layout/Navbar";
 export const metadata: Metadata = {
     title: "Centir — Sistema Integral de Gestión",
     description: "Plataforma unificada IPS Centir: facturación, historias clínicas, admisiones y más",
+    icons: {
+        icon: "/favicon.svg",
+    },
     openGraph: {
         title: "Centir — Sistema Integral de Gestión",
         description: "Plataforma unificada IPS Centir: facturación, historias clínicas, admisiones y más",
@@ -23,7 +26,7 @@ export default function RootLayout({
             <body className="flex flex-col h-screen overflow-hidden">
               <AppProviders>
                 <Navbar />
-                <div className="flex-1 min-h-0 overflow-y-auto">{children}</div>
+                <div className="flex-1 min-h-0 overflow-auto">{children}</div>
               </AppProviders>
             </body>
     </html>

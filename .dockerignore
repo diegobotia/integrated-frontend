@@ -1,0 +1,15 @@
+.git
+.gitattributes
+.github
+.gitignore
+.next/
+node_modules/
+.graphify-out/
+*.md
+LICENSE
+.vscode
+.opencode
+.agents
+.env.local
+.env
+skills-lock.json

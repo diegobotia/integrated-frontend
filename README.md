@@ -34,15 +34,8 @@ cp .env.example .env.local
 
 Variables requeridas:
 
-- `NEXT_PUBLIC_API_URL`: URL base del backend REST.
-- `NEXT_PUBLIC_SUPABASE_URL`: URL de Supabase (local o remota).
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: clave pública anónima de Supabase.
-
-Para Supabase local, estas variables se obtienen al ejecutar:
-
-```bash
-supabase start
-```
+- `NEXT_PUBLIC_BILLING_API_URL`: URL base del backend de facturación, admisiones y core.
+- `NEXT_PUBLIC_HCE_API_URL`: URL base del backend de historia clínica (HCE).
 
 ## Convenciones
 

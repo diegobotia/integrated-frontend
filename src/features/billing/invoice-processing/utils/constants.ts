@@ -1,5 +1,4 @@
 import { FileCheck, Shield, Send, CheckCircle2, XCircle, Clock, Loader2 } from "lucide-react";
-import { mockProcessingInvoices } from "@/features/billing/medical-accounts/service/medicalAttentionsData";
 import type { StatusCfg } from "@/features/billing/invoice-processing/types/invoice.types";
 
 // ── Step definitions ──────────────────────────────────────────────────────────
@@ -14,13 +13,13 @@ export const STEP_CONFIG = [
     key: "minsalud" as const,
     label: "Validación MinSalud",
     icon: Shield,
-    description: "Validación RIPS y estructura ante MinSalud (CUV)",
+    description: "Validación RIPS y estructura ante MinSalud",
   },
   {
-    key: "ready" as const,
-    label: "Listo Para Radicar",
+    key: "porRadicar" as const,
+    label: "Por Radicar",
     icon: Send,
-    description: "Factura lista para radicación automática en portal ARL",
+    description: "Factura lista para radicación en portal ARL",
   },
 ] as const;
 
@@ -60,19 +59,12 @@ export const STATUS_CONFIG: Record<string, StatusCfg> = {
   },
 };
 
-// ── Derived data ──────────────────────────────────────────────────────────────
-export const ENTIDAD_LIST = Array.from(
-  new Set(mockProcessingInvoices.map((i) => i.entidadName))
-).sort();
-
 export const HIDEABLE_COLS = [
-  { key: "id", label: "ID Factura" },
-  { key: "patientName", label: "Paciente" },
-  { key: "patientId", label: "Documento" },
-  { key: "entidadName", label: "Entidad" },
+  { key: "adquirenteNombre", label: "Adquirente" },
+  { key: "adquirenteNumIdentificacion", label: "Nro Identificación" },
+  { key: "numeroFactura", label: "Nro Factura" },
   { key: "createdAt", label: "Fecha" },
   { key: "flujo", label: "Flujo" },
-  { key: "status", label: "Estado" },
 ] as const;
 
 export const STATUS_ICON = {

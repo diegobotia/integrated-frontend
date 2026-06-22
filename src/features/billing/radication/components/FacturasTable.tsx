@@ -5,7 +5,7 @@ import { Card, Badge, Button, Checkbox } from "@/components/ui";
 import { Clock, Eye, Download, Loader2 } from "lucide-react";
 import { DataTable, DataTableColumn, TableSkeleton } from "@/components/shared";
 import { HideableKeyFacturas, SortColFacturas, FacturasTableProps, FacturaRadicacion } from "@/features/billing/radication/types/radication.types"
-import { estadoBadge, rpaEstadoBadge, toFacturaLoteFromRadicacion } from "@/features/billing/radication/utils";
+import { estadoBadge, toFacturaLoteFromRadicacion } from "@/features/billing/radication/utils";
 import { formatFecha } from "@/shared/lib/utils";
 import { SortDir } from "@/shared/types/global.types"
 import { SortIcon } from "@/shared/lib/utils/functions";
@@ -83,8 +83,8 @@ export function FacturasTable({
     },
     {
       key: "id",
-      header: <button className="text-right text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center justify-end focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" onClick={() => toggleSort("id")}>ID Factura<SortIcon active={sortCol === "id"} dir={sortDir} /></button>,
-      render: (f: FacturaRadicacion) => <span className="font-mono text-xs">{f.id}</span>,
+      header: <button className="text-right text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center justify-end focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" onClick={() => toggleSort("id")}>Num Factura<SortIcon active={sortCol === "id"} dir={sortDir} /></button>,
+      render: (f: FacturaRadicacion) => <span className="font-mono text-xs">{f.numFacturaDisplay}</span>,
     },
     {
       key: "paciente",
@@ -129,22 +129,6 @@ export function FacturasTable({
         );
       },
     }] : []),
-    {
-      key: "rpa",
-      header: <span className="text-left text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">RPA</span>,
-      render: (f: FacturaRadicacion) => {
-        if (!f.estadoRpa) {
-          return <span className="text-[0.625rem] text-muted-foreground">-</span>;
-        }
-
-        const rpaBadge = rpaEstadoBadge(f.estadoRpa);
-        return (
-          <Badge variant={rpaBadge.variant} className="gap-1 text-[0.625rem] w-[6.25rem] flex justify-center">
-            {rpaBadge.icon}{rpaBadge.label}
-          </Badge>
-        );
-      },
-    },
     {
       key: "detalle",
       header: (<span className="text-left text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">Detalle</span>),

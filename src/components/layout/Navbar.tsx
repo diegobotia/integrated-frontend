@@ -18,6 +18,7 @@ import {
   Activity,
   Calendar,
   ChevronDown,
+  Settings,
 } from "lucide-react";
 import {
   Button,
@@ -55,9 +56,13 @@ const NAV_GROUPS: Record<string, NavTab[]> = {
     { title: "Cuentas Médicas", url: "/billing", icon: Stethoscope },
     { title: "Facturas", url: "/invoice-processing", icon: ListChecks },
     { title: "Radicación", url: "/radication", icon: Building2 },
+    { title: "Configuración", url: "/billing/configuration", icon: Settings },
   ],
   admisiones: [
     { title: "Admisiones", url: "/admission-concept", icon: Rows3 },
+  ],
+  pacientes: [
+    { title: "Pacientes", url: "/pacientes", icon: Users },
   ],
   admin: [
     { title: "Procedimientos", url: "/admin/procedimientos", icon: FileText },
@@ -83,6 +88,7 @@ const NAV_GROUPS: Record<string, NavTab[]> = {
 const GROUP_LABELS: Record<string, string> = {
   facturacion: "Facturación",
   admisiones: "Admisiones",
+  pacientes: "Pacientes",
   admin: "Administración",
   hce: "Historia Clínica",
   agendas: "Agenda",

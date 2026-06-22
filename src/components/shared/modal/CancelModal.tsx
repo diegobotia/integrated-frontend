@@ -18,6 +18,7 @@ interface CancelModalProps {
   motivo: string;
   setMotivo: (motivo: string) => void;
   motivoMax?: number;
+  title?: string;
   info?: {
     id?: string;
     patientName?: string;
@@ -32,6 +33,7 @@ export function CancelModal({
   motivo,
   setMotivo,
   motivoMax = 300,
+  title = "Cancelar ante la DIAN",
   info,
   onConfirm,
 }: CancelModalProps) {
@@ -44,7 +46,7 @@ export function CancelModal({
             <AlertTriangle className="h-5 w-5 text-destructive" />
           </div>
           <div className="flex-1">
-            <AlertDialogTitle className="text-sm font-semibold text-foreground">Cancelar ante la DIAN</AlertDialogTitle>
+            <AlertDialogTitle className="text-sm font-semibold text-foreground">{title}</AlertDialogTitle>
             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
               Solicitud de anulación irreversible. No puede deshacerse una vez confirmada.
             </p>

@@ -1,34 +1,21 @@
-name: Manual SSH Deploy Frontend to Server
+name: Manual Docker Deploy Frontend to Server
 
 on:
   workflow_dispatch:
 
 jobs:
   deploy:
-    name: SSH Deploy Frontend
+    name: Docker Deploy Frontend
     runs-on: [self-hosted, centir-runner]
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Set up Node.js environment
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      # Create .env file for the frontend (required at build-time for NEXT_PUBLIC_ variables)
+      # Create .env file for the frontend
       - name: Create .env file
         run: |
           echo "${{ secrets.FRONT_ENV_FILE }}" > .env
-
-      # Install dependencies and build Next.js application
-      - name: Install dependencies and build
-        run: |
-          npm install
-          npm run build
 
       # Configure the SSH private key for connection
       - name: Configure SSH Key
@@ -44,27 +31,28 @@ jobs:
         run: |
           ssh -i ~/.ssh/id_rsa -p ${{ secrets.SSH_PORT || 22 }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "mkdir -p ${{ secrets.FRONT_DEPLOY_PATH }}"
 
-      # Copy build outputs, assets, configuration, and dependencies to remote server
-      # We transfer .next (built app), public (assets), package.json / package-lock.json, next.config.mjs, and .env
+      # Copy only docker-compose.prod.yml and .env to the remote server
       - name: Copy deployment files to server
         run: |
-          scp -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT || 22 }} -r .next public package.json package-lock.json next.config.mjs .env ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.FRONT_DEPLOY_PATH }}/
+          scp -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT || 22 }} docker-compose.prod.yml .env ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.FRONT_DEPLOY_PATH }}/
 
-      # Install production dependencies and restart Next.js using PM2 on the remote server
+      # Pull the latest image from GHCR and run using Docker Compose on the remote server
       - name: Run deploy commands on server
         run: |
           ssh -i ~/.ssh/id_rsa -p ${{ secrets.SSH_PORT || 22 }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "
             cd ${{ secrets.FRONT_DEPLOY_PATH }}
             
-            echo 'Installing production dependencies...'
-            npm install --omit=dev
+            echo 'Logging in to GitHub Container Registry...'
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             
-            echo 'Managing PM2 application instance...'
-            # PM2 will reload the app if it is already running (zero downtime), or start it if it doesn't exist
-            pm2 reload centir-frontend || pm2 start npm --name 'centir-frontend' -- run start
+            echo 'Pulling latest image from GHCR...'
+            docker compose -f docker-compose.prod.yml pull
             
-            echo 'Saving PM2 process list...'
-            pm2 save
+            echo 'Starting production container...'
+            docker compose -f docker-compose.prod.yml up -d
+            
+            echo 'Cleaning up old unused Docker images...'
+            docker image prune -f
           "
 
       # Clean up SSH keys from the runner

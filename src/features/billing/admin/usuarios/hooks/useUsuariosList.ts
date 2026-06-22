@@ -12,9 +12,9 @@ export function useUsuariosList(page: number) {
     queryFn: () => usuariosService.getRoles(),
   });
 
-  const visibleUsuarios = usuariosQuery.data?.items ?? [];
-  const totalUsuarios = usuariosQuery.data?.total ?? 0;
-  const pageCount = Math.ceil(totalUsuarios / 10);
+  const visibleUsuarios = usuariosQuery.data?.content ?? [];
+  const totalUsuarios = usuariosQuery.data?.totalElements ?? 0;
+  const pageCount = Math.max(1, Math.ceil(totalUsuarios / 10));
 
   return {
     usuarios: visibleUsuarios,

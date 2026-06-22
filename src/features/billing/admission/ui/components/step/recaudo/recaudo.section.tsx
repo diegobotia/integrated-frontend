@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
-import { supabase } from "@/shared/lib/supabase/client";
+import { admissionService } from "@/shared/services/admissionService";
 import {
   Button,
   Card,
@@ -34,6 +34,7 @@ import {
   FormularioPacienteRequisitosMedicosData,
   FormularioRecaudoData,
 } from "@/features/billing/admission/types/form.types";
+import { useAdmissionStore } from "@/features/billing/admission/store/admission.store";
 
 type RecaudoSectionProps = {
   data: FormularioRecaudoData;
@@ -73,7 +74,7 @@ export function RecaudoSection({
   const valorCopago = pagoData?.valorCopago;
   const esParticular = Boolean(pagoData?.esParticular);
   const tieneCopago = Boolean(pagoData?.tipoRecaudo && pagoData?.tipoRecaudo !== "05");
-  const sesiones = pagoData?.sesionesAUtilizar || 1;
+  const sesiones = 1;
 
   const montoCobro = valorUnitario * sesiones;
   const montoRecaudo = valorCopago;
@@ -87,7 +88,9 @@ export function RecaudoSection({
 
   const mediosPagoOptions = constants.mediosPago;
 
-  const [comprobanteFile, setComprobanteFile] = useState<File | null>(null);
+  const uploadedFiles = useAdmissionStore((s) => s.uploadedFiles);
+  const setUploadedFile = useAdmissionStore((s) => s.setUploadedFile);
+  const comprobanteFile = data.comprobanteArchivoId ? uploadedFiles[data.comprobanteArchivoId] || null : null;
 
   return (
     <Card
@@ -265,20 +268,21 @@ export function RecaudoSection({
                 description="Arrastra una imagen o PDF del comprobante."
                 file={comprobanteFile}
                 onFileChange={async (file) => {
-                  setComprobanteFile(file);
                   onChange("tieneComprobante", Boolean(file));
                   if (file) {
-                    const path = `comprobantes/${Date.now()}-${file.name}`;
-                    const { data: uploadData } = await supabase.storage
-                      .from("comprobantes")
-                      .upload(path, file, { upsert: true });
-                    if (uploadData) {
-                      const { data: urlData } = supabase.storage
-                        .from("comprobantes")
-                        .getPublicUrl(uploadData.path);
-                      onChange("urlComprobante", urlData.publicUrl);
+                    try {
+                      const fileId = await admissionService.uploadFile("comprobantes", file);
+                      onChange("comprobanteArchivoId", fileId);
+                      onChange("urlComprobante", fileId);
+                      setUploadedFile(fileId, file);
+                    } catch (error) {
+                      console.error("Error uploading payment file:", error);
                     }
                   } else {
+                    if (data.comprobanteArchivoId) {
+                      setUploadedFile(data.comprobanteArchivoId, null);
+                    }
+                    onChange("comprobanteArchivoId", null);
                     onChange("urlComprobante", "");
                   }
                 }}

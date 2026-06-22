@@ -14,7 +14,7 @@ export interface StepCardProps {
 export type StepKey = (typeof STEP_CONFIG)[number]["key"];
 
 export type OverallStatus = "completed" | "error" | "processing" | "pending";
-export type SortCol = "id" | "patientName" | "patientId" | "entidadName" | "createdAt" | "flujo" | "status";
+export type SortCol = "createdAt" | "flujo";
 
 export type StatusCfg = {
   ringClass: string;
@@ -35,6 +35,8 @@ export interface ProcessingTableProps {
   onViewDetail: (invoice: ProcessingInvoice) => void;
   onDownloadPdf?: (invoice: ProcessingInvoice) => void;
   onCancelDian?: (invoice: ProcessingInvoice) => void;
+  onValidateMinsalud?: (invoice: ProcessingInvoice) => void;
+  validatingMinsaludId?: string | null;
   historyMode?: boolean;
   downloadingInvoiceId?: string | null;
   cancellingInvoiceId?: string | null;
@@ -42,6 +44,9 @@ export interface ProcessingTableProps {
   pageSize: number;
   visibleCols: Set<HideableKey>;
   isLoading?: boolean;
+  serverPage?: number;
+  serverPageCount?: number;
+  onServerPageChange?: (page: number) => void;
 }
 
 export type TipoCedulaFilter = "all" | "CC" | "TI" | "CE" | "PA";
@@ -49,14 +54,11 @@ export type TipoCedulaFilter = "all" | "CC" | "TI" | "CE" | "PA";
 export interface ProcessingFiltersBarProps {
   invoiceId: string;
   onInvoiceIdChange: (v: string) => void;
-  cedula: string;
-  onCedulaChange: (v: string) => void;
-  filterTipoCedula: TipoCedulaFilter;
-  onTipoCedulaChange: (v: TipoCedulaFilter) => void;
-  filterEntidad: string;
-  onFilterEntidadChange: (v: string) => void;
+  adquirenteSearch: string;
+  onAdquirenteSearchChange: (v: string) => void;
   filterStatus: string;
   onFilterStatusChange: (v: string) => void;
+  estadoOptions: { value: string; label: string }[];
   dateFrom?: Date;
   onDateFromChange: (d: Date | undefined) => void;
   dateTo?: Date;
@@ -67,8 +69,6 @@ export interface ProcessingFiltersBarProps {
   onToggleCol: (key: HideableKey) => void;
   onRefresh: () => void;
   onLimpiar: () => void;
-  filteredCount: number;
-  totalCount: number;
 }
 
 export interface ProcessingDetailDrawerProps {
@@ -86,6 +86,8 @@ export interface ProcessingDetailDialogProps {
   showHistoryActions?: boolean;
   onDownloadPdf?: (invoice: ProcessingInvoice) => void;
   onCancelDian?: (invoice: ProcessingInvoice) => void;
+  onValidateMinsalud?: (invoice: ProcessingInvoice) => void;
+  validatingMinsaludId?: string | null;
   downloadingInvoiceId?: string | null;
   cancellingInvoiceId?: string | null;
 }
@@ -108,9 +110,6 @@ export interface MiniPipelineProps {
 
 export interface FiltersState {
   invoiceId: string;
-  cedula: string;
-  tipoCedula: TipoCedulaFilter;
-  entidad: string;
   status: string;
   dateFrom?: Date;
   dateTo?: Date;

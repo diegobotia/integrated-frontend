@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAdmissionStore } from "@/features/billing/admission/store/admission.store";
 import { useOptions } from "@/shared/hooks/useOptions";
@@ -46,6 +46,8 @@ export function useDatosPersonalesLogic() {
     enabled: !!pacienteId && estadoBusqueda === "found",
     staleTime: 0,
   });
+
+  const [lastAutoSelectedPacienteId, setLastAutoSelectedPacienteId] = useState<string | null>(null);
 
   const updateField = useCallback(
     <K extends keyof typeof personalData>(
@@ -99,6 +101,27 @@ export function useDatosPersonalesLogic() {
     },
     [setFormularioPacienteData],
   );
+
+  useEffect(() => {
+    if (
+      pacienteId &&
+      pacienteId !== lastAutoSelectedPacienteId &&
+      contactosPrevios.length > 0
+    ) {
+      setLastAutoSelectedPacienteId(pacienteId);
+      const first = contactosPrevios[0];
+      setFormularioPacienteData({
+        acompañanteId: first.id,
+        tieneAcompañante: true,
+        acompañante: {
+          nombres: first.nombres,
+          telefono: first.telefono,
+          parentesco: first.parentescoNombre,
+          id_parentesco: first.id_parentesco,
+        },
+      });
+    }
+  }, [pacienteId, contactosPrevios, lastAutoSelectedPacienteId, setFormularioPacienteData]);
 
   return {
     personalData,

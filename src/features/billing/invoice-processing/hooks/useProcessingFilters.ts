@@ -1,18 +1,16 @@
 import { ProcessingFiltersBarProps } from "@/features/billing/invoice-processing/types/invoice.types";
 import { FilterBarField, FilterChip } from "@/components/shared/filter/FilterBar";
-import { ENTIDAD_LIST } from "@/features/billing/invoice-processing/utils";
-import { ROWS_PER_PAGE_OPTIONS, STATUS_OPTIONS } from "@/shared/lib/utils/constants";
+import { ROWS_PER_PAGE_OPTIONS } from "@/shared/lib/utils/constants";
 
 export function useProcessingFilters(props: ProcessingFiltersBarProps) {
   const {
     invoiceId,
     onInvoiceIdChange,
-    cedula,
-    onCedulaChange,
-    filterEntidad,
-    onFilterEntidadChange,
+    adquirenteSearch,
+    onAdquirenteSearchChange,
     filterStatus,
     onFilterStatusChange,
+    estadoOptions,
     dateFrom,
     onDateFromChange,
     dateTo,
@@ -42,28 +40,17 @@ export function useProcessingFilters(props: ProcessingFiltersBarProps) {
     },
     {
       key: "invoiceId",
-      label: "ID Factura",
+      label: "Nro Factura",
       type: "text",
       value: invoiceId,
       onChange: onInvoiceIdChange,
     },
     {
-      key: "cedula",
-      label: "Documento",
+      key: "adquirenteSearch",
+      label: "Adquirente",
       type: "text",
-      value: cedula,
-      onChange: onCedulaChange,
-    },
-    {
-      key: "filterEntidad",
-      label: "Entidad",
-      type: "select",
-      value: filterEntidad,
-      onChange: onFilterEntidadChange,
-      options: [
-        { value: "all", label: "Todas las entidades" },
-        ...ENTIDAD_LIST.map((e) => ({ value: e, label: e })),
-      ],
+      value: adquirenteSearch,
+      onChange: onAdquirenteSearchChange,
     },
     {
       key: "filterStatus",
@@ -72,7 +59,8 @@ export function useProcessingFilters(props: ProcessingFiltersBarProps) {
       value: filterStatus,
       onChange: onFilterStatusChange,
       options: [
-        ...STATUS_OPTIONS.map(({ value, label }) => ({ value, label })),
+        { value: "all", label: "Todos los estados" },
+        ...estadoOptions,
       ],
     },
     {
@@ -88,25 +76,27 @@ export function useProcessingFilters(props: ProcessingFiltersBarProps) {
   ];
 
   const chips: FilterChip[] = [];
-  const searchQuery = (invoiceId || cedula || "").trim();
+  const searchQuery = (invoiceId || "").trim();
   if (searchQuery) {
     chips.push({
-      label: `Search: ${searchQuery}`,
+      label: `Buscar: ${searchQuery}`,
       onRemove: () => {
         onInvoiceIdChange("");
-        onCedulaChange("");
       },
     });
   }
-  if (filterEntidad !== "all") chips.push({ label: `Entidad: ${filterEntidad}`, onRemove: () => onFilterEntidadChange("all") });
+  const adquirenteQuery = (adquirenteSearch || "").trim();
+  if (adquirenteQuery) {
+    chips.push({
+      label: `Adquirente: ${adquirenteQuery}`,
+      onRemove: () => {
+        onAdquirenteSearchChange("");
+      },
+    });
+  }
   if (filterStatus !== "all") {
-    const labels: Record<string, string> = {
-      processing: "En proceso",
-      completed: "Completadas",
-      error: "Con errores",
-      pending: "Pendiente",
-    };
-    chips.push({ label: `Estado: ${labels[filterStatus] ?? filterStatus}`, onRemove: () => onFilterStatusChange("all") });
+    const found = estadoOptions.find((o) => o.value === filterStatus);
+    chips.push({ label: `Estado: ${found?.label ?? filterStatus}`, onRemove: () => onFilterStatusChange("all") });
   }
   if (dateFrom) chips.push({ label: `Desde: ${dateFrom.toLocaleDateString()}`, onRemove: () => onDateFromChange(undefined) });
   if (dateTo) chips.push({ label: `Hasta: ${dateTo.toLocaleDateString()}`, onRemove: () => onDateToChange(undefined) });

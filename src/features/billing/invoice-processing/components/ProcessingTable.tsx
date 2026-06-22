@@ -18,7 +18,6 @@ import { ProcessingInvoice } from "@/features/billing/medical-accounts/types/att
 import { formatDate, formatCOP, cn } from "@/shared/lib/utils";
 import {
   STEP_CONFIG,
-  STATUS_CONFIG,
 } from "@/features/billing/invoice-processing/utils/constants";
 import {
   overallStatus,
@@ -47,6 +46,8 @@ export function ProcessingTable({
   onViewDetail,
   onDownloadPdf,
   onCancelDian,
+  onValidateMinsalud,
+  validatingMinsaludId,
   historyMode,
   downloadingInvoiceId,
   cancellingInvoiceId,
@@ -54,6 +55,9 @@ export function ProcessingTable({
   pageSize,
   visibleCols,
   isLoading,
+  serverPage,
+  serverPageCount,
+  onServerPageChange,
 }: ProcessingTableProps) {
   const col = (key: HideableKey) => visibleCols.has(key);
   const [sortCol, setSortCol] = useState<SortCol | null>(null);
@@ -63,9 +67,9 @@ export function ProcessingTable({
   );
   const [cancelMotivo, setCancelMotivo] = useState("");
   const toggleSort = useCallback(
-    (col: SortCol) => {
-      if (sortCol !== col) {
-        setSortCol(col);
+    (c: SortCol) => {
+      if (sortCol !== c) {
+        setSortCol(c);
         setSortDir("asc");
       } else if (sortDir === "asc") {
         setSortDir("desc");
@@ -82,39 +86,12 @@ export function ProcessingTable({
       result.sort((a, b) => {
         let av: string | number = "";
         let bv: string | number = "";
-        if (sortCol === "id") {
-          av = a.id;
-          bv = b.id;
-        } else if (sortCol === "patientName") {
-          av = a.patientName;
-          bv = b.patientName;
-        } else if (sortCol === "patientId") {
-          av = a.patientId;
-          bv = b.patientId;
-        } else if (sortCol === "entidadName") {
-          av = a.entidadName;
-          bv = b.entidadName;
-        } else if (sortCol === "createdAt") {
+        if (sortCol === "createdAt") {
           av = a.createdAt;
           bv = b.createdAt;
         } else if (sortCol === "flujo") {
           av = stepsCompleted(a);
           bv = stepsCompleted(b);
-        } else if (sortCol === "status") {
-          // Orden personalizado: pendiente primero, facturada después, luego cualquier otro
-          const order: Record<string, number> = {
-            error: 0,
-            pending: 1,
-            processing: 2,
-            completed: 3,
-          };
-          const valA = order.hasOwnProperty(overallStatus(a))
-            ? order[overallStatus(a)]
-            : 99;
-          const valB = order.hasOwnProperty(overallStatus(b))
-            ? order[overallStatus(b)]
-            : 99;
-          return sortDir === "asc" ? valA - valB : valB - valA;
         }
         const cmp =
           typeof av === "number"
@@ -133,59 +110,38 @@ export function ProcessingTable({
     cancelTarget !== null && cancellingInvoiceId === cancelTarget.id;
 
   const dynamicColumns: DataTableColumn<ProcessingInvoice>[] = [];
-  if (col("id"))
+  if (col("adquirenteNombre"))
     dynamicColumns.push({
-      key: "id",
+      key: "adquirenteNombre",
       header: (
         <span className="text-left text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
-          ID Factura
-          <SortIcon active={sortCol === "id"} dir={sortDir} />
+          Adquirente
         </span>
       ),
-      className:
-        "font-mono text-xs font-semibold text-primary cursor-pointer select-none",
-      render: (invoice: ProcessingInvoice) => invoice.id,
-      onSort: () => toggleSort("id"),
+      className: "text-xs",
+      render: (invoice: ProcessingInvoice) => invoice.adquirenteNombre,
     });
-  if (col("patientName"))
+  if (col("adquirenteNumIdentificacion"))
     dynamicColumns.push({
-      key: "patientName",
+      key: "adquirenteNumIdentificacion",
       header: (
         <span className="text-left text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
-          Paciente
-          <SortIcon active={sortCol === "patientName"} dir={sortDir} />
+          Nro Identificación
         </span>
       ),
-      className: "text-xs cursor-pointer select-none",
-      render: (invoice: ProcessingInvoice) => invoice.patientName,
-      onSort: () => toggleSort("patientName"),
+      className: "text-xs font-mono",
+      render: (invoice: ProcessingInvoice) => invoice.adquirenteNumIdentificacion,
     });
-  if (col("patientId"))
+  if (col("numeroFactura"))
     dynamicColumns.push({
-      key: "patientId",
+      key: "numeroFactura",
       header: (
         <span className="text-left text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
-          Documento
-          <SortIcon active={sortCol === "patientId"} dir={sortDir} />
+          Nro Factura
         </span>
       ),
       className: "text-xs font-mono cursor-pointer select-none",
-      render: (invoice: ProcessingInvoice) =>
-        invoice.patientId.replace(/^[A-Z]+-/, ""),
-      onSort: () => toggleSort("patientId"),
-    });
-  if (col("entidadName"))
-    dynamicColumns.push({
-      key: "entidadName",
-      header: (
-        <span className="text-left text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
-          ARL
-          <SortIcon active={sortCol === "entidadName"} dir={sortDir} />
-        </span>
-      ),
-      className: "text-xs text-muted-foreground cursor-pointer select-none",
-      render: (invoice: ProcessingInvoice) => invoice.entidadName,
-      onSort: () => toggleSort("entidadName"),
+      render: (invoice: ProcessingInvoice) => invoice.attentionId,
     });
   if (col("createdAt"))
     dynamicColumns.push({
@@ -216,6 +172,19 @@ export function ProcessingTable({
       ),
       className: "",
       render: (invoice: ProcessingInvoice) => {
+        if (historyMode) {
+          const badgeMap: Record<string, { label: string; className: string }> = {
+            ANULADA: { label: "Anulada", className: "border-red-400 text-red-500 bg-red-400/10" },
+            POR_RADICAR: { label: "Por Radicar", className: "border-emerald-400 text-emerald-500 bg-emerald-400/10" },
+            RADICADA: { label: "Radicado", className: "border-emerald-400 text-emerald-500 bg-emerald-400/10" },
+          };
+          const badge = badgeMap[invoice.estado] ?? { label: invoice.estado, className: "" };
+          return (
+            <Badge variant="outline" className={cn("text-[0.625rem]", badge.className)}>
+              {badge.label}
+            </Badge>
+          );
+        }
         const done = stepsCompleted(invoice);
         return (
           <div className="flex flex-col gap-1">
@@ -228,39 +197,13 @@ export function ProcessingTable({
       },
       onSort: () => toggleSort("flujo"),
     });
-  if (col("status"))
-    dynamicColumns.push({
-      key: "status",
-      header: (
-        <span className="text-left text-xs font-semibold tracking-widest text-muted-foreground/70 py-2.5 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
-          Estado
-          <SortIcon active={sortCol === "status"} dir={sortDir} />
-        </span>
-      ),
-      className: "",
-      render: (invoice: ProcessingInvoice) => {
-        const overall = overallStatus(invoice);
-        const cfg = STATUS_CONFIG[overall];
-        return (
-          <Badge
-            variant="outline"
-            className={cn("text-left text-[0.625rem] gap-1", cfg.badgeClass)}
-          >
-            {overall === "processing" && (
-              <Loader2 className="h-2.5 w-2.5 animate-spin" />
-            )}
-            {cfg.label}
-          </Badge>
-        );
-      },
-      onSort: () => toggleSort("status"),
-    });
   const columns: DataTableColumn<ProcessingInvoice>[] = [
     {
       key: "expand",
       header: "",
       className: "w-8",
       render: (invoice: ProcessingInvoice) => {
+        if (historyMode) return null;
         const isExpanded = expandedId === invoice.id;
         return isExpanded ? (
           <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -287,7 +230,7 @@ export function ProcessingTable({
             <Button
               size="sm"
               variant="outline"
-              className="gap-1 h-7 px-2.5 text-[0.625rem]"
+              className="gap-1 h-7 px-2.5 text-xs"
               onClick={(e) => {
                 e.stopPropagation();
                 onViewDetail(invoice);
@@ -296,6 +239,31 @@ export function ProcessingTable({
               <Eye className="h-3 w-3" />
               Ver detalles
             </Button>
+
+            {!historyMode && invoice.estado === "FACTURADA" && onValidateMinsalud && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 border-primary/50 text-primary hover:bg-primary/10 text-xs"
+                disabled={validatingMinsaludId === invoice.id}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onValidateMinsalud(invoice);
+                }}
+              >
+                {validatingMinsaludId === invoice.id ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Validando...
+                  </>
+                ) : (
+                  <>
+                    <Loader2 className="h-3 w-3" />
+                    Validar MinSalud
+                  </>
+                )}
+              </Button>
+            )}
 
             {historyMode && (
               <>
@@ -335,12 +303,12 @@ export function ProcessingTable({
                   {isCancelling ? (
                     <>
                       <Loader2 className="h-3 w-3 animate-spin" />
-                      Cancelando...
+                      Anulando...
                     </>
                   ) : (
                     <>
                       <Ban className="h-3 w-3" />
-                      Cancelar DIAN
+                      Anular factura
                     </>
                   )}
                 </Button>
@@ -354,14 +322,14 @@ export function ProcessingTable({
 
   if (isLoading) {
     return (
-      <Card className="flex flex-col flex-1 min-h-0 overflow-hidden border-border/40">
+      <Card className="flex flex-col flex-1 min-h-0 overflow-auto border-border/40">
         <TableSkeleton rows={pageSize} columns={columns.length} />
       </Card>
     );
   }
   return (
     <>
-      <Card className="flex flex-col flex-1 min-h-0 overflow-hidden border-border/40">
+      <Card className="flex flex-col flex-1 min-h-0 overflow-auto border-border/40">
         <DataTable
           items={processed}
           columns={columns}
@@ -371,42 +339,49 @@ export function ProcessingTable({
             "No se encontraron facturas con los filtros seleccionados."
           }
           onResetFilters={onResetFilters}
-          expandedId={expandedId}
-          expandedRow={(invoice: ProcessingInvoice) => {
-            const overall = overallStatus(invoice);
-            return (
-              <div className="flex flex-col gap-6 w-full p-4 px-32">
-                <div className="flex justify-between">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="font-medium">Detalle del flujo</span>
-                  </div>
-                  {overall === "completed" && (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground bg-background border border-border rounded-md px-3 py-1 w-fit">
-                      <Timer className="h-3.5 w-3.5 text-primary" />
-                      <span>Tiempo total de procesamiento:</span>
-                      <span className="font-mono font-semibold text-foreground">
-                        {formatElapsed(
-                          Object.values(invoice.steps).reduce(
-                            (s, d) =>
-                              s +
-                              (typeof d === "object" && d && "elapsed" in d
-                                ? ((d as { elapsed?: number }).elapsed ?? 0)
-                                : 0),
-                            0,
-                          ),
+          expandedId={historyMode ? undefined : expandedId}
+          serverPage={serverPage}
+          serverPageCount={serverPageCount}
+          onServerPageChange={onServerPageChange}
+          expandedRow={
+            historyMode
+              ? undefined
+              : (invoice: ProcessingInvoice) => {
+                  const overall = overallStatus(invoice);
+                  return (
+                    <div className="flex flex-col gap-6 w-full p-4 px-32">
+                      <div className="flex justify-between">
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <span className="font-medium">Detalle del flujo</span>
+                        </div>
+                        {overall === "completed" && (
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground bg-background border border-border rounded-md px-3 py-1 w-fit">
+                            <Timer className="h-3.5 w-3.5 text-primary" />
+                            <span>Tiempo total de procesamiento:</span>
+                            <span className="font-mono font-semibold text-foreground">
+                              {formatElapsed(
+                                Object.values(invoice.steps).reduce(
+                                  (s, d) =>
+                                    s +
+                                    (typeof d === "object" && d && "elapsed" in d
+                                      ? ((d as { elapsed?: number }).elapsed ?? 0)
+                                      : 0),
+                                  0,
+                                ),
+                              )}
+                            </span>
+                          </div>
                         )}
-                      </span>
+                      </div>
+                      <PipelineZigzag
+                        inv={invoice}
+                        onRetry={(stepLabel) => onRetry(invoice.id, stepLabel)}
+                      />
                     </div>
-                  )}
-                </div>
-                <PipelineZigzag
-                  inv={invoice}
-                  onRetry={(stepLabel) => onRetry(invoice.id, stepLabel)}
-                />
-              </div>
-            );
-          }}
-          onRowClick={(invoice) => onToggle(invoice.id)}
+                  );
+                }
+          }
+          onRowClick={historyMode ? undefined : (invoice) => onToggle(invoice.id)}
         />
       </Card>
 
@@ -420,11 +395,12 @@ export function ProcessingTable({
         }}
         motivo={cancelMotivo}
         setMotivo={setCancelMotivo}
+        title="Anular factura"
         info={
           cancelTarget
             ? {
-                id: cancelTarget.id,
-                patientName: cancelTarget.patientName,
+                id: cancelTarget.attentionId,
+                patientName: cancelTarget.id,
                 amount: formatCOP(cancelTarget.amount),
               }
             : undefined

@@ -1,6 +1,6 @@
 export const APPOINTMENTS_API_URL =
   process.env.NEXT_PUBLIC_APPOINTMENTS_API_URL ??
-  process.env.NEXT_PUBLIC_API_URL ??
+  process.env.NEXT_PUBLIC_BILLING_API_URL ??
   "";
 
 export const APPOINTMENTS_ENDPOINTS = {

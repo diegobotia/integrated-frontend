@@ -2,7 +2,7 @@
 
 import { Button, Alert, AlertDescription } from "@/components/ui";
 import { Plus, AlertCircle, Loader2, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
-import type { TipoUsuario, ResponsabilidadTributaria, Departamento, ZonaTerritorial } from "../../../types/entidades.types";
+import type { TipoUsuario, ResponsabilidadTributaria } from "../../../types/entidades.types";
 
 interface EntidadesListLayoutSectionProps {
   entidades: any[];
@@ -13,24 +13,13 @@ interface EntidadesListLayoutSectionProps {
   onRefresh: () => void;
   tiposUsuario: TipoUsuario[];
   responsabilidadesTributarias: ResponsabilidadTributaria[];
-  departamentos: Departamento[];
-  zonasTerritoriales: ZonaTerritorial[];
   total: number;
   pageCount: number;
   page: number;
   onPageChange: (page: number) => void;
-  // Dialogs
-  dialogOpen: boolean;
-  dialogMode: "create" | "edit";
-  selectedEntidad: any;
-  onDialogOpenChange: (open: boolean) => void;
   onEdit: (entidad: any) => void;
   onToggleActivo: (entidadId: string, activo: boolean) => Promise<void>;
-  onSaved: () => void;
-  onSave: (values: any, entidadId?: string) => Promise<void>;
-  // Components
   TableComponent?: any;
-  FormDialogComponent?: any;
   LoadingStateComponent?: any;
   EmptyStateComponent?: any;
 }
@@ -44,22 +33,13 @@ export function EntidadesListLayoutSection({
   onRefresh,
   tiposUsuario,
   responsabilidadesTributarias,
-  departamentos,
-  zonasTerritoriales,
   total,
   pageCount,
   page,
   onPageChange,
-  dialogOpen,
-  dialogMode,
-  selectedEntidad,
-  onDialogOpenChange,
   onEdit,
   onToggleActivo,
-  onSaved,
-  onSave,
   TableComponent,
-  FormDialogComponent,
   LoadingStateComponent,
   EmptyStateComponent,
 }: EntidadesListLayoutSectionProps) {
@@ -167,21 +147,6 @@ export function EntidadesListLayoutSection({
           </>
         )}
       </div>
-
-      {FormDialogComponent && (
-        <FormDialogComponent
-          open={dialogOpen}
-          mode={dialogMode}
-          entidad={selectedEntidad}
-          tiposUsuario={tiposUsuario}
-          responsabilidadesTributarias={responsabilidadesTributarias}
-          departamentos={departamentos}
-          zonasTerritoriales={zonasTerritoriales}
-          onOpenChange={onDialogOpenChange}
-          onSaved={onSaved}
-          onSave={onSave}
-        />
-      )}
     </div>
   );
 }
