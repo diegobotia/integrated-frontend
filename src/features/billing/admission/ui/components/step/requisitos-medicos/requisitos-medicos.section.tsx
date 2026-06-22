@@ -56,7 +56,6 @@ export function MedicalRequirementsSection({
   showEntityErrors,
   showServiceErrors,
   showAuthorizationErrors,
-  showConsentErrors,
   showSupportErrors,
   showCupErrors,
   showSesionesErrors,
@@ -86,7 +85,6 @@ export function MedicalRequirementsSection({
   const tarifasEntityData = medicalVariables.tarifasPorEntidad.data ?? [];
 
   const authFile = data.autorizacionArchivoId ? uploadedFiles[data.autorizacionArchivoId] || null : null;
-  const consentFile = data.consentimientoArchivoId ? uploadedFiles[data.consentimientoArchivoId] || null : null;
 
   const particularId = entityOptions.find(
     (e) => e.razon_social?.toLowerCase() === "particular",
