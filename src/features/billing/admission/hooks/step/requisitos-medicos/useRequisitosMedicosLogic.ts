@@ -183,6 +183,11 @@ export function useRequisitosMedicosLogic() {
     setOpenMedicalAccounts([]);
   }, [setAccountDecision, setSelectedMedicalAccountId, setOpenMedicalAccounts]);
 
+  const handleResetDecision = useCallback(() => {
+    setAccountDecision(null);
+    setSelectedMedicalAccountId(null);
+  }, [setAccountDecision, setSelectedMedicalAccountId]);
+
   return {
     requisitosMedicosData,
     updateField,
@@ -196,5 +201,7 @@ export function useRequisitosMedicosLogic() {
     openAccountsForEntity: openMedicalAccounts,
     onReuseAccount: handleReuseAccount,
     onNewAccount: handleNewAccount,
+    onResetDecision: handleResetDecision,
   };
 }
+

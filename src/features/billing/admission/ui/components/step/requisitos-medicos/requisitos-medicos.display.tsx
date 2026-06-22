@@ -5,6 +5,7 @@ import { MedicalRequirementsSection } from "./requisitos-medicos.section";
 import { ReuseAccountSection } from "./reuse-account.section";
 import { Badge, Button, Card, CardContent } from "@/components/ui";
 import { useAdmissionStore } from "@/features/billing/admission/store/admission.store";
+import { useState, useEffect } from "react";
 
 type StepRequisitosMedicosProps = {
   validationErrors?: string[];
@@ -12,17 +13,42 @@ type StepRequisitosMedicosProps = {
 
 export function StepRequisitosMedicos({ validationErrors = [] }: StepRequisitosMedicosProps) {
   const logica = useRequisitosMedicosLogic();
+  const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
 
   const isReuse = useAdmissionStore(
     (s) => s.accountDecision === "reuse" && Boolean(s.selectedMedicalAccountId),
   );
 
+  // Keep localSelectedId in sync with the accounts list
+  useEffect(() => {
+    if (logica.openAccountsForEntity.length > 0) {
+      const exists = logica.openAccountsForEntity.some(acc => acc.id === localSelectedId);
+      if (!exists) {
+        setLocalSelectedId(logica.openAccountsForEntity[0].id);
+      }
+    } else {
+      setLocalSelectedId(null);
+    }
+  }, [logica.openAccountsForEntity, localSelectedId]);
+
   const reuseAccountCard = isReuse && logica.accountReuseData.data ? (
-    <ReuseAccountSection
-      accountData={logica.accountReuseData.data}
-      tarifasPorEntidad={logica.tarifasPorEntidad.data ?? []}
-      onChange={logica.updateField}
-    />
+    <div className="flex flex-col gap-3 w-full">
+      <ReuseAccountSection
+        accountData={logica.accountReuseData.data}
+        tarifasPorEntidad={logica.tarifasPorEntidad.data ?? []}
+        onChange={logica.updateField}
+      />
+      <div className="flex justify-end pt-1">
+        <Button
+          type="button"
+          variant="outline"
+          className="h-9 text-xs border-dashed border-slate-300 hover:border-slate-400 hover:bg-slate-50 text-slate-600 hover:text-slate-900"
+          onClick={logica.onResetDecision}
+        >
+          Cambiar cuenta médica o Crear nueva
+        </Button>
+      </div>
+    </div>
   ) : undefined;
 
   if (isReuse && logica.accountReuseData.isLoading) {
@@ -92,15 +118,17 @@ export function StepRequisitosMedicos({ validationErrors = [] }: StepRequisitosM
                 </div>
 
                 <div className="grid gap-2">
-                  {logica.openAccountsForEntity.map((account, idx) => {
-                    const isSelected = idx === 0;
+                  {logica.openAccountsForEntity.map((account) => {
+                    const isSelected = account.id === localSelectedId;
                     return (
-                      <div
+                      <button
                         key={account.id}
-                        className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left ${
+                        type="button"
+                        onClick={() => setLocalSelectedId(account.id)}
+                        className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left transition-all ${
                           isSelected
-                            ? "border-sky-400 bg-sky-50"
-                            : "border-slate-200 bg-white"
+                            ? "border-sky-400 bg-sky-50 ring-1 ring-sky-400"
+                            : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
                         }`}
                       >
                         <div className="flex flex-col gap-0.5">
@@ -114,7 +142,10 @@ export function StepRequisitosMedicos({ validationErrors = [] }: StepRequisitosM
                             ) : null}
                           </p>
                         </div>
-                      </div>
+                        {isSelected && (
+                          <div className="h-2 w-2 rounded-full bg-sky-500" />
+                        )}
+                      </button>
                     );
                   })}
                 </div>
@@ -131,7 +162,12 @@ export function StepRequisitosMedicos({ validationErrors = [] }: StepRequisitosM
                   <Button
                     type="button"
                     className="h-9"
-                    onClick={() => logica.onReuseAccount(logica.openAccountsForEntity[0].id)}
+                    disabled={!localSelectedId}
+                    onClick={() => {
+                      if (localSelectedId) {
+                        logica.onReuseAccount(localSelectedId);
+                      }
+                    }}
                   >
                     Acumular en esta cuenta
                   </Button>
@@ -145,3 +181,4 @@ export function StepRequisitosMedicos({ validationErrors = [] }: StepRequisitosM
     </div>
   );
 }
+
