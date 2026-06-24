@@ -16,8 +16,7 @@ export type BackendAdvisorDoctorScheduleDayOfWeek =
   | 'SUNDAY'
 
 export interface BackendDoctorAvailableContract {
-  doctorId?: string
-  medicoId?: string
+  medicoId: string
   name?: string
   specialties?: string[]
 }

@@ -60,8 +60,7 @@ export interface SchedulePlanBlockResponseContract {
 
 export interface SchedulePlanResponseContract {
   id: string
-  specialistId?: string
-  medicoId?: string
+  specialistId: string
   sedeId: number
   startDate: string
   endDate: string

@@ -13,7 +13,7 @@ import type {
 } from '@/features/appointments/types/admin-schedule-plan.model'
 
 function resolveSpecialistId(response: SchedulePlanResponseContract): string {
-  return response.specialistId ?? response.medicoId ?? ''
+  return response.specialistId
 }
 
 export function mapCreateDraftFormToRequest(

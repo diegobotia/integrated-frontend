@@ -6,6 +6,7 @@ export type AppointmentStatus =
   | 'CANCELLED'
   | 'CHECKED_IN'
   | 'COMPLETED'
+  | 'NO_SHOW'
 
 export type AppointmentType =
   | 'PRESENCIAL'
