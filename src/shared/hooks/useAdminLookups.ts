@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { apiClient } from '@/shared/services/httpClient'
+import { appointmentsApiClient } from '@/features/appointments/services/appointmentsClient'
 
 export type SpecialistSummary = {
   id: string
@@ -62,8 +62,8 @@ export function useAdminLookups() {
     setLoading(true)
     setError(null)
     try {
-      const response = await apiClient('/api/v1/admin/specialists?page=0&size=100')
-      const data = response.data as any
+      const response = await appointmentsApiClient<any>('/api/v1/admin/specialists?page=0&size=100')
+      const data = response.data
       const items = Array.isArray(data.content) ? data.content : data
       const mapped = (items ?? []).map((s: any) => ({
           id: s.id,
@@ -93,8 +93,8 @@ export function useAdminLookups() {
 
   const loadFacilities = useCallback(async () => {
     try {
-      const response = await apiClient('/api/v1/admin/sedes')
-      const data = response.data as any
+      const response = await appointmentsApiClient<any>('/api/v1/admin/sedes')
+      const data = response.data
       const items = Array.isArray(data) ? data : data.content ?? []
       const mappedSedes = (items ?? []).map((f: any) => ({
         id: Number(f.id ?? f.sedeId),
@@ -113,8 +113,8 @@ export function useAdminLookups() {
   }, [])
 
   const loadConsultorios = useCallback(async (sedeId: number): Promise<ConsultorioSummary[]> => {
-    const response = await apiClient(`/api/v1/admin/sedes/${sedeId}/resources`)
-    const data = response.data as any
+    const response = await appointmentsApiClient<any>(`/api/v1/admin/sedes/${sedeId}/resources`)
+    const data = response.data
     const resources = Array.isArray(data?.resources) ? data.resources : []
     return resources
       .filter((resource: any) => resource.resourceType === 'CONSULTORIO' && resource.active !== false)
