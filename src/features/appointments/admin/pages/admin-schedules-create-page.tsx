@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { randomUUID } from '@/shared/lib/utils'
 import { useAdminSchedulePlanStore } from '@/features/appointments/admin/store/use-admin-schedule-plan-store'
 import { appPaths } from '@/features/appointments/routes/paths'
 import type {
@@ -68,7 +69,7 @@ function defaultEndDate(startDate: string): string {
 
 function createEmptySlot(consultorioId = ''): DraftSlotInput {
   return {
-    localId: crypto.randomUUID(),
+    localId: randomUUID(),
     dayOfWeek: 'MONDAY',
     startTime: '08:00:00',
     endTime: '12:00:00',

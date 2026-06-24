@@ -1,3 +1,4 @@
+import { randomUUID } from '@/shared/lib/utils'
 import type { AdminSchedulePlanService } from '@/features/appointments/services/contracts/admin-schedule-plan.service'
 import type {
   AdminCreateSchedulePlanBlockForm,
@@ -20,7 +21,7 @@ function buildSlot(
   endTime: string,
 ): AdminSchedulePlanSlot {
   return {
-    id: crypto.randomUUID(),
+    id: randomUUID(),
     dayOfWeek,
     startTime,
     endTime,
@@ -33,7 +34,7 @@ function buildSlot(
 
 function buildBlock(reason: string): AdminSchedulePlanBlock {
   return {
-    id: crypto.randomUUID(),
+    id: randomUUID(),
     startDate: '2026-07-10',
     endDate: '2026-07-20',
     startTime: '09:00:00',
@@ -46,7 +47,7 @@ function buildBlock(reason: string): AdminSchedulePlanBlock {
 function createSeedPlans(): AdminSchedulePlan[] {
   return [
     {
-      id: crypto.randomUUID(),
+      id: randomUUID(),
       specialistId: DEFAULT_SPECIALIST_ID,
       sedeId: DEFAULT_SEDE_ID,
       startDate: '2026-04-01',
@@ -64,7 +65,7 @@ function createSeedPlans(): AdminSchedulePlan[] {
       blocks: [buildBlock('Capacitacion institucional')],
     },
     {
-      id: crypto.randomUUID(),
+      id: randomUUID(),
       specialistId: DEFAULT_SPECIALIST_ID,
       sedeId: DEFAULT_SEDE_ID,
       startDate: '2026-04-01',
@@ -108,7 +109,7 @@ function overlapsPeriod(
 
 function createMockPlan(input: AdminCreateSchedulePlanDraftForm): AdminSchedulePlan {
   return {
-    id: crypto.randomUUID(),
+    id: randomUUID(),
     specialistId: input.specialistId,
     sedeId: input.sedeId,
     startDate: input.startDate,
@@ -119,7 +120,7 @@ function createMockPlan(input: AdminCreateSchedulePlanDraftForm): AdminScheduleP
     publishedAt: null,
     slots: input.slots.map((slot) => ({
       ...slot,
-      id: crypto.randomUUID(),
+      id: randomUUID(),
       active: true,
     })),
     blocks: [],
@@ -230,7 +231,7 @@ class AdminSchedulePlanMockService implements AdminSchedulePlanService {
       blocks: [
         ...this.plans[index].blocks,
         {
-          id: crypto.randomUUID(),
+          id: randomUUID(),
           ...input,
         },
       ],
@@ -288,7 +289,7 @@ class AdminSchedulePlanMockService implements AdminSchedulePlanService {
       endDate: input.endDate,
       slots: input.slots.map((slot) => ({
         ...slot,
-        id: slot.id ?? crypto.randomUUID(),
+        id: slot.id ?? randomUUID(),
         active: true,
       })),
     }
