@@ -494,6 +494,43 @@ export function AdminSchedulesReviewPage() {
                 </button>
               </form>
 
+              <div className="flex gap-2">
+                <Link
+                  href={`${appPaths.admin.schedulesCreate}?planId=${selectedPlan.id}`}
+                  className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-center text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+                >
+                  Editar plan
+                </Link>
+                {selectedPlan.published ? (
+                  <button
+                    type="button"
+                    disabled={store.submitting}
+                    onClick={async () => {
+                      await store.unpublishPlan(selectedPlan.id)
+                      await store.refreshLastSearch()
+                    }}
+                    className="flex-1 rounded-lg border border-amber-300 px-3 py-2 text-sm font-medium text-amber-700 transition hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Despublicar
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={store.submitting || !publishSedeId.trim()}
+                    onClick={async () => {
+                      await store.publishPlan({
+                        planId: selectedPlan.id,
+                        sedeId: Number(publishSedeId),
+                      })
+                      await store.refreshLastSearch()
+                    }}
+                    className="flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-emerald-300"
+                  >
+                    Publicar
+                  </button>
+                )}
+              </div>
+
               <form onSubmit={handlePublish} className="space-y-2">
                 <h4 className="text-sm font-semibold text-slate-800">
                   Publicacion manual

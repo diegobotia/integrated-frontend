@@ -153,75 +153,44 @@ export function CustomAppointmentAvailability({
       setIsLoadingDoctors(true)
       setErrorMessage('')
       try {
-        let doctorsForSelection = await advisorAppointmentService.listAvailableDoctors({
+        const doctorsForSelection = await advisorAppointmentService.listAvailableDoctors({
           specialty: context.specialty,
           sedeId: resolvedSedeId,
         })
-
-        // If backend does not match specialty exactly, fallback to sede-only list.
-        if (doctorsForSelection.length === 0) {
-          doctorsForSelection = await advisorAppointmentService.listAvailableDoctors({
-            sedeId: resolvedSedeId,
-          })
-        }
 
         if (!mounted) {
           return
         }
 
-        if (context.specialty.trim()) {
-          const specialtyMatches = doctorsForSelection.filter((doctor) => {
-            const specialties = doctor.specialties ?? []
-            // Keep doctors without explicit specialty metadata to avoid hiding valid options.
-            if (specialties.length === 0) {
-              return true
-            }
-            return doctorMatchesSpecialty(specialties, context.specialty)
-          })
-          doctorsForSelection =
-            specialtyMatches.length > 0 ? specialtyMatches : doctorsForSelection
-        }
+        const filteredDoctors = context.specialty.trim()
+          ? doctorsForSelection.filter((doctor) => {
+              const specialties = doctor.specialties ?? []
+              return specialties.length > 0
+                ? doctorMatchesSpecialty(specialties, context.specialty)
+                : false
+            })
+          : doctorsForSelection
 
-        const normalizedDoctors = normalizeDoctorOptions(doctorsForSelection)
+        const normalizedDoctors = normalizeDoctorOptions(filteredDoctors)
         setDoctorOptions(normalizedDoctors)
         setDoctorId((currentDoctorId) =>
           normalizedDoctors.some((doctor) => doctor.id === currentDoctorId)
             ? currentDoctorId
             : '',
         )
-      } catch (error) {
-        try {
-          const unfilteredDoctors = await advisorAppointmentService.listAvailableDoctors({
-            sedeId: resolvedSedeId,
-          })
-          if (!mounted) {
-            return
-          }
-          const normalizedDoctors = normalizeDoctorOptions(unfilteredDoctors)
-          setDoctorOptions(normalizedDoctors)
-          setDoctorId((currentDoctorId) =>
-            normalizedDoctors.some((doctor) => doctor.id === currentDoctorId)
-              ? currentDoctorId
-              : '',
-          )
-          if (normalizedDoctors.length === 0) {
-            setErrorMessage('No hay medicos disponibles para la sede seleccionada.')
-          } else {
-            setErrorMessage(
-              'No se pudo aplicar el filtro por especialidad. Mostrando medicos de la sede.',
-            )
-          }
-        } catch (fallbackError) {
-          if (!mounted) {
-            return
-          }
-          setDoctorOptions([])
-          setErrorMessage(
-            fallbackError instanceof Error
-              ? fallbackError.message
-              : 'No fue posible cargar médicos disponibles.',
-          )
+        if (normalizedDoctors.length === 0) {
+          setErrorMessage('No hay medicos con la especialidad solicitada en la sede seleccionada.')
         }
+      } catch (error) {
+        if (!mounted) {
+          return
+        }
+        setDoctorOptions([])
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'No fue posible cargar médicos disponibles.',
+        )
       } finally {
         if (mounted) {
           setIsLoadingDoctors(false)

@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { randomUUID } from '@/shared/lib/utils'
 import { useAdminSchedulePlanStore } from '@/features/appointments/admin/store/use-admin-schedule-plan-store'
@@ -10,6 +10,21 @@ import type {
   AdminSchedulePlanSlot,
 } from '@/features/appointments/types/admin-schedule-plan.model'
 import { useAdminLookups } from '@/shared/hooks/useAdminLookups'
+
+function mapSlotToDraftSlot(
+  slot: AdminSchedulePlanSlot,
+): DraftSlotInput {
+  return {
+    id: slot.id,
+    localId: slot.id ?? randomUUID(),
+    dayOfWeek: slot.dayOfWeek,
+    startTime: slot.startTime,
+    endTime: slot.endTime,
+    slotDurationMinutes: slot.slotDurationMinutes,
+    maxPatientsPerSlot: slot.maxPatientsPerSlot,
+    consultorioId: slot.consultorioId,
+  }
+}
 
 interface DraftSlotInput extends AdminSchedulePlanSlot {
   localId: string
@@ -140,7 +155,7 @@ function formatPlanPeriod(startDate: string, endDate: string): string {
   return `${startDate} → ${endDate}`
 }
 
-export function AdminSchedulesCreatePage() {
+export function AdminSchedulesCreatePage({ planId }: { planId?: string }) {
   const store = useAdminSchedulePlanStore()
   const { specialists, sedes, loadConsultorios } = useAdminLookups()
 
@@ -151,10 +166,32 @@ export function AdminSchedulesCreatePage() {
   const [draftConsultorios, setDraftConsultorios] = useState<AdminConsultorioOption[]>([])
   const [draftSlots, setDraftSlots] = useState<DraftSlotInput[]>([createEmptySlot()])
 
+  const planLoadedRef = useRef(false)
+  const isEditing = Boolean(planId)
+
   const planMonths = useMemo(
     () => getMonthsInRange(draftStartDate, draftEndDate),
     [draftEndDate, draftStartDate],
   )
+
+  useEffect(() => {
+    if (planId && !planLoadedRef.current) {
+      planLoadedRef.current = true
+      void store.loadPlanDetail(planId)
+    }
+  }, [planId, store])
+
+  useEffect(() => {
+    if (!isEditing || !store.selectedPlan || store.selectedPlan.id !== planId) {
+      return
+    }
+    const plan = store.selectedPlan
+    setDraftSpecialistId(plan.specialistId)
+    setDraftSedeId(String(plan.sedeId))
+    setDraftStartDate(plan.startDate)
+    setDraftEndDate(plan.endDate)
+    setDraftSlots(plan.slots.map(mapSlotToDraftSlot))
+  }, [isEditing, planId, store.selectedPlan])
 
   useEffect(() => {
     if (!draftSedeId) {
@@ -224,30 +261,41 @@ export function AdminSchedulesCreatePage() {
     }
   }
 
+  const buildFormPayload = () => ({
+    specialistId: draftSpecialistId.trim(),
+    sedeId: Number(draftSedeId),
+    startDate: draftStartDate,
+    endDate: draftEndDate,
+    slots: draftSlots.map((slot) => ({
+      dayOfWeek: slot.dayOfWeek,
+      startTime: normalizeTimeWithSeconds(slot.startTime),
+      endTime: normalizeTimeWithSeconds(slot.endTime),
+      slotDurationMinutes: Number(slot.slotDurationMinutes),
+      maxPatientsPerSlot: Number(slot.maxPatientsPerSlot),
+      consultorioId: slot.consultorioId,
+    })),
+  })
+
   const handleCreateDraft = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!canCreateDraft) {
       return
     }
 
-    const created = await store.createDraftPlan({
-      specialistId: draftSpecialistId.trim(),
-      sedeId: Number(draftSedeId),
-      startDate: draftStartDate,
-      endDate: draftEndDate,
-      slots: draftSlots.map((slot) => ({
-        dayOfWeek: slot.dayOfWeek,
-        startTime: normalizeTimeWithSeconds(slot.startTime),
-        endTime: normalizeTimeWithSeconds(slot.endTime),
-        slotDurationMinutes: Number(slot.slotDurationMinutes),
-        maxPatientsPerSlot: Number(slot.maxPatientsPerSlot),
-        consultorioId: slot.consultorioId,
-      })),
-    })
+    const created = await store.createDraftPlan(buildFormPayload())
 
     if (created) {
       setDraftSlots([createEmptySlot(draftConsultorios[0]?.id ?? '')])
     }
+  }
+
+  const handleUpdateDraft = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!canCreateDraft || !planId) {
+      return
+    }
+
+    await store.updatePlan(planId, buildFormPayload())
   }
 
   return (
@@ -256,11 +304,13 @@ export function AdminSchedulesCreatePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold text-slate-900">
-              Crear horarios medicos
+              {isEditing ? 'Editar horarios medicos' : 'Crear horarios medicos'}
             </h2>
             <p className="mt-2 max-w-3xl text-sm text-slate-600">
-              Crea versiones borrador por rango de fechas, asigna consultorio por
-              espacio y prepara la configuracion para publicar posteriormente.
+              {isEditing
+                ? 'Modifica el borrador del plan de horarios existente.'
+                : 'Crea versiones borrador por rango de fechas, asigna consultorio por espacio y prepara la configuracion para publicar posteriormente.'
+              }
             </p>
           </div>
           <Link
@@ -285,7 +335,7 @@ export function AdminSchedulesCreatePage() {
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h3 className="text-lg font-semibold text-slate-900">Version borrador</h3>
-        <form onSubmit={handleCreateDraft} className="mt-4 space-y-4">
+        <form onSubmit={isEditing ? handleUpdateDraft : handleCreateDraft} className="mt-4 space-y-4">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <label className="space-y-1">
               <span className="text-sm font-medium text-slate-700">Especialista</span>
@@ -557,7 +607,11 @@ export function AdminSchedulesCreatePage() {
             disabled={store.submitting || !canCreateDraft}
             className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-brand-300"
           >
-            {store.submitting ? 'Guardando...' : 'Crear borrador'}
+            {store.submitting
+              ? 'Guardando...'
+              : isEditing
+                ? 'Actualizar borrador'
+                : 'Crear borrador'}
           </button>
         </form>
       </section>

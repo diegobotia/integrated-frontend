@@ -187,6 +187,48 @@ export function useAdminSchedulePlanStore(
     [lastSearchFilters, service],
   )
 
+  const unpublishPlan = useCallback(
+    async (planId: string) => {
+      setSubmitting(true)
+      setError(null)
+      setSuccessMessage(null)
+      try {
+        const unpublished = await service.unpublishPlan(planId)
+        setSelectedPlan(unpublished)
+        setPlansPage((current) => upsertPlanInPage(current, unpublished))
+        setSuccessMessage('Plan despublicado correctamente.')
+        return unpublished
+      } catch (caught) {
+        setError(toErrorMessage(caught))
+        return null
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [service],
+  )
+
+  const updatePlan = useCallback(
+    async (planId: string, input: AdminCreateSchedulePlanDraftForm) => {
+      setSubmitting(true)
+      setError(null)
+      setSuccessMessage(null)
+      try {
+        const updated = await service.updatePlan(planId, input)
+        setSelectedPlan(updated)
+        setPlansPage((current) => upsertPlanInPage(current, updated))
+        setSuccessMessage('Plan actualizado correctamente.')
+        return updated
+      } catch (caught) {
+        setError(toErrorMessage(caught))
+        return null
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [service],
+  )
+
   const isEmpty = useMemo(() => {
     if (!hasSearched || loading) {
       return false
@@ -210,5 +252,7 @@ export function useAdminSchedulePlanStore(
     createDraftPlan,
     addBlock,
     publishPlan,
+    unpublishPlan,
+    updatePlan,
   }
 }
