@@ -69,6 +69,7 @@ const NAV_GROUPS: Record<string, NavTab[]> = {
     { title: "Usuarios", url: "/admin/usuarios", icon: Users },
     { title: "Entidades", url: "/admin/entidades", icon: Building2 },
     { title: "Horarios Doctores", url: "/appointments/admin/schedules", icon: Calendar },
+    { title: "Bloqueo", url: "/appointments/admin/bloqueo", icon: Calendar },
     { title: "PQRS", url: "/appointments/admin/pqrs-history", icon: FileText },
   ],
   hce: [

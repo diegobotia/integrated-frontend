@@ -38,6 +38,7 @@ const ALL_ALLOWED_PREFIXES = [
   "/hce/historias",
   "/appointments/advisor/custom-appointment",
   "/appointments/admin/schedules",
+  "/appointments/admin/bloqueo",
   "/appointments/admin/pqrs-history",
   "/pacientes",
 ];

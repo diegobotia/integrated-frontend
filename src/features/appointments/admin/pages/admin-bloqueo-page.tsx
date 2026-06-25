@@ -82,6 +82,7 @@ export function AdminBloqueoPage() {
       try {
         const doctors = await service.listAvailableDoctors({
           sedeId: Number(value),
+          specialty: 'Dolor',
         });
         setDoctorOptions(
           doctors.map((d) => ({ id: d.id, fullName: d.fullName })),

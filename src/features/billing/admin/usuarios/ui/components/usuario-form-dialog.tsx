@@ -25,6 +25,7 @@ import {
   Label,
 } from "@/components/ui";
 import { cn } from "@/shared/lib/utils";
+import { useAdminLookups } from "@/shared/hooks/useAdminLookups";
 import { usuarioFormSchema, usuarioEditFormSchema } from "../../utils/validations/usuarios.schemas";
 import type { Usuario, Rol, UsuarioFormValues, UsuarioEditFormValues } from "../../types/usuarios.types";
 
@@ -61,6 +62,13 @@ export function UsuarioFormDialog({
   onSave,
 }: UsuarioFormDialogProps) {
   const [isSaving, setIsSaving] = useState(false);
+  const { specialties, loadSpecialties } = useAdminLookups();
+
+  useEffect(() => {
+    if (specialties.length === 0) {
+      void loadSpecialties();
+    }
+  }, [loadSpecialties, specialties.length]);
 
   const schema = mode === "create" ? usuarioFormSchema : usuarioEditFormSchema;
 
@@ -327,13 +335,20 @@ export function UsuarioFormDialog({
                     render={({ field }) => (
                       <FormItem>
                         <Label>Especialidad</Label>
-                        <FormControl>
-                          <Input
-                            placeholder="Fisiatria"
-                            className={cn(fieldErrorByValue(form, "especialidad"))}
-                            {...field}
-                          />
-                        </FormControl>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger className={cn(fieldErrorByValue(form, "especialidad"))}>
+                              <SelectValue placeholder="Selecciona especialidad" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {specialties.map((spec) => (
+                              <SelectItem key={spec.code} value={spec.displayName}>
+                                {spec.displayName}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </FormItem>
                     )}
                   />

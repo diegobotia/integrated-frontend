@@ -51,10 +51,17 @@ const MOCK_SPECIALISTS: SpecialistSummary[] = [
   },
 ]
 
+export type CatalogItem = {
+  code: string
+  displayName: string
+  version: number
+}
+
 export function useAdminLookups() {
   const [specialists, setSpecialists] = useState<SpecialistSummary[]>([])
   const [sedes, setSedes] = useState<SedeSummary[]>([])
   const [facilities, setFacilities] = useState<FacilitySummary[]>([])
+  const [specialties, setSpecialties] = useState<CatalogItem[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -112,6 +119,21 @@ export function useAdminLookups() {
     }
   }, [])
 
+  const loadSpecialties = useCallback(async (): Promise<CatalogItem[]> => {
+    try {
+      const response = await appointmentsApiClient<any>('/api/v1/catalogs/specialties')
+      const items: CatalogItem[] = (response.data ?? []).map((item: any) => ({
+        code: item.code ?? item.codigo,
+        displayName: item.displayName ?? item.nombre ?? item.code,
+        version: item.version ?? 0,
+      }))
+      setSpecialties(items)
+      return items
+    } catch {
+      return []
+    }
+  }, [])
+
   const loadConsultorios = useCallback(async (sedeId: number): Promise<ConsultorioSummary[]> => {
     const response = await appointmentsApiClient<any>(`/api/v1/admin/sedes/${sedeId}/resources`)
     const data = response.data
@@ -130,5 +152,5 @@ export function useAdminLookups() {
     void loadFacilities()
   }, [loadSpecialists, loadFacilities])
 
-  return { specialists, sedes, facilities, loading, error, loadConsultorios, reload: { loadSpecialists, loadFacilities } }
+  return { specialists, sedes, facilities, specialties, loading, error, loadConsultorios, loadSpecialties, reload: { loadSpecialists, loadFacilities } }
 }
